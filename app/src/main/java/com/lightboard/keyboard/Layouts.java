@@ -191,7 +191,7 @@ final class Layouts {
     static L byLang(String code) {
         if (code == null) return null;
         String all = code.toLowerCase(Locale.ROOT);
-        if (all.startsWith("hinglish") || all.startsWith("hi-latn") || all.startsWith("hi_latn")) return HINGLISH;
+        if (all.startsWith("hinglish") || all.startsWith("hi-latn") || all.startsWith("hi_latn") || all.startsWith("hi-in") || all.startsWith("hi_in")) return HINGLISH;
         int i = 0;
         while (i < code.length() && code.charAt(i) != '_' && code.charAt(i) != '-') i++;
         String c = code.substring(0, i).toLowerCase(Locale.ROOT);

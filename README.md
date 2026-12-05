@@ -1,7 +1,3 @@
-<p align="center">
-  <b>English</b> &nbsp;·&nbsp; <a href="README.ru.md">Русский</a>
-</p>
-
 # LightBoard
 
 **Screenshots:** https://drive.google.com/drive/folders/19qA0W0ss2sixZEYYyWG34ktCT-dyHhoT?usp=sharing
@@ -19,6 +15,7 @@ A lightweight, private keyboard for Android. Two designs (Material and an iOS-st
 - Swipe typing with an optional trail, key popups and hints for digits and symbols; the decoder follows your finger speed and also weighs the word pairs you actually use
 - Suggestions, next-word prediction and autocorrection from dictionaries built on your device; autocorrection also steers towards the words you have taught it
 - 86 keyboard layouts: 26 with hand-made layouts (Latin, Cyrillic, Greek, Hebrew, Arabic, Persian) and 60 built from the language alphabet (more Latin and Cyrillic languages, Armenian, Georgian, Thai, Hindi, Bengali, Tamil, Telugu, Malayalam, Sinhala, Urdu); multilingual input follows the system language list
+- Hinglish layout (Latin QWERTY with the ₹ symbol) alongside English, plus the existing hand-made and alphabet-derived layouts
 - Phone, number, PIN and date pads; a dedicated tablet layout with arrow keys
 - Auto-capitalisation, automatic period, space after `.` and `,`, smart dash
 - Calculator: type `2+2*3=` and get the result in place
@@ -28,7 +25,10 @@ A lightweight, private keyboard for Android. Two designs (Material and an iOS-st
 
 **Design**
 - Material and Cupertino designs, light, dark and automatic themes, Material colour schemes
-- Optional background blur (Cupertino, Android 12+), key height, rounding, font size, bold font option
+- Optional background blur (Cupertino, Android 12+), key height, keyboard width, rounding, font size, bold font option
+- Keyboard width from 50% to 100% (centred, affects keys and panels) directly below the height slider
+- Reset buttons appear next to the height and width sliders as soon as their value changes
+- Circular search button in Settings to find any option and jump to its tab
 - Material panel and key colour sliders
 - Bottom bar with globe and microphone, language key, swappable icons
 - One-handed mode and split keyboard
@@ -46,7 +46,7 @@ A lightweight, private keyboard for Android. Two designs (Material and an iOS-st
 - Anything personal (learned words, clipboard) is always encrypted with your password: AES-256-GCM, PBKDF2-HMAC-SHA256 with 600,000 iterations
 - Password fields are hidden by default and have a show/hide button
 
-**Languages of the interface:** Русский, English, Українська, Deutsch, Español, Português, Français, Italiano, Türkçe, Polski, Bahasa Indonesia, Tiếng Việt.
+**Languages of the interface:** English, Українська, Deutsch, Español, Português, Français, Italiano, Türkçe, Polski, Bahasa Indonesia, Tiếng Việt. Keyboard layouts also include Hinglish (English + ₹).
 
 ## Privacy and security
 
@@ -64,28 +64,29 @@ Dictionaries are built on your device from frequency lists (one `word count` per
 1. **Download a dictionary** opens a source list in your browser (LightBoard itself has no network access).
 2. **Import a dictionary** builds the compact dictionary from the file you saved.
 
-The language is taken from the file name (for example `en_50k.txt`) or detected from the words. Lists with counts are sorted by frequency, files up to 96 MB are accepted. After the import the source file can be deleted, the app keeps its own compact copy; every imported dictionary has a *Delete* button with a confirmation. Source licenses are listed in [`NOTICE`](NOTICE).
+The language is taken from the file name (for example `en_50k.txt`, or `hinglish_words.txt` for Hinglish) or detected from the words. Lists with counts are sorted by frequency, files up to 96 MB are accepted. After the import the source file can be deleted, the app keeps its own compact copy; every imported dictionary has a *Delete* button with a confirmation. Source licenses are listed in [`NOTICE`](NOTICE).
 
-## What's New in 1.2.0
+## What's New in 1.3.0
 
-- Clipboard History: smooth animations, swipe gestures to delete or pin items, button haptic/visual feedback, and a confirmation prompt before clearing all history.
-- Comma Key & Extra Symbols: optional comma key (tap for comma, hold for emojis) plus 120+ additional long-press characters (№ and more).
-- Tablet Settings Layout: new two-pane layout with navigation on the left and content on the right.
-- Design-Specific Appearance: switching between Material and Cupertino now only affects the "Look" tab, while all other settings remain global.
-- Quick Settings Shortcut: long-press the Enter key to open keyboard settings directly.
-- Adaptive Touch Zones: the keyboard subtly learns where your fingers actually land and shifts key hitboxes accordingly for better accuracy.
-- Swipe-to-Delete Words: swipe left from the Backspace key to highlight words, release to delete them, or slide back to cancel.
-- English Contractions: automatic apostrophe insertion for both tap and swipe typing (dont → don't).
-- Typing & Autocorrect: slightly improved the quality of swipe typing, suggestions, and autocorrect.
-- Various bug fixes and smoother UI animations.
+- Keyboard width setting (50–100%), centred and global for both designs, right below the height setting.
+- Reset buttons for the height and width sliders, shown only after a value changes.
+- Circular search button in Settings: type a few letters, tap a result, and land on the matching tab and option.
+- Hinglish layout and input subtype, with the Indian rupee (₹) on the symbols page; dictionaries can be imported as `hinglish_*.txt` or `hi_*.txt`.
+- Neon launcher icon (cyan/magenta on near-black) with a themed monochrome layer on Android 13+.
+- Removed Russian layout, subtype, dictionary, legal files and documentation to reduce the APK size.
+- Fixed the slider touch bug that could change a value on a simple tap or while scrolling.
+- Dependency and backup hardening: `androidx.autofill` 1.3.0 and explicit data-extraction rules.
+- GitHub Actions CI (tests, lint, debug APK) and a signed release workflow.
 
 ## Build
 
-```
-gradle assembleRelease
-```
+All official builds run on GitHub Actions; nothing has to be compiled on your phone.
 
-Create `keystore.properties` to sign a release (the file is git-ignored). Without it the build is signed with the debug key and prints a warning; `-Plb.strictSigning=true` turns the warning into an error. Unit tests: `gradle testDebugUnitTest`.
+1. Run **Generate signing keystore** once from the Actions tab and follow its summary to add the four signing secrets.
+2. Run **CI** to execute unit tests, lint and produce a debug APK artifact.
+3. Run **Release APK** (or push a `v*` tag) to build the signed universal APK and publish it in GitHub Releases.
+
+For a local build you can still use `gradle assembleRelease`. Create `keystore.properties` to sign a release (the file is git-ignored). Without it the build is signed with the debug key and prints a warning; `-Plb.strictSigning=true` turns the warning into an error. Unit tests: `gradle testDebugUnitTest`.
 
 Requirements: Android 6.0 (API 23) or newer. Built with Android Gradle Plugin 8.13, Gradle 8.13 and JDK 17; compiles and targets Android 16 (API 36).
 
