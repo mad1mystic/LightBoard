@@ -4,24 +4,32 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.Shader;
 import android.view.MotionEvent;
 import android.view.View;
 
+/** The empty rail beside a one-handed keyboard. Two handles resize height and width. */
 final class SideBar extends View {
 
     interface Listener {
-        void onExpand();
-        void onFlip();
+        void onResizeStart(int handle);
+        void onResize(int handle, float dx, float dy);
+        void onResizeEnd();
     }
+
+    static final int HANDLE_HEIGHT = 0, HANDLE_WIDTH = 1;
 
     private Theme th;
     private final float den;
     private Listener lis;
     private int W, H;
-    private final Paint pPanel = new Paint(Paint.ANTI_ALIAS_FLAG), pFill = new Paint(Paint.ANTI_ALIAS_FLAG), pStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private int down = -1;
-    private boolean leftSide;
+    private final Paint pPanel = new Paint(Paint.ANTI_ALIAS_FLAG), pFill = new Paint(Paint.ANTI_ALIAS_FLAG),
+            pStroke = new Paint(Paint.ANTI_ALIAS_FLAG), pText = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF badgeRect = new RectF();
+    private int active = -1;
+    private float downX, downY;
+    private String badge;
     private View mate;
 
     SideBar(Context c, Theme theme) {
@@ -30,16 +38,19 @@ final class SideBar extends View {
         den = c.getResources().getDisplayMetrics().density;
         pStroke.setStyle(Paint.Style.STROKE); pStroke.setStrokeWidth(1.8f * den);
         pStroke.setStrokeCap(Paint.Cap.ROUND); pStroke.setStrokeJoin(Paint.Join.ROUND);
+        pText.setTextAlign(Paint.Align.CENTER);
+        pText.setTextSize(12f * den);
+        pText.setFakeBoldText(true);
     }
 
     void setListener(Listener l) { lis = l; }
     void setMate(View v) { mate = v; }
 
-    void setLeftSide(boolean left) { if (leftSide != left) { leftSide = left; invalidate(); } }
-
     void setTheme(Theme t) { th = t; }
 
     void themeChanged() { makeShader(); invalidate(); }
+
+    void setBadge(String s) { badge = s; invalidate(); }
 
     private void makeShader() {
         if (H == 0) return;
@@ -54,10 +65,12 @@ final class SideBar extends View {
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) { W = w; H = h; makeShader(); }
 
-    private float by(int i) { return H * (i == 0 ? 0.32f : 0.68f); }
+    private float by(int i) { return H * (i == HANDLE_HEIGHT ? 0.32f : 0.68f); }
+
+    private float radius() { return 22 * den; }
 
     private int hit(float x, float y) {
-        float r = 26 * den;
+        float r = radius() + 10 * den;
         for (int i = 0; i < 2; i++) if (Math.abs(y - by(i)) < r && Math.abs(x - W / 2f) < Math.max(r, W / 2f)) return i;
         return -1;
     }
@@ -68,33 +81,59 @@ final class SideBar extends View {
         float cx = W / 2f, u = den;
         for (int i = 0; i < 2; i++) {
             float cy = by(i);
-            pFill.setColor(Theme.fade(th.key, down == i ? 0.7f : 1f));
-            c.drawCircle(cx, cy, (down == i ? 18 : 20) * u, pFill);
+            boolean on = active == i;
+            pFill.setColor(Theme.fade(th.key, on ? 0.7f : 1f));
+            c.drawCircle(cx, cy, (on ? 20 : 22) * u, pFill);
             pStroke.setColor(th.keyText);
-            if (i == 0) {
-                c.drawLine(cx - 9 * u, cy, cx + 9 * u, cy, pStroke);
-                c.drawLine(cx - 9 * u, cy, cx - 5.5f * u, cy - 3.5f * u, pStroke); c.drawLine(cx - 9 * u, cy, cx - 5.5f * u, cy + 3.5f * u, pStroke);
-                c.drawLine(cx + 9 * u, cy, cx + 5.5f * u, cy - 3.5f * u, pStroke); c.drawLine(cx + 9 * u, cy, cx + 5.5f * u, cy + 3.5f * u, pStroke);
+            if (i == HANDLE_HEIGHT) {
+                c.drawLine(cx, cy - 9 * u, cx, cy + 9 * u, pStroke);
+                c.drawLine(cx, cy - 9 * u, cx - 3.5f * u, cy - 5.5f * u, pStroke);
+                c.drawLine(cx, cy - 9 * u, cx + 3.5f * u, cy - 5.5f * u, pStroke);
+                c.drawLine(cx, cy + 9 * u, cx - 3.5f * u, cy + 5.5f * u, pStroke);
+                c.drawLine(cx, cy + 9 * u, cx + 3.5f * u, cy + 5.5f * u, pStroke);
             } else {
-                float dir = leftSide ? -1f : 1f, tip = cx + dir * 4 * u;
-                c.drawLine(cx + dir * 9 * u, cy - 6 * u, cx + dir * 9 * u, cy + 6 * u, pStroke);
-                c.drawLine(cx - dir * 8 * u, cy, tip, cy, pStroke);
-                c.drawLine(tip, cy, tip - dir * 3.5f * u, cy - 3.5f * u, pStroke);
-                c.drawLine(tip, cy, tip - dir * 3.5f * u, cy + 3.5f * u, pStroke);
+                c.drawLine(cx - 9 * u, cy, cx + 9 * u, cy, pStroke);
+                c.drawLine(cx - 9 * u, cy, cx - 5.5f * u, cy - 3.5f * u, pStroke);
+                c.drawLine(cx - 9 * u, cy, cx - 5.5f * u, cy + 3.5f * u, pStroke);
+                c.drawLine(cx + 9 * u, cy, cx + 5.5f * u, cy - 3.5f * u, pStroke);
+                c.drawLine(cx + 9 * u, cy, cx + 5.5f * u, cy + 3.5f * u, pStroke);
             }
+        }
+        if (active >= 0 && badge != null) {
+            float tw = pText.measureText(badge), bw = tw + 16 * u, bh = 22 * u;
+            float bx = cx - bw / 2f, byy = by(active) - 36 * u;
+            if (byy < 4 * u) byy = by(active) + 28 * u;
+            badgeRect.set(bx, byy, bx + bw, byy + bh);
+            pFill.setColor(Theme.fade(th.key, 0.9f));
+            c.drawRoundRect(badgeRect, bh / 2f, bh / 2f, pFill);
+            Paint.FontMetrics fm = pText.getFontMetrics();
+            float ty = byy + bh / 2f - (fm.ascent + fm.descent) / 2f;
+            pText.setColor(th.keyText);
+            c.drawText(badge, cx, ty, pText);
         }
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
         switch (e.getActionMasked()) {
-            case MotionEvent.ACTION_DOWN: down = hit(e.getX(), e.getY()); invalidate(); return true;
-            case MotionEvent.ACTION_UP: {
-                int h = hit(e.getX(), e.getY());
-                int was = down; down = -1; invalidate();
-                if (lis != null && h >= 0 && h == was) { if (h == 0) lis.onExpand(); else lis.onFlip(); }
+            case MotionEvent.ACTION_DOWN:
+                active = hit(e.getX(), e.getY());
+                downX = e.getRawX(); downY = e.getRawY();
+                invalidate();
+                if (active >= 0 && lis != null) lis.onResizeStart(active);
+                return true;
+            case MotionEvent.ACTION_MOVE:
+                if (active >= 0 && lis != null) {
+                    lis.onResize(active, e.getRawX() - downX, e.getRawY() - downY);
+                    invalidate();
+                }
+                return true;
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL: {
+                boolean was = active >= 0;
+                active = -1; invalidate();
+                if (was && lis != null) lis.onResizeEnd();
                 return true;
             }
-            case MotionEvent.ACTION_CANCEL: down = -1; invalidate(); return true;
             default: return true;
         }
     }

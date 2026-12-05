@@ -30,6 +30,9 @@ A lightweight, private keyboard for Android. Two designs (Material and an iOS-st
 - Reset buttons appear next to the height and width sliders as soon as their value changes
 - Circular search button in Settings to find any option and jump to its tab
 - Material panel and key colour sliders
+- Neon colour presets per key: Shift, Tab, Enter, Spacebar, 123, comma and period
+- Period key can sit to the right of the comma or stay left of Enter (Look tab)
+- One-hand rail with drag handles for keyboard height and width
 - Bottom bar with globe and microphone, language key, swappable icons
 - One-handed mode and split keyboard
 - Per-app overrides for the most important options
@@ -65,6 +68,14 @@ Dictionaries are built on your device from frequency lists (one `word count` per
 2. **Import a dictionary** builds the compact dictionary from the file you saved.
 
 The language is taken from the file name (for example `en_50k.txt`, or `hinglish_words.txt` for Hinglish) or detected from the words. Lists with counts are sorted by frequency, files up to 96 MB are accepted. After the import the source file can be deleted, the app keeps its own compact copy; every imported dictionary has a *Delete* button with a confirmation. Source licenses are listed in [`NOTICE`](NOTICE).
+
+## What's New in 1.4.0
+
+- Currency long-press set trimmed to `$ ₹ ¢ £ € ₿` in that order (removed `¥ ₴ ₸ ₺ ₩ ₪`).
+- Period key setting: keep it left of Enter or place it next to the comma, left of the spacebar.
+- Neon colour presets for Shift, Tab, Enter, Spacebar, 123, comma and period.
+- One-hand rail now has freeform drag handles for keyboard height and width, with a live percentage badge.
+- New Fossify-style neon keyboard launcher icon with a matching monochrome layer.
 
 ## What's New in 1.3.0
 

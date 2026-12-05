@@ -25,6 +25,7 @@ abstract class BoardView extends View implements Board {
     boolean showWords = true;
     boolean split;
     boolean bottomBar;
+    boolean punctLeft;
     boolean langKey;
     boolean toolsOpen;
     boolean globeMode;
@@ -943,6 +944,8 @@ String clipDisp;
 
     public void setBottomBar(boolean v) { if (bottomBar != v) { bottomBar = v; requestLayout(); build(); invalidate(); } }
 
+    public void setPunctLeft(boolean on) { if (punctLeft != on) { punctLeft = on; requestLayout(); build(); invalidate(); } }
+
     @Override public void setBottomPad(int dp) { if (botPad != dp) { botPad = dp; requestLayout(); build(); invalidate(); } }
 
     @Override public void setFontScale(float f) { if (fs != f) { fs = f; sugFit = false; restyle(); invalidate(); } }
@@ -981,6 +984,22 @@ String clipDisp;
     boolean commaKey;
 
     @Override public void setCommaKey(boolean on) { if (commaKey != on) { commaKey = on; build(); invalidate(); } }
+
+    /** Which neon preset applies to this key, or -1 for none. */
+    int neonKind(Key k) {
+        switch (k.type) {
+            case T_SHIFT: return Theme.NEON_SHIFT;
+            case T_TAB: return Theme.NEON_TAB;
+            case T_ENTER: return Theme.NEON_ENTER;
+            case T_SPACE: return Theme.NEON_SPACE;
+            case T_PAGE: return Theme.NEON_PAGE;
+            case T_PUNCT:
+                if (",".equals(k.label)) return Theme.NEON_COMMA;
+                return ".".equals(k.label) || k.label == null ? Theme.NEON_PERIOD : -1;
+            case T_EMOJI: return commaKey ? Theme.NEON_COMMA : -1;
+            default: return -1;
+        }
+    }
 
     public void setHaptic(boolean on) { haptic = on; }
 

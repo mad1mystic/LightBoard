@@ -14,6 +14,8 @@ final class MaterialView extends BoardView {
 
 private boolean logoOn;
 
+    private int spaceInk;
+
 MaterialView(Context c, Theme theme) {
         super(c);
         th = theme;
@@ -106,6 +108,23 @@ void build() {
             for (int j = 0, q = 0; j < w.length; j++) { if (j == i) continue; w2[q] = w[j]; t2[q++] = types[j]; }
             for (int j = 0; j < t2.length; j++) if (t2[j] == T_SPACE) w2[j] += w[i];
             w = w2; types = t2; break;
+        }
+        if (punctLeft && !bb()) {
+            int n = types.length, punct = -1, space = -1;
+            for (int i = 0; i < n; i++) {
+                if (types[i] == T_PUNCT) punct = i;
+                else if (types[i] == T_SPACE) space = i;
+            }
+            if (punct >= 0 && space >= 0) {
+                float pw = w[punct];
+                float[] w2 = new float[n]; int[] t2 = new int[n]; int q = 0;
+                for (int i = 0; i < n; i++) {
+                    if (types[i] == T_PUNCT) continue;
+                    if (types[i] == T_SPACE) { w2[q] = pw; t2[q++] = T_PUNCT; }
+                    w2[q] = w[i]; t2[q++] = types[i];
+                }
+                w = w2; types = t2;
+            }
         }
         float tot = 0, x = pad, c123 = 0, cEn = 0;
         for (float v : w) tot += v;
@@ -232,14 +251,23 @@ void draw0(Canvas c) {
         if (accent) { base = th.accent; down = Theme.mix(th.accent, th.onAccent, 0.2f); }
         else if (k.type == T_CHAR || k.type == T_SPACE || (!tablet && (k.type == T_EMOJI || k.type == T_LANG)) || k.type == T_MIC || (!tablet && k.type == T_SHIFT && shift != 0)) { base = th.key; down = th.keyDown; }
         else { base = th.spec; down = th.specDown; }
+        int nk = neonKind(k), nc = nk < 0 ? 0 : Theme.neon(nk);
+        if (nc != 0) { base = nc; down = Theme.mix(nc, Color.BLACK, 0.3f); }
         float dy = (1f - pe) * d(4), sq = Shape.squeeze(round), kw2 = k.r - k.l, kh2 = k.b - k.t;
         float ix = kw2 > kh2 && kw2 <= 1.6f * kh2 ? (kw2 - kh2) * sq / 2f : 0f, iy = kh2 > kw2 ? (kh2 - kw2) * sq / 2f : 0f;
-        float fb = ((keyBg || accent) && k.row != 5) ? pe : pe * k.p;
+        float fb = ((keyBg || accent || nc != 0) && k.row != 5) ? pe : pe * k.p;
         if (fb > 0.01f) {
             pFill.setColor(Theme.fade(Theme.mix(base, down, k.p), fb));
             c.drawRoundRect(k.l + ix, k.t + dy + iy, k.r - ix, k.b + dy - iy, k.rad, k.rad, pFill);
+            if (nc != 0) {
+                float ow = pStroke.getStrokeWidth();
+                pStroke.setStrokeWidth(d(2.5f));
+                pStroke.setColor(Theme.fade(nc, 0.5f * fb));
+                c.drawRoundRect(k.l + ix - d(0.5f), k.t + dy + iy - d(0.5f), k.r - ix + d(0.5f), k.b + dy - iy + d(0.5f), k.rad + d(2), k.rad + d(2), pStroke);
+                pStroke.setStrokeWidth(ow);
+            }
         }
-        int tc = Theme.fade(th.keyText, pe);
+        int tc = Theme.fade(nc != 0 ? Theme.onColor(nc) : th.keyText, pe);
         if (dy != 0f) { c.save(); c.translate(0, dy); }
         switch (k.type) {
             case T_CHAR:
@@ -256,7 +284,7 @@ void draw0(Canvas c) {
             case T_MIC: Icons.mic(c, pStroke, rf, cx, cy, u, listening ? th.accent : tc); break;
             case T_ENTER:
                 if (numpad != 0) Icons.check(c, path, pStroke, cx, cy, u, Theme.fade(th.keyText, pe));
-                else Icons.enter(c, path, pStroke, cx, cy, u, Theme.fade(accent ? th.onAccent : th.keyText, pe));
+                else Icons.enter(c, path, pStroke, cx, cy, u, Theme.fade(nc != 0 ? Theme.onColor(nc) : (accent ? th.onAccent : th.keyText), pe));
                 break;
             case T_LANG: Icons.globe(c, pStroke, cx, cy, u * 0.9f, tc); break;
             case T_TAB: Icons.tab(c, pStroke, cx, cy, u, tc); break;
@@ -265,7 +293,8 @@ void draw0(Canvas c) {
             case T_RIGHT: Icons.triangle(c, path, pFill, cx, cy, u, false, tc); break;
             case T_SPACE: {
                 if (incoActive) Icons.incognito(c, pStroke, k.l + d(24), cy, u * 0.8f, Theme.fade(th.keyMuted, pe));
-                if (!logoOn) { txt(c, lay.name, cx, cy, pMid, offMid, Theme.fade(th.keyMuted, pe)); break; }
+                spaceInk = nc != 0 ? Theme.onColor(nc) : th.keyMuted;
+                if (!logoOn) { txt(c, lay.name, cx, cy, pMid, offMid, Theme.fade(spaceInk, pe)); break; }
                 float la = spaceLabelAlpha(now);
                 if (la < 1f) Icons.logo(c, path, pStroke, pFill, cx, cy, u, Theme.fade(th.keyMuted, pe * (1f - la)));
                 drawSpaceLabel(c, cx, cy, pe, now);
@@ -285,7 +314,7 @@ void draw0(Canvas c) {
     private void drawSpaceLabel(Canvas c, float cx, float cy, float fa, long now) {
         float a = spaceLabelAlpha(now);
         if (a <= 0f) return;
-        txt(c, lay.name, cx, cy, pMid, offMid, Theme.fade(th.keyMuted, fa * a));
+        txt(c, lay.name, cx, cy, pMid, offMid, Theme.fade(spaceInk, fa * a));
     }
 
     @Override void drawPopup(Canvas c, Key k, String text, float p) {

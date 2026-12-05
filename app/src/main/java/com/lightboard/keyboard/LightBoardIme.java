@@ -131,6 +131,8 @@ public final class LightBoardIme extends InputMethodService implements KeyboardV
     private int oneHand;
     private boolean split;
     private static final float ONE_HAND_FRAC = 0.8f;
+    private int resizeHandle = -1, resizeStartW, resizeStartH, resizeW, resizeH, resizeWidthOverride = -1, resizeTotalW;
+    private float resizeBaseH = 1f;
     private SharedPreferences cfg, state;
     private final Runnable trimR = new Runnable() { @Override public void run() { trimMemory(); } };
     private SwipeDecoder swipe;
@@ -503,7 +505,14 @@ public final class LightBoardIme extends InputMethodService implements KeyboardV
         boolean changed;
         if (material) { gtheme.setMaterial(this, darkNow, schemeNow(), colorOf(0), colorOf(1), colorOf(2), colorOf(3)); changed = true; }
         else changed = theme.set(darkNow, blurNow, cfg.getInt("i_panelPct", 80), colorOf(0), colorOf(1), colorOf(2), colorOf(3));
-        if (changed) {
+        boolean neon = Theme.setNeon(Theme.NEON_SHIFT, cfg.getInt(P() + "neon_shift", 0));
+        neon |= Theme.setNeon(Theme.NEON_TAB, cfg.getInt(P() + "neon_tab", 0));
+        neon |= Theme.setNeon(Theme.NEON_ENTER, cfg.getInt(P() + "neon_enter", 0));
+        neon |= Theme.setNeon(Theme.NEON_SPACE, cfg.getInt(P() + "neon_space", 0));
+        neon |= Theme.setNeon(Theme.NEON_PAGE, cfg.getInt(P() + "neon_page", 0));
+        neon |= Theme.setNeon(Theme.NEON_COMMA, cfg.getInt(P() + "neon_comma", 0));
+        neon |= Theme.setNeon(Theme.NEON_PERIOD, cfg.getInt(P() + "neon_period", 0));
+        if (changed || neon) {
             kv.themeChanged();
             if (emoji != null) emoji.themeChanged();
             if (clipPanel != null) clipPanel.themeChanged();
@@ -567,6 +576,9 @@ public final class LightBoardIme extends InputMethodService implements KeyboardV
             kv.setBottomBar(bottomBar);
             if (emoji != null) { root.removeView(emoji); emoji = null; emojiShown = false; kvView.setVisibility(View.VISIBLE); kvView.setAlpha(1f); }
         }
+        boolean punctLeftOn = "left".equals(cfg.getString(P() + "dotpos", "right"));
+        KeyPlan.punctLeft = punctLeftOn;
+        kv.setPunctLeft(punctLeftOn);
         boolean langKeyOn = cfg.getBoolean(P() + "langkey", false);
         kv.setLangKey(langKeyOn);
         commaKeyOn = cfg.getBoolean(P() + "commakey", false);
@@ -1641,8 +1653,65 @@ public final class LightBoardIme extends InputMethodService implements KeyboardV
     }
 
     private int boardWidthPct() {
+        if (resizeWidthOverride > 0) return resizeWidthOverride;
         int v = cfg.getInt("width", 100);
         return Math.max(50, Math.min(100, v));
+    }
+
+    private int heightPct() {
+        return Math.max(80, Math.min(160, cfg.getInt("height", cfg.getInt(P() + "height", 100))));
+    }
+
+    private void startResize(int handle) {
+        if (kv == null || kvView == null) return;
+        resizeHandle = handle;
+        resizeTotalW = Math.max(1, getResources().getDisplayMetrics().widthPixels);
+        resizeBaseH = Math.max(1f, kvView.getHeight());
+        resizeStartW = resizeW = boardWidthPct();
+        resizeStartH = resizeH = heightPct();
+        if (oneHand != 0) resizeStartW = resizeW = Math.min(Math.round(ONE_HAND_FRAC * 100f), resizeW);
+        if (side != null) side.setBadge(resizeBadge());
+    }
+
+    private void moveResize(int handle, float dx, float dy) {
+        if (kv == null || kvView == null || handle != resizeHandle) return;
+        if (handle == SideBar.HANDLE_HEIGHT) {
+            int v = Math.round(resizeStartH - dy / resizeBaseH * resizeStartH);
+            v = Math.max(80, Math.min(160, v));
+            if (v != resizeH) {
+                resizeH = v;
+                kv.setHeightScale(v / 100f * Ui.heightMul(this));
+            }
+        } else {
+            float grow = oneHand == 2 ? -dx : dx;
+            int max = oneHand != 0 ? Math.round(ONE_HAND_FRAC * 100f) : 100;
+            int v = Math.round(resizeStartW + grow / resizeTotalW * 100f);
+            v = Math.max(50, Math.min(max, v));
+            if (v != resizeW) {
+                resizeW = v;
+                resizeWidthOverride = v;
+                applyOneHand(false);
+            }
+        }
+        if (side != null) side.setBadge(resizeBadge());
+    }
+
+    private void endResize() {
+        if (resizeHandle < 0) return;
+        if (resizeHandle == SideBar.HANDLE_HEIGHT) {
+            cfg.edit().putInt("height", resizeH).apply();
+            if (kv != null) kv.setHeightScale(resizeH / 100f * Ui.heightMul(this));
+        } else if (resizeWidthOverride > 0) {
+            cfg.edit().putInt("width", resizeWidthOverride).apply();
+            resizeWidthOverride = -1;
+            applyOneHand(false);
+        }
+        resizeHandle = -1;
+        if (side != null) side.setBadge(null);
+    }
+
+    private String resizeBadge() {
+        return resizeHandle == SideBar.HANDLE_HEIGHT ? resizeH + "%" : resizeW + "%";
     }
 
     private FrameLayout.LayoutParams panelParams() {
@@ -1679,15 +1748,15 @@ public final class LightBoardIme extends InputMethodService implements KeyboardV
                 side = new SideBar(this, activeTheme());
                 side.setMate(kvView);
                 side.setListener(new SideBar.Listener() {
-                    @Override public void onExpand() { setOneHandMode(0); }
-                    @Override public void onFlip() { setOneHandMode(oneHand == 1 ? 2 : 1); }
+                    @Override public void onResizeStart(int handle) { startResize(handle); }
+                    @Override public void onResize(int handle, float dx, float dy) { moveResize(handle, dx, dy); }
+                    @Override public void onResizeEnd() { endResize(); }
                 });
                 root.addView(side, new FrameLayout.LayoutParams(free, ViewGroup.LayoutParams.MATCH_PARENT));
             }
             FrameLayout.LayoutParams sp = (FrameLayout.LayoutParams) side.getLayoutParams();
             sp.width = free; sp.gravity = (mode == 2 ? Gravity.START : Gravity.END) | Gravity.TOP;
             side.setLayoutParams(sp);
-            side.setLeftSide(mode == 2);
             side.setVisibility(View.VISIBLE);
         }
         kvView.setLayoutParams(lp);

@@ -30,6 +30,40 @@ final class Theme {
 
     static final int HUE_MAX = 380;
 
+    /** Neon presets for the functional keys; index 0 keeps the theme colour. */
+    static final int[] NEON_COLORS = {
+        0,
+        Color.rgb(34, 245, 255),   // cyan
+        Color.rgb(255, 59, 212),   // magenta
+        Color.rgb(124, 255, 79),   // lime
+        Color.rgb(255, 200, 61),   // amber
+        Color.rgb(164, 107, 255),  // violet
+        Color.rgb(255, 77, 94),    // coral
+        Color.rgb(61, 139, 255),   // blue
+        Color.rgb(43, 255, 176),   // mint
+    };
+
+    static final int NEON_SHIFT = 0, NEON_TAB = 1, NEON_ENTER = 2, NEON_SPACE = 3,
+            NEON_PAGE = 4, NEON_COMMA = 5, NEON_PERIOD = 6, NEON_KINDS = 7;
+
+    private static final int[] neonIdx = new int[NEON_KINDS];
+
+    static boolean setNeon(int kind, int idx) {
+        if (kind < 0 || kind >= NEON_KINDS) return false;
+        if (idx < 0 || idx >= NEON_COLORS.length) idx = 0;
+        if (neonIdx[kind] == idx) return false;
+        neonIdx[kind] = idx;
+        return true;
+    }
+
+    static int neon(int kind) {
+        if (kind < 0 || kind >= NEON_KINDS) return 0;
+        return NEON_COLORS[neonIdx[kind]];
+    }
+
+    /** Readable text colour for a filled key. */
+    static int onColor(int c) { return light(c) ? Color.rgb(18, 20, 26) : Color.rgb(250, 250, 255); }
+
     static int hueColor(int h) { return hue(h, 1f); }
 
     private static int hue(int h, float v) {

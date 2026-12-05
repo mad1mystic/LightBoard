@@ -409,13 +409,25 @@ public final class SettingsActivity extends Activity {
         }
         row(c2, slider(t("Высота клавиатуры"), "height", 100, 80, 160, " %", false, true));
         row(c2, slider(t("Ширина клавиатуры"), "width", 100, 50, 100, " %", false, true));
-        row(c2, segment(t("Валюта"), "currency", "", null, "", t("Авто"), "₹", "₹", "$", "$", "€", "€", "£", "£"));
+        row(c2, segment(t("Валюта"), "currency", "", null, "", t("Авто"), "$", "$", "₹", "₹", "€", "€", "£", "£"));
+        row(c2, segment(t("Клавиша точки"), p + "dotpos", "right", null, t("Справа от пробела"), "right", t("После запятой"), "left"));
         row(c2, slider(t("Закругление клавиш"), p + "round", Ui.defRound(this, !material), 0, 100, " %"));
         row(c2, slider(t("Закругление клавиатуры"), p + "panelround", material ? 18 : 16, 0, 32, " dp"));
         row(c2, slider(t("Нижний отступ"), p + "botpad", 0, 0, 40, " dp"));
         row(c2, slider(t("Размер шрифта"), p + "font", 100, 70, 140, " %"));
         row(c2, toggle(t("Жирный шрифт"), null, p + "bold", false, null));
         content.addView(c2);
+
+        content.addView(section(t("Неоновые клавиши")));
+        LinearLayout cn = card();
+        row(cn, neonRow("Shift", p + "neon_shift", again));
+        row(cn, neonRow("Tab", p + "neon_tab", again));
+        row(cn, neonRow("Enter", p + "neon_enter", again));
+        row(cn, neonRow(t("Пробел"), p + "neon_space", again));
+        row(cn, neonRow("123", p + "neon_page", again));
+        row(cn, neonRow(t("Запятая"), p + "neon_comma", again));
+        row(cn, neonRow(t("Точка"), p + "neon_period", again));
+        content.addView(cn);
 
         content.addView(section(t("Приложения")));
         LinearLayout cApps = card();
@@ -1321,6 +1333,9 @@ public final class SettingsActivity extends Activity {
             case "botpad": if (i) ed.putInt(k, clampInt(x, 0, 40)); break;
             case "panelround": if (i) ed.putInt(k, clampInt(x, 0, 32)); break;
             case "font": if (i) ed.putInt(k, clampInt(x, 70, 140)); break;
+            case "dotpos": if (s && in(x.getString("v"), "right", "left")) ed.putString(k, x.getString("v")); break;
+            case "neon_shift": case "neon_tab": case "neon_enter": case "neon_space": case "neon_page": case "neon_comma": case "neon_period":
+                if (i) ed.putInt(k, clampInt(x, 0, Theme.NEON_COLORS.length - 1)); break;
             case "theme": if (s && in(x.getString("v"), "auto", "light", "dark")) ed.putString(k, x.getString("v")); break;
             default: break;
         }
@@ -1582,6 +1597,40 @@ public final class SettingsActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(MATCH, WRAP);
         lp.topMargin = px(10);
         col.addView(seg, lp);
+        return col;
+    }
+
+    private View neonRow(String title, final String key, final Runnable after) {
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setTag(title);
+        col.setPadding(px(20), px(12), 0, px(14));
+        col.addView(label(title, 16, text, 0));
+        HorizontalScrollView hs = new HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        LinearLayout chips = new LinearLayout(this);
+        chips.setPadding(0, px(10), px(20), 0);
+        final int cur = prefs.getInt(key, 0);
+        for (int i = 0; i < Theme.NEON_COLORS.length; i++) {
+            final int idx = i;
+            TextView c = label(i == 0 ? "A" : "", 14, Color.WHITE, 2);
+            c.setGravity(Gravity.CENTER);
+            GradientDrawable g = new GradientDrawable();
+            g.setShape(GradientDrawable.OVAL);
+            g.setColor(i == 0 ? Color.rgb(120, 124, 134) : Theme.NEON_COLORS[i]);
+            if (i == cur) g.setStroke(px(3), text);
+            c.setBackground(g);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(40), px(40));
+            lp.rightMargin = px(10);
+            c.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
+                prefs.edit().putInt(key, idx).apply();
+                after.run();
+            } });
+            chips.addView(c, lp);
+        }
+        hs.addView(chips);
+        col.addView(hs);
         return col;
     }
 
@@ -1925,7 +1974,7 @@ public final class SettingsActivity extends Activity {
         {"Вибрация", "2"}, {"Звук нажатий", "2"}, {"Громкость звука нажатий", "2"},
         {"Словари", "3"}, {"Загрузить словарь", "3"}, {"Импортировать словарь", "3"}, {"Личные слова (самообучение)", "3"},
         {"Буфер обмена", "3"}, {"История буфера обмена", "3"}, {"Резервная копия", "3"},
-        {"Настройки приложения", "4"}, {"Язык приложения", "4"}, {"Цвета приложения", "4"}, {"Значок", "4"},
+        {"Настройки приложения", "4"}, {"Клавиша точки", "1"}, {"Неоновые клавиши", "1"}, {"Язык приложения", "4"}, {"Цвета приложения", "4"}, {"Значок", "4"},
         {"Поддержать проект", "4"}, {"Правовая информация", "4"}
     };
 

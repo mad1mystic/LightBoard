@@ -52,7 +52,7 @@ final class Layouts {
 
     static final L[] ALL = {
         EN, HINGLISH,
-        new L("uk", "Українська", "Пробіл", "uk-UA", "₴", "йцукенгшщзхї", "фівапролджє", "ячсмитьбю", "г:ґ;ь:'", false, Locale.ROOT),
+        new L("uk", "Українська", "Пробіл", "uk-UA", "$", "йцукенгшщзхї", "фівапролджє", "ячсмитьбю", "г:ґ;ь:'", false, Locale.ROOT),
         new L("be", "Беларуская", "Прабел", "be-BY", "$", "йцукенгшўзх'", "фывапролджэ", "ячсмітьбю", "е:ё", false, Locale.ROOT),
         new L("de", "Deutsch", "Leerzeichen", "de-DE", "€", "qwertzuiopü", "asdfghjklöä", "yxcvbnm", "s:ß;e:é|è|ê|ë;a:à|á|â;o:ó|ò|ô;u:ú|ù|û;i:í|ì|î", false, Locale.ROOT),
         new L("fr", "Français", "espace", "fr-FR", "€", "azertyuiop", "qsdfghjklm", "wxcvbn", "e:é|è|ê|ë;a:à|â|æ;u:ù|û|ü;i:î|ï;o:ô|œ;c:ç;y:ÿ", false, Locale.ROOT),
@@ -60,7 +60,7 @@ final class Layouts {
         new L("it", "Italiano", "spazio", "it-IT", "€", QW, AS, ZX, "a:à|á;e:è|é|ê|ë;i:ì|í|î;o:ò|ó|ô;u:ù|ú|û", false, Locale.ROOT),
         new L("pt", "Português", "espaço", "pt-BR", "$", QW, AS, ZX, "a:á|à|â|ã|ä;e:é|ê|è;i:í|ì;o:ó|ô|õ|ò;u:ú|ü|ù;c:ç", false, Locale.ROOT),
         new L("pl", "Polski", "spacja", "pl-PL", "$", QW, AS, ZX, "a:ą;c:ć;e:ę;l:ł;n:ń;o:ó;s:ś;z:ż|ź", false, Locale.ROOT),
-        new L("tr", "Türkçe", "boşluk", "tr-TR", "₺", "qwertyuıopğü", "asdfghjklşi", "zxcvbnmöç", "a:â;e:ê;i:î;o:ô;u:û", false, Locale.forLanguageTag("tr")),
+        new L("tr", "Türkçe", "boşluk", "tr-TR", "$", "qwertyuıopğü", "asdfghjklşi", "zxcvbnmöç", "a:â;e:ê;i:î;o:ô;u:û", false, Locale.forLanguageTag("tr")),
         new L("nl", "Nederlands", "spatie", "nl-NL", "€", QW, AS, ZX, "e:é|è|ê|ë;a:á|à|ä|â;i:í|ï|î;o:ó|ö|ô;u:ú|ü|û", false, Locale.ROOT),
         new L("cs", "Čeština", "mezerník", "cs-CZ", "$", "qwertzuiop", AS, "yxcvbnm", "a:á;c:č|ć;d:ď;e:é|ě;i:í;n:ň;o:ó;r:ř;s:š;t:ť;u:ú|ů;y:ý;z:ž", false, Locale.ROOT),
         new L("sk", "Slovenčina", "medzerník", "sk-SK", "€", "qwertzuiop", AS, "yxcvbnm", "a:á|ä;c:č|ć;d:ď;e:é;i:í;l:ĺ|ľ;n:ň;o:ó|ô;r:ŕ|ř;s:š;t:ť;u:ú;y:ý;z:ž", false, Locale.ROOT),
@@ -73,7 +73,7 @@ final class Layouts {
         new L("fi", "Suomi", "väli", "fi-FI", "€", "qwertyuiopå", "asdfghjklöä", ZX, "s:š;z:ž", false, Locale.ROOT),
         new L("id", "Indonesia", "spasi", "id-ID", "$", QW, AS, ZX, "e:é", false, Locale.ROOT),
         new L("el", "Ελληνικά", "διάστημα", "el-GR", "€", "ςερτυθιοπ", "ασδφγηξκλ", "ζχψωβνμ", "α:ά;ε:έ;η:ή;ι:ί|ϊ;ο:ό;υ:ύ|ϋ;ω:ώ", false, Locale.ROOT),
-        new L("he", "עברית", "רווח", "he-IL", "₪", "קראטוןםפ", "שדגכעיחלךף", "זסבהנמצתץ", "", false, Locale.ROOT),
+        new L("he", "עברית", "רווח", "he-IL", "$", "קראטוןםפ", "שדגכעיחלךף", "זסבהנמצתץ", "", false, Locale.ROOT),
         new L("ar", "العربية", "مسافة", "ar-SA", "$", "ضصثقفغعهخحج", "شسيبلاتنمكط", "دذرزظوةءئ", "ا:أ|إ|آ;و:ؤ;ي:ى|ئ;ل:لا", false, Locale.ROOT),
         new L("fa", "فارسی", "فاصله", "fa-IR", "$", "ضصثقفغعهخحج\u0686", "شسی\u0628لاتنم\u06A9\u06AF".replace("ی", "\u06CC").replace("\u0628", "ب"), "ظطزرذد\u067E\u0648".replace("\u0648", "و"), "ا:آ|أ;و:ؤ;\u06CC:ئ;ز:\u0698;ه:ة", false, Locale.ROOT),
     };
