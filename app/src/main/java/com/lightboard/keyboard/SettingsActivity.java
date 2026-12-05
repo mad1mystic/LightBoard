@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -59,6 +60,7 @@ public final class SettingsActivity extends Activity {
     private boolean dark, wordsOpen, appsOpen, colorsOpen;
     private int bg, card, tonal, text, muted, line, accent, onAccent, tab;
     private String wordsFilter = "";
+    private String pendingScroll;
     private TextView status, lastTitle;
     private volatile boolean busy;
     private ScrollView sv;
@@ -81,6 +83,7 @@ public final class SettingsActivity extends Activity {
         prefs = new RemotePrefs(this, "lb");
         d = getResources().getDisplayMetrics().density;
         if (b != null) tab = b.getInt("tab", 0);
+        Ui.migrateGlobal(prefs);
         buildShell();
     }
 
@@ -286,7 +289,18 @@ public final class SettingsActivity extends Activity {
         fl = dark ? (fl & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) : (fl | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
         if (Build.VERSION.SDK_INT >= 26) fl = dark ? (fl & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR) : (fl | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         getWindow().getDecorView().setSystemUiVisibility(fl);
-        setContentView(shell);
+        final FrameLayout outer = new FrameLayout(this);
+        outer.addView(shell, new FrameLayout.LayoutParams(MATCH, MATCH));
+        final SearchFabView fab = new SearchFabView(this);
+        int nbId = getResources().getIdentifier("navigation_bar_height", "dimen", "android");
+        int nb = nbId > 0 ? getResources().getDimensionPixelSize(nbId) : 0;
+        FrameLayout.LayoutParams fp = new FrameLayout.LayoutParams(px(52), px(52), Gravity.END | Gravity.BOTTOM);
+        fp.bottomMargin = nb + px(72);
+        fp.rightMargin = px(16);
+        fab.setContentDescription(t("Поиск настроек"));
+        fab.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openSearch(); } });
+        outer.addView(fab, fp);
+        setContentView(outer);
         shell.requestApplyInsets();
         showTab(false);
     }
@@ -303,6 +317,9 @@ public final class SettingsActivity extends Activity {
             case 3: tabData(); break;
             default: tabAbout(); break;
         }
+        final String ps = pendingScroll;
+        pendingScroll = null;
+        if (ps != null) sv.postDelayed(new Runnable() { @Override public void run() { scrollToTag(ps); } }, 90);
     }
 
     private void showTab(boolean animate) {
@@ -390,7 +407,9 @@ public final class SettingsActivity extends Activity {
             row(c2, slider(t("Непрозрачность подложки"), "i_panelPct", 80, 30, 100, " %"));
             colorsSection(c2, "i_");
         }
-        row(c2, slider(t("Высота клавиатуры"), p + "height", 100, 80, 160, " %"));
+        row(c2, slider(t("Высота клавиатуры"), "height", 100, 80, 160, " %", false, true));
+        row(c2, slider(t("Ширина клавиатуры"), "width", 100, 50, 100, " %", false, true));
+        row(c2, segment(t("Валюта"), "currency", "", null, "", t("Авто"), "₹", "₹", "$", "$", "€", "€", "£", "£"));
         row(c2, slider(t("Закругление клавиш"), p + "round", Ui.defRound(this, !material), 0, 100, " %"));
         row(c2, slider(t("Закругление клавиатуры"), p + "panelround", material ? 18 : 16, 0, 32, " dp"));
         row(c2, slider(t("Нижний отступ"), p + "botpad", 0, 0, 40, " dp"));
@@ -494,8 +513,8 @@ public final class SettingsActivity extends Activity {
         return am != null && am.isAutofillSupported();
     }
 
-    private static final String[] LANG_IDS = {"auto", "ru", "en", "uk", "de", "es", "pt", "fr", "it", "tr", "pl", "id", "vi"};
-    private static final String[] LANG_NAMES = {null, "Русский", "English", "Українська", "Deutsch", "Español", "Português", "Français", "Italiano", "Türkçe", "Polski", "Bahasa Indonesia", "Tiếng Việt"};
+    private static final String[] LANG_IDS = {"auto", "en", "uk", "de", "es", "pt", "fr", "it", "tr", "pl", "id", "vi"};
+    private static final String[] LANG_NAMES = {null, "English", "Українська", "Deutsch", "Español", "Português", "Français", "Italiano", "Türkçe", "Polski", "Bahasa Indonesia", "Tiếng Việt"};
 
     private String langName(String id) {
         for (int i = 1; i < LANG_IDS.length; i++) if (LANG_IDS[i].equals(id)) return LANG_NAMES[i];
@@ -835,17 +854,14 @@ public final class SettingsActivity extends Activity {
 
         content.addView(section(t("Правовая информация")));
         LinearLayout cLaw = card();
-        String lg = prefs.getString("app_lang", "auto");
-        if (lg.equals("auto")) lg = java.util.Locale.getDefault().getLanguage();
-        int li = lg.equals("ru") || lg.equals("uk") || lg.equals("be") ? 0 : 1;
-        legalItem(cLaw, t("Лицензия"), R.raw.license_ru, R.raw.license_en, li);
-        legalItem(cLaw, t("Политика конфиденциальности"), R.raw.privacy_ru, R.raw.privacy_en, li);
-        legalItem(cLaw, t("Сторонние компоненты и словари"), R.raw.notices_ru, R.raw.notices_en, li);
-        legalItem(cLaw, t("Лицензия Apache 2.0"), R.raw.apache, R.raw.apache, li);
+        legalItem(cLaw, t("Лицензия"), R.raw.license_en);
+        legalItem(cLaw, t("Политика конфиденциальности"), R.raw.privacy_en);
+        legalItem(cLaw, t("Сторонние компоненты и словари"), R.raw.notices_en);
+        legalItem(cLaw, t("Лицензия Apache 2.0"), R.raw.apache);
         content.addView(cLaw);
     }
 
-    private void legalItem(LinearLayout card, final String title, final int ru, final int en, final int li) {
+    private void legalItem(LinearLayout card, final String title, final int res) {
         final LinearLayout head = (LinearLayout) action(title, null, null, false);
         final ChevronView cv = chevron(head, false);
         row(card, head);
@@ -856,7 +872,7 @@ public final class SettingsActivity extends Activity {
         card.addView(tv);
         head.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
             boolean open = tv.getVisibility() != View.VISIBLE;
-            if (open && tv.length() == 0) tv.setText(Legal.text(SettingsActivity.this, ru, en, li));
+            if (open && tv.length() == 0) tv.setText(Legal.text(SettingsActivity.this, res));
             cv.setOpen(open);
             animateOpen(tv, open);
         } });
@@ -1279,6 +1295,9 @@ public final class SettingsActivity extends Activity {
             case "clearhold": if (i) ed.putInt(k, clampInt(x, 300, 1500)); return;
             case "langswipedist": if (i) ed.putInt(k, clampInt(x, 20, 100)); return;
             case "langswipedir": if (s && in(x.getString("v"), "h", "v")) ed.putString(k, x.getString("v")); return;
+            case "currency": if (s && in(x.getString("v"), "", "₹", "$", "€", "£")) ed.putString(k, x.getString("v")); return;
+            case "width": if (i) ed.putInt(k, clampInt(x, 50, 100)); return;
+            case "height": if (i) ed.putInt(k, clampInt(x, 80, 160)); return;
             case "i_blurDp": if (i) ed.putInt(k, clampInt(x, 0, 40)); return;
             case "i_panelPct": if (i) ed.putInt(k, clampInt(x, 30, 100)); return;
             case "i_panelHue": case "i_keyHue": case "g_panelHue": case "g_keyHue": if (i) ed.putInt(k, clampInt(x, 0, Theme.HUE_MAX)); return;
@@ -1389,6 +1408,7 @@ public final class SettingsActivity extends Activity {
 
     private View action(String title, String sub, View.OnClickListener l, boolean arrow) {
         LinearLayout r = new LinearLayout(this);
+        r.setTag(title);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(px(20), px(14), px(16), px(14));
         LinearLayout col = new LinearLayout(this);
@@ -1407,6 +1427,7 @@ public final class SettingsActivity extends Activity {
 
     private View step(int n, String title, String sub, View.OnClickListener l) {
         LinearLayout r = new LinearLayout(this);
+        r.setTag(title);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(px(16), px(12), px(16), px(12));
         TextView b = label(String.valueOf(n), 15, onAccent, 2);
@@ -1428,6 +1449,7 @@ public final class SettingsActivity extends Activity {
 
     private View toggle(String title, String sub, final String key, boolean def, final Runnable after) {
         LinearLayout r = new LinearLayout(this);
+        r.setTag(title);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(px(20), px(12), px(20), px(12));
         LinearLayout col = new LinearLayout(this);
@@ -1444,33 +1466,63 @@ public final class SettingsActivity extends Activity {
         return r;
     }
 
-    private View slider(String title, final String key, int def, final int min, int max, final String unit) { return slider(title, key, def, min, max, unit, false); }
+    private View slider(String title, final String key, int def, final int min, int max, final String unit) {
+        return slider(title, key, def, min, max, unit, false, false);
+    }
 
     private interface IntStore { int get(); void set(int v); }
 
-    private View slider(String title, final String key, final int def, int min, int max, String unit, boolean hue) {
-        return slider(title, min, max, unit, hue, new IntStore() {
+    private View slider(String title, final String key, int def, int min, int max, String unit, boolean hue) {
+        return slider(title, key, def, min, max, unit, hue, false);
+    }
+
+    private View slider(String title, final String key, final int def, int min, int max, String unit, boolean hue, boolean reset) {
+        return slider(title, min, max, reset ? def : -1, unit, hue, new IntStore() {
             @Override public int get() { return prefs.getInt(key, def); }
             @Override public void set(int v) { prefs.edit().putInt(key, v).apply(); }
         });
     }
 
     private View slider(String title, int min, int max, final String unit, boolean hue, final IntStore st) {
+        return slider(title, min, max, -1, unit, hue, st);
+    }
+
+    private View slider(String title, int min, int max, final int def, final String unit, boolean hue, final IntStore st) {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(px(20), px(12), px(20), px(6));
+        col.setTag(title);
         LinearLayout top = new LinearLayout(this);
         final TextView val = label("", 15, muted, 0);
+        final TextView reset = def >= min ? label(t("Сбросить"), 13, accent, 1) : null;
         top.addView(label(title, 16, text, 0), new LinearLayout.LayoutParams(0, WRAP, 1f));
+        if (reset != null) {
+            reset.setPadding(px(10), px(4), px(10), px(4));
+            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(WRAP, WRAP);
+            rp.rightMargin = px(10);
+            top.addView(reset, rp);
+        }
         top.addView(val);
         col.addView(top);
         int cur = st.get();
         val.setText(cur + t(unit));
-        SliderView sb = new SliderView(this, min, max, cur, accent, tonal, hue);
+        final SliderView sb = new SliderView(this, min, max, cur, accent, tonal, hue);
         sb.setListener(new SliderView.Listener() {
-            @Override public void onValue(int v) { val.setText(v + t(unit)); }
+            @Override public void onValue(int v) {
+                val.setText(v + t(unit));
+                if (reset != null) reset.setVisibility(def >= min && v != def ? View.VISIBLE : View.GONE);
+            }
             @Override public void onStop(int v) { st.set(v); }
         });
+        if (reset != null) {
+            reset.setVisibility(cur != def ? View.VISIBLE : View.GONE);
+            pressableRound(reset, Color.TRANSPARENT, Theme.fade(accent, 0.14f), 14, new View.OnClickListener() { @Override public void onClick(View v) {
+                sb.setValue(def);
+                val.setText(def + t(unit));
+                st.set(def);
+                reset.setVisibility(View.GONE);
+            } });
+        }
         col.addView(sb, new LinearLayout.LayoutParams(MATCH, WRAP));
         return col;
     }
@@ -1517,6 +1569,7 @@ public final class SettingsActivity extends Activity {
 
     private View segment(String title, final String key, final String def, final Runnable after, final String... pairs) {
         LinearLayout col = new LinearLayout(this);
+        col.setTag(title);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(px(20), px(12), px(20), px(14));
         col.addView(label(title, 16, text, 0));
@@ -1686,7 +1739,9 @@ public final class SettingsActivity extends Activity {
         try (android.database.Cursor c = getContentResolver().query(uri, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
             if (c != null && c.moveToFirst()) name = c.getString(0);
         } catch (RuntimeException ignored) { }
-        java.util.regex.Matcher mm = java.util.regex.Pattern.compile("^([a-z]{2,3}(?:_[a-z]{2})?)[_-]").matcher(name.toLowerCase(java.util.Locale.ROOT));
+        String low = name == null ? "" : name.toLowerCase(java.util.Locale.ROOT);
+        if (low.startsWith("hinglish_") || low.startsWith("hi-latn_") || low.startsWith("hi_latn_")) { startBuild(uri, Layouts.HINGLISH); return; }
+        java.util.regex.Matcher mm = java.util.regex.Pattern.compile("^([a-z]{2,3}(?:_[a-z]{2})?)[_-]").matcher(low);
         String code = mm.find() ? dictCode(mm.group(1)) : null;
         if (code != null) {
             Layouts.L l = Layouts.byLang(code);
@@ -1695,7 +1750,7 @@ public final class SettingsActivity extends Activity {
         detectAndAsk(uri);
     }
 
-    private static final String[] FW = {"af", "ar", "bg", "bn", "br", "bs", "ca", "cs", "da", "de", "el", "en", "eo", "es", "et", "eu", "fa", "fi", "fr", "gl", "he", "hi", "hr", "hu", "hy", "id", "is", "it", "ka", "kk", "lt", "lv", "mk", "ml", "ms", "nl", "no", "pl", "pt", "pt_br", "ro", "ru", "si", "sk", "sl", "sq", "sr", "sv", "ta", "te", "th", "tl", "tr", "uk", "ur", "vi", "ze_en"};
+    private static final String[] FW = {"af", "ar", "bg", "bn", "br", "bs", "ca", "cs", "da", "de", "el", "en", "eo", "es", "et", "eu", "fa", "fi", "fr", "gl", "he", "hr", "hu", "hy", "id", "is", "it", "ka", "kk", "lt", "lv", "mk", "ml", "ms", "nl", "no", "pl", "pt", "pt_br", "ro", "si", "sk", "sl", "sq", "sr", "sv", "ta", "te", "th", "tl", "tr", "uk", "ur", "vi", "ze_en"};
 
     private static final String DICT_PAGE = "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><meta name=color-scheme content='light dark'>"
             + "<body style='font:18px sans-serif;margin:0;padding:32px 20px;text-align:center'><p id=m></p><button id=b style='font:inherit;padding:12px 28px;display:none'></button><script>"
@@ -1742,6 +1797,7 @@ public final class SettingsActivity extends Activity {
 
     private static String dictCode(String c) {
         if (c.equals("ze_en")) return "en";
+        if (c.equals("hi") || c.equals("hi_in")) return "hinglish";
         int u = c.indexOf('_');
         return u > 0 ? c.substring(0, u) : c;
     }
@@ -1763,7 +1819,7 @@ public final class SettingsActivity extends Activity {
             runOnUiThread(new Runnable() { @Override public void run() {
                 busy = false;
                 setStatus("");
-                final Layouts.L l = g == null ? null : Layouts.byLang(g);
+                final Layouts.L l = g == null ? null : Layouts.byLang(g.equals("hi") ? "hinglish" : g);
                 if (l == null) { pickLang(uri); return; }
                 dlg().setTitle(l.name).setMessage(t("Похоже, это словарь этого языка. Верно?"))
                         .setPositiveButton(t("Да"), new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int x) { startBuild(uri, l); } })
@@ -1849,5 +1905,115 @@ public final class SettingsActivity extends Activity {
                     setStatus(t("Словарь удалён"));
                     showTab(false);
                 } }).show();
+    }
+
+    private static final String[][] SEARCH = {
+        {"Включить в настройках", "0"}, {"Выбрать клавиатуру", "0"}, {"Выбрать раскладку", "0"}, {"Проверка ввода", "0"},
+        {"Дизайн", "1"}, {"Тема", "1"}, {"Цвета клавиатуры", "1"}, {"Размытие подложки", "1"}, {"Сила размытия", "1"},
+        {"Непрозрачность подложки", "1"}, {"Цвета", "1"}, {"Высота клавиатуры", "1"}, {"Ширина клавиатуры", "1"},
+        {"Валюта", "1"}, {"Закругление клавиш", "1"}, {"Закругление клавиатуры", "1"}, {"Нижний отступ", "1"},
+        {"Размер шрифта", "1"}, {"Жирный шрифт", "1"}, {"Приложения", "1"}, {"Подложки клавиш", "1"},
+        {"Показывать ряд цифр", "1"}, {"Показывать подсказки", "1"}, {"Отдельная клавиша языка", "1"},
+        {"Глобус вместо смайла", "1"}, {"Запятая вместо смайла", "1"}, {"Увеличивать при нажатии", "1"},
+        {"Значок L на пробеле", "1"}, {"Показывать микрофон", "1"}, {"Нижняя панель", "1"}, {"Режим одной руки", "1"},
+        {"Разделённая клавиатура", "1"},
+        {"Непрерывный ввод", "2"}, {"Рисовать линию", "2"}, {"Автоисправление", "2"}, {"Заглавные автоматически", "2"},
+        {"Точки автоматически", "2"}, {"Пробел после . и ,", "2"}, {"Умное тире", "2"}, {"Режим инкогнито", "2"},
+        {"Автозаполнение", "2"}, {"Кнопка «Отменить»", "2"}, {"Коды из СМС", "2"}, {"Недавние скриншоты в подсказках", "2"},
+        {"Калькулятор", "2"}, {"Буфер обмена в подсказках", "2"}, {"Курсор свайпом по пробелу", "2"},
+        {"Язык свайпом по пробелу", "2"}, {"Удаление слов свайпом", "2"}, {"Стереть всё", "2"}, {"Время удержания", "2"},
+        {"Вибрация", "2"}, {"Звук нажатий", "2"}, {"Громкость звука нажатий", "2"},
+        {"Словари", "3"}, {"Загрузить словарь", "3"}, {"Импортировать словарь", "3"}, {"Личные слова (самообучение)", "3"},
+        {"Буфер обмена", "3"}, {"История буфера обмена", "3"}, {"Резервная копия", "3"},
+        {"Настройки приложения", "4"}, {"Язык приложения", "4"}, {"Цвета приложения", "4"}, {"Значок", "4"},
+        {"Поддержать проект", "4"}, {"Правовая информация", "4"}
+    };
+
+    private void openSearch() {
+        final Dlg d = dlg().setTitle(t("Поиск настроек"));
+        final EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setHint(t("Поиск"));
+        input.setTextSize(16);
+        input.setTextColor(text);
+        input.setHintTextColor(muted);
+        input.setBackgroundColor(Color.TRANSPARENT);
+        input.setPadding(px(20), px(10), px(20), px(10));
+        d.addView(input);
+        final LinearLayout results = new LinearLayout(this);
+        results.setOrientation(LinearLayout.VERTICAL);
+        d.addView(results);
+        input.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void afterTextChanged(Editable e) { fillSearch(results, d, e.toString()); }
+        });
+        fillSearch(results, d, "");
+        d.setNegativeButton(t("Отмена"), null);
+        d.show();
+        input.requestFocus();
+    }
+
+    private void fillSearch(LinearLayout box, final Dlg d, String q) {
+        box.removeAllViews();
+        String query = q == null ? "" : q.trim().toLowerCase(java.util.Locale.ROOT);
+        int shown = 0;
+        for (final String[] e : SEARCH) {
+            String label = t(e[0]);
+            if (!query.isEmpty() && !label.toLowerCase(java.util.Locale.ROOT).contains(query)) continue;
+            final int target = Integer.parseInt(e[1]);
+            TextView r = label(label, 16, text, 0);
+            r.setPadding(px(20), px(14), px(20), px(14));
+            pressable(r, new View.OnClickListener() { @Override public void onClick(View v) {
+                d.dismiss();
+                pendingScroll = t(e[0]);
+                tab = target;
+                showTab(false);
+            } });
+            box.addView(r);
+            shown++;
+        }
+        if (shown == 0) {
+            TextView r = label(t("Ничего не найдено"), 15, muted, 0);
+            r.setPadding(px(20), px(16), px(20), px(16));
+            box.addView(r);
+        }
+    }
+
+    private void scrollToTag(String tag) {
+        View v = findTagged(content, tag);
+        if (v == null) return;
+        int y = 0;
+        View cur = v;
+        while (cur != null && cur != content) { y += cur.getTop(); cur = (View) cur.getParent(); }
+        sv.smoothScrollTo(0, Math.max(0, y - px(12)));
+    }
+
+    private static View findTagged(View root, String tag) {
+        if (root == null) return null;
+        if (tag.equals(root.getTag())) return root;
+        if (root instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) root;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View r = findTagged(g.getChildAt(i), tag);
+                if (r != null) return r;
+            }
+        }
+        return null;
+    }
+
+    private final class SearchFabView extends View {
+        private final Paint sp = new Paint(Paint.ANTI_ALIAS_FLAG), sf = new Paint(Paint.ANTI_ALIAS_FLAG);
+        SearchFabView(Context c) { super(c); }
+        @Override protected void onDraw(Canvas cv) {
+            float w = getWidth(), h = getHeight(), r = Math.min(w, h) / 2f;
+            sf.setStyle(Paint.Style.FILL);
+            sf.setColor(Theme.fade(accent, 0.18f));
+            cv.drawCircle(w / 2f, h / 2f, r, sf);
+            sp.setStyle(Paint.Style.STROKE);
+            sp.setStrokeWidth(2.2f * d);
+            sp.setStrokeCap(Paint.Cap.ROUND);
+            Icons.search(cv, sp, w / 2f, h / 2f, r / 9f, accent);
+        }
     }
 }

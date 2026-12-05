@@ -46,7 +46,7 @@ final class KbText {
         String l = pref;
         if (l == null || l.equals("auto")) l = Locale.getDefault().getLanguage();
         col = 1;
-        for (int i = 0; i < LANGS.length; i++) if (LANGS[i].equals(l)) { col = i; break; }
+        for (int i = 1; i < LANGS.length; i++) if (LANGS[i].equals(l)) { col = i; break; }
     }
 
     static String t(String ru) {

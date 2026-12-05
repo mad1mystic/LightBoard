@@ -316,7 +316,6 @@ float offLetter, offMid, offSug, offPop;
     void startSwipe() {
         final SwipeDecoder sd = swipe;
         if (sd == null || lis == null || gn < 2) return;
-        final boolean r = lay.ru;
         final Lexicon lex = Lexicon.peek(lay.id);
         sd.setBias(ox(), oy());
         sd.setContractions("en".equals(lay.id));
@@ -329,7 +328,7 @@ float offLetter, offMid, offSug, offPop;
         try { swExec().execute(new Runnable() { @Override public void run() {
             final String[] out = new String[3];
             int c = 0;
-            try { c = sd.decode(r, lex, lt, cx, cy, pitch, px, py, pt, n, out); }
+            try { c = sd.decode(lex, lt, cx, cy, pitch, px, py, pt, n, out); }
             catch (RuntimeException ex) { Diag.saveOnce(getContext(), ex); }
             final int cc = c;
             if (cc > 0) h.post(new Runnable() { @Override public void run() { if (gen == swGen && lis != null) lis.onSwipe(out, cc); } });

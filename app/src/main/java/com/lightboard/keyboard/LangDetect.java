@@ -105,7 +105,7 @@ final class LangDetect {
                 if (count(words, "\u0453\u045C\u0455") * 1000 >= all) return "mk";
                 if (count(words, "\u0452\u045B") * 1000 >= all) return "sr";
                 if (count(words, "\u044A") * 1000 >= all * 8 && count(words, "\u044B\u044D\u0451") == 0) return "bg";
-                return "ru";
+                return null;
             }
             default: break;
         }

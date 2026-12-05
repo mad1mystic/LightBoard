@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name">LightBoard</string>
     <string name="subtype_generic">%s</string>
+    <string name="subtype_hinglish">Hinglish</string>
 </resources>

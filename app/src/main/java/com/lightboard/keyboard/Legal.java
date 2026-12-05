@@ -8,8 +8,8 @@ import java.io.InputStream;
 final class Legal {
     private Legal() { }
 
-    static String text(Context c, int ru, int en, int li) {
-        try (InputStream in = c.getResources().openRawResource(li == 0 ? ru : en)) {
+    static String text(Context c, int res) {
+        try (InputStream in = c.getResources().openRawResource(res)) {
             ByteArrayOutputStream o = new ByteArrayOutputStream(4096);
             byte[] b = new byte[4096];
             for (int n; (n = in.read(b)) > 0; ) o.write(b, 0, n);

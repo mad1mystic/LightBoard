@@ -32,6 +32,11 @@ final class L10n {
         {"Цвет кнопок", "Key colour", "Колір кнопок", "Tastenfarbe", "Color de las teclas", "Cor das teclas", "Couleur des touches", "Colore dei tasti", "Tuş rengi", "Kolor klawiszy", "Warna tombol", "Màu phím"},
         {"Интенсивность кнопок", "Key intensity", "Інтенсивність кнопок", "Intensität der Tasten", "Intensidad de las teclas", "Intensidade das teclas", "Intensité des touches", "Intensità dei tasti", "Tuş yoğunluğu", "Intensywność klawiszy", "Intensitas tombol", "Cường độ màu phím"},
         {"Высота клавиатуры", "Keyboard height", "Висота клавіатури", "Tastaturhöhe", "Altura del teclado", "Altura do teclado", "Hauteur du clavier", "Altezza della tastiera", "Klavye yüksekliği", "Wysokość klawiatury", "Tinggi keyboard", "Chiều cao bàn phím"},
+        {"Ширина клавиатуры", "Keyboard width", "Ширина клавіатури", "Tastaturbreite", "Ancho del teclado", "Largura do teclado", "Largeur du clavier", "Larghezza della tastiera", "Klavye genişliği", "Szerokość klawiatury", "Lebar keyboard", "Chiều rộng bàn phím"},
+        {"Валюта", "Currency", "Валюта", "Währung", "Moneda", "Moeda", "Devise", "Valuta", "Para birimi", "Waluta", "Mata uang", "Tiền tệ"},
+        {"Поиск настроек", "Search settings", "Пошук налаштувань", "Einstellungen durchsuchen", "Buscar ajustes", "Buscar configurações", "Rechercher des réglages", "Cerca impostazioni", "Ayarlarda ara", "Szukaj ustawień", "Cari pengaturan", "Tìm cài đặt"},
+        {"Поиск", "Search", "Пошук", "Suchen", "Buscar", "Buscar", "Rechercher", "Cerca", "Ara", "Szukaj", "Cari", "Tìm"},
+        {"Ничего не найдено", "Nothing found", "Нічого не знайдено", "Nichts gefunden", "No se encontró nada", "Nada encontrado", "Rien trouvé", "Nessun risultato", "Hiçbir şey bulunamadı", "Nic nie znaleziono", "Tidak ada hasil", "Không tìm thấy"},
         {"Закругление клавиш", "Key roundness", "Заокруглення клавіш", "Rundung der Tasten", "Redondeo de teclas", "Arredondamento das teclas", "Arrondi des touches", "Arrotondamento tasti", "Tuş yuvarlaklığı", "Zaokrąglenie klawiszy", "Kebulatan tombol", "Độ bo tròn phím"},
         {"Закругление клавиатуры", "Keyboard corner radius", "Заокруглення клавіатури", "Tastaturecken", "Esquinas del teclado", "Cantos do teclado", "Coins du clavier", "Angoli della tastiera", "Klavye köşeleri", "Zaokrąglenie klawiatury", "Sudut keyboard", "Bo góc bàn phím"},
         {"Удаление слов свайпом", "Delete words by swiping", "Видалення слів свайпом", "Wörter per Wischen löschen", "Borrar palabras deslizando", "Excluir palavras deslizando", "Supprimer des mots en glissant", "Elimina parole scorrendo", "Kaydırarak kelime sil", "Usuwanie słów przesunięciem", "Hapus kata dengan geser", "Xóa từ bằng vuốt"},
@@ -135,7 +140,6 @@ final class L10n {
         {"Слово перестанет считаться вашим, пропадёт из запомненных сочетаний.", "The word will no longer count as yours and will be removed from remembered word pairs.", "Слово перестане вважатися вашим і зникне із запам’ятаних сполучень.", "Das Wort zählt nicht mehr als Ihr Wort und wird aus den gemerkten Wortpaaren entfernt.", "La palabra dejará de considerarse suya y desaparecerá de las combinaciones recordadas.", "A palavra deixará de ser considerada sua e sairá das combinações lembradas.", "Le mot ne sera plus considéré comme le vôtre et disparaîtra des paires mémorisées.", "La parola non sarà più considerata vostra e sparirà dalle coppie ricordate.", "Kelime artık size ait sayılmayacak ve hatırlanan çiftlerden kalkacak.", "Słowo przestanie być uznawane za Twoje i zniknie z zapamiętanych par.", "Kata tidak lagi dianggap milik Anda dan hilang dari pasangan yang diingat.", "Từ sẽ không còn được coi là của bạn và biến mất khỏi các cặp từ đã nhớ."},
         {"Забыть", "Forget", "Забути", "Vergessen", "Olvidar", "Esquecer", "Oublier", "Dimentica", "Unut", "Zapomnij", "Lupakan", "Quên"},
         {"…и ещё ", "…and more ", "…і ще ", "…und weitere ", "…y más ", "…e mais ", "…et plus ", "…e altri ", "…ve daha fazlası ", "…i więcej ", "…dan lainnya ", "…và nhiều hơn "},
-        {"Русский", "Russian", "Російський", "Russisches", "Ruso", "Russo", "Russe", "Russo", "Rusça", "Rosyjski", "Rusia", "Tiếng Nga"},
         {"Не получилось: ", "Failed: ", "Не вийшло: ", "Fehlgeschlagen: ", "No se pudo: ", "Não deu certo: ", "Échec : ", "Non riuscito: ", "Başarısız: ", "Nie udało się: ", "Gagal: ", "Không được: "},
         {"Дизайн", "Design", "Дизайн", "Design", "Diseño", "Design", "Design", "Design", "Tasarım", "Wygląd", "Desain", "Thiết kế"},
         {"Тема", "Theme", "Тема", "Thema", "Tema", "Tema", "Thème", "Tema", "Tema", "Motyw", "Tema", "Chủ đề"},
@@ -247,7 +251,7 @@ final class L10n {
         String l = pref;
         if (l == null || l.equals("auto")) l = Locale.getDefault().getLanguage();
         int col = 1;
-        for (int i = 0; i < LANGS.length; i++) if (LANGS[i].equals(l)) { col = i; break; }
+        for (int i = 1; i < LANGS.length; i++) if (LANGS[i].equals(l)) { col = i; break; }
         if (col == 0) { map = null; return; }
         map = new HashMap<>(T.length * 2);
         for (String[] r : T) map.put(r[0], r[col]);

@@ -27,6 +27,8 @@ public class L10nTest {
         L10n.set("vi");
         assertEquals("Từ điển", L10n.t("Словари"));
         L10n.set("ru");
-        assertEquals("Словари", L10n.t("Словари"));
+        assertEquals("Dictionaries", L10n.t("Словари"));
+        L10n.set("hinglish");
+        assertEquals("Dictionaries", L10n.t("Словари"));
     }
 }

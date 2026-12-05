@@ -62,7 +62,7 @@ final class KeyPlan {
         return "~`|\u2022\u221A\u03C0\u00F7\u00D7" + (Layouts.script(lay.id) == 2 ? "\u2116" : "\u00A7") + "\u0394";
     }
 
-    private static final String CUR = "$|¢|£|€|¥|₽|₴|₸|₹|₺|₿|₩|₪";
+    private static final String CUR = "$|¢|£|€|¥|₴|₸|₹|₺|₿|₩|₪";
 
     private static final String[] SA = {
         "1|¹|½|⅓|¼|⅕|⅙|⅛", "2|²|⅔|⅖", "3|³|¾|⅗|⅜", "4|⁴|⅘", "5|⁵|⅝", "6|⁶", "7|⁷|⅞", "8|⁸", "9|⁹", "0|⁰|∅|ⁿ",
@@ -74,7 +74,7 @@ final class KeyPlan {
     };
 
     static String symAlt(char c) {
-        if ("$£€¢¥₽₴₸₹₺₿₩₪".indexOf(c) >= 0) return CUR;
+        if ("$£€¢¥₴₸₹₺₿₩₪".indexOf(c) >= 0) return CUR;
         for (String s : SA) if (s.charAt(0) == c) return s.substring(2);
         return null;
     }
@@ -91,8 +91,11 @@ final class KeyPlan {
         } else {
             if (extra) { chars(r, "1234567890", false); r = p.row(); }
             chars(r, r1(lay), false);
-            String c = lay.cur.equals("$") || lay.cur.equals("\u00A3") || lay.cur.equals("\u20AC") || lay.cur.equals("\u00A2") ? "\u00A5" : lay.cur;
-            r = p.row(); chars(r, "\u00A3\u20AC" + c + "\u00A2^\u00B0={}\\", false);
+            String c = Layouts.currency(lay);
+            String y = c.equals("$") || c.equals("\u00A3") || c.equals("\u20AC") || c.equals("\u00A2") ? "\u00A5" : c;
+            String row = "\u00A3\u20AC\u20B9\u00A2";
+            if (row.indexOf(y) < 0) row += y;
+            r = p.row(); chars(r, row + "^\u00B0={}\\", false);
         }
         r = p.row();
         r.add(new Spec(PAGE, page == 1 ? "=\\<" : "?123", 1.5f, page == 1 ? 2 : 1, false));

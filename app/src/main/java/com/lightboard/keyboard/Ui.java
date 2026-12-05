@@ -10,7 +10,7 @@ final class Ui {
 
     static float panelR = 16f;
 
-    static final String[] GLOBAL_KEYS = {"swipe", "trail", "autocorrect", "autocaps", "autoperiod", "autospace", "clip", "spacecursor", "langswipe", "langswipedir", "langswipedist", "clearall", "clearhold", "haptic", "sound", "soundvol2"};
+    static final String[] GLOBAL_KEYS = {"swipe", "trail", "autocorrect", "autocaps", "autoperiod", "autospace", "clip", "spacecursor", "langswipe", "langswipedir", "langswipedist", "clearall", "clearhold", "haptic", "sound", "soundvol2", "height", "width"};
 
     static boolean isGlobalKey(String b) {
         for (String g : GLOBAL_KEYS) if (g.equals(b)) return true;
@@ -18,7 +18,7 @@ final class Ui {
     }
 
     static void migrateGlobal(SharedPreferences sp) {
-        if (sp.getBoolean("glob1", false)) return;
+        if (sp.getBoolean("glob1", false)) { migrateHeightWidth(sp); return; }
         java.util.Map<String, ?> all = sp.getAll();
         boolean cup = cupertinoId(sp.getString("design", "material"));
         String pre = cup ? "i_" : "g_", other = cup ? "g_" : "i_";
@@ -36,6 +36,20 @@ final class Ui {
             ed.remove("g_" + k).remove("i_" + k);
         }
         ed.putBoolean("glob1", true).apply();
+        migrateHeightWidth(sp);
+    }
+
+    private static void migrateHeightWidth(SharedPreferences sp) {
+        if (sp.getBoolean("glob2", false)) return;
+        java.util.Map<String, ?> all = sp.getAll();
+        SharedPreferences.Editor ed = sp.edit();
+        for (String k : new String[]{"height", "width"}) {
+            if (all.containsKey(k)) continue;
+            Object v = all.get("g_" + k);
+            if (v == null) v = all.get("i_" + k);
+            if (v instanceof Integer) ed.putInt(k, (Integer) v);
+        }
+        ed.putBoolean("glob2", true).apply();
     }
 
     static boolean tablet(Context c) { return c.getResources().getConfiguration().smallestScreenWidthDp >= 600; }

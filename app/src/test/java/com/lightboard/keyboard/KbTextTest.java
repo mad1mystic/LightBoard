@@ -17,7 +17,9 @@ public class KbTextTest {
 
     @Test public void followsAppLanguage() {
         KbText.set("ru");
-        assertEquals("Буфер обмена", KbText.t("Буфер обмена"));
+        assertEquals("Clipboard", KbText.t("Буфер обмена"));
+        KbText.set("hinglish");
+        assertEquals("Clipboard", KbText.t("Буфер обмена"));
         KbText.set("de");
         assertEquals("Zwischenablage", KbText.t("Буфер обмена"));
         KbText.set("xx");

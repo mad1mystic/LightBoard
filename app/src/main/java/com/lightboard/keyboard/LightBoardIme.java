@@ -50,7 +50,7 @@ import org.json.JSONObject;
 public final class LightBoardIme extends InputMethodService implements KeyboardView.Listener {
 
     private static final int OFF = 0, ON = 1, LOCK = 2;
-    private static final String[] DEF_RU = {"я", "привет", "как", "что", "не", "да"}, DEF_EN = {"i", "hello", "how", "the", "not", "yes"};
+    private static final String[] DEF_EN = {"i", "hello", "how", "the", "not", "yes"};
     private static final String SENTENCE_END = ".!?", PUNCT = ".,!?;:";
     private static final long CLIP_TTL = 60_000L;
 
@@ -174,8 +174,8 @@ public final class LightBoardIme extends InputMethodService implements KeyboardV
     private final float[] tmpD2 = new float[4];
 
     private void clearWord() { wordBuf.setLength(0); tt.clear(); }
-    private boolean ru = true, suggestOn, acOn, autoSpace, clipOk, fieldOk = true;
-    private Layouts.L lay = Layouts.RU;
+    private boolean suggestOn, acOn, autoSpace, clipOk, fieldOk = true;
+    private Layouts.L lay = Layouts.EN;
     private final Runnable scheduleR = new Runnable() { @Override public void run() { schedule(); } };
     private int shift = OFF;
     private boolean shiftManual;
@@ -226,8 +226,8 @@ public final class LightBoardIme extends InputMethodService implements KeyboardV
         Ui.migrateGlobal(getSharedPreferences("lb", MODE_PRIVATE));
         cfg = settingsPrefs();
         Layouts.L sl = Layouts.byLang(state.getString("lay", null));
-        if (sl == null) sl = state.contains("ru") ? (state.getBoolean("ru", true) ? Layouts.RU : Layouts.EN) : Layouts.system();
-        lay = sl; ru = lay.ru;
+        if (sl == null) sl = Layouts.EN;
+        lay = sl;
         swipe = new SwipeDecoder();
         swipe.setLearner(learner);
         loadLearned();
@@ -584,7 +584,8 @@ public final class LightBoardIme extends InputMethodService implements KeyboardV
         kv.setSpaceLang(langSwipe, "v".equals(cfg.getString("langswipedir", "h")), Math.max(20, Math.min(100, cfg.getInt("langswipedist", 40))));
         kv.setSpaceCursor(!langSwipe && cfg.getBoolean("spacecursor", true));
         kv.setClearAll(cfg.getBoolean("clearall", true), cfg.getInt("clearhold", 600));
-        kv.setHeightScale(cfg.getInt(P() + "height", 100) / 100f * Ui.heightMul(this));
+        kv.setHeightScale(cfg.getInt("height", cfg.getInt(P() + "height", 100)) / 100f * Ui.heightMul(this));
+        Layouts.curOverride = cfg.getString("currency", "");
         kv.setTextScale(Ui.textMul(this));
         kv.setBottomPad(cfg.getInt(P() + "botpad", 0));
         kv.setFontScale(cfg.getInt(P() + "font", 100) / 100f);
@@ -1359,7 +1360,7 @@ public final class LightBoardIme extends InputMethodService implements KeyboardV
     private void switchTo(Layouts.L l) {
         if (l == null || kv == null) return;
         if (l.id.equals(lay.id)) { if (l != lay) { lay = l; kv.setLayout(l); } return; }
-        lay = l; ru = l.ru;
+        lay = l;
         state.edit().putString("lay", l.id).apply();
         kv.setLayout(l); lastCorrFor = null; clearWord();
         applyFlags();
@@ -1639,21 +1640,39 @@ public final class LightBoardIme extends InputMethodService implements KeyboardV
         applyOneHand(true);
     }
 
+    private int boardWidthPct() {
+        int v = cfg.getInt("width", 100);
+        return Math.max(50, Math.min(100, v));
+    }
+
+    private FrameLayout.LayoutParams panelParams() {
+        int pct = boardWidthPct();
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                pct >= 100 ? ViewGroup.LayoutParams.MATCH_PARENT
+                        : Math.round(getResources().getDisplayMetrics().widthPixels * pct / 100f),
+                ViewGroup.LayoutParams.MATCH_PARENT);
+        if (pct < 100) lp.gravity = Gravity.CENTER_HORIZONTAL | Gravity.TOP;
+        return lp;
+    }
+
     private void applyOneHand(boolean animate) {
         if (root == null || kv == null) return;
         int total = getResources().getDisplayMetrics().widthPixels;
         boolean land = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
         int mode = (land && !Ui.tablet(this)) ? 0 : oneHand;
+        int pct = boardWidthPct();
         kv.setOneHand(oneHand);
         if (!animate && SystemClock.uptimeMillis() > ohAnimEnd) settleOneHand(mode);
-        int key = mode == 0 ? 0 : (mode << 20) | total;
+        int key = ((mode * 128 + pct) << 20) | total;
         if (key == ohApplied) return;
         int prev = ohMode;
         ohApplied = key; ohMode = mode;
-        final int kw = (int) (total * ONE_HAND_FRAC), free = total - kw;
+        final int kw = Math.round(total * Math.min(ONE_HAND_FRAC, pct / 100f)), free = total - kw;
+        final float kf = kw / (float) total;
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) kvView.getLayoutParams();
         if (mode == 0) {
-            lp.width = ViewGroup.LayoutParams.MATCH_PARENT; lp.gravity = -1;
+            lp.width = pct >= 100 ? ViewGroup.LayoutParams.MATCH_PARENT : Math.round(total * pct / 100f);
+            lp.gravity = pct >= 100 ? -1 : (Gravity.CENTER_HORIZONTAL | Gravity.TOP);
         } else {
             lp.width = kw; lp.gravity = (mode == 2 ? Gravity.END : Gravity.START) | Gravity.TOP;
             if (side == null) {
@@ -1688,13 +1707,13 @@ public final class LightBoardIme extends InputMethodService implements KeyboardV
         DecelerateInterpolator dec = new DecelerateInterpolator(1.6f);
         if (prev == 0) {
             kvView.setPivotX(mode == 2 ? kw : 0f);
-            kvView.setScaleX(1f / ONE_HAND_FRAC);
+            kvView.setScaleX(1f / kf);
             kvView.animate().scaleX(1f).setDuration(340).setInterpolator(new OvershootInterpolator(0.8f)).start();
             side.setAlpha(0f); side.setTranslationX(mode == 2 ? -dist * 0.6f : dist * 0.6f);
             side.animate().alpha(1f).translationX(0f).setStartDelay(60).setDuration(300).setInterpolator(dec).start();
         } else if (mode == 0) {
             kvView.setPivotX(prev == 2 ? total : 0f);
-            kvView.setScaleX(ONE_HAND_FRAC);
+            kvView.setScaleX(kf);
             kvView.animate().scaleX(1f).setDuration(280).setInterpolator(dec).start();
             if (side != null) {
                 side.setVisibility(View.VISIBLE);
@@ -1721,9 +1740,12 @@ public final class LightBoardIme extends InputMethodService implements KeyboardV
         if (root == null || kv == null || kvView == null || SystemClock.uptimeMillis() <= ohAnimEnd) return;
         boolean land = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
         int mode = (land && !Ui.tablet(this)) ? 0 : oneHand;
+        int pct = boardWidthPct();
+        int want = mode != 0 ? Math.round(getResources().getDisplayMetrics().widthPixels * Math.min(ONE_HAND_FRAC, pct / 100f))
+                : pct >= 100 ? ViewGroup.LayoutParams.MATCH_PARENT
+                : Math.round(getResources().getDisplayMetrics().widthPixels * pct / 100f);
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) kvView.getLayoutParams();
-        boolean wide = lp.width == ViewGroup.LayoutParams.MATCH_PARENT;
-        if ((mode == 0) != wide || (mode != 0 && side == null)) { ohApplied = -1; applyOneHand(false); return; }
+        if (lp.width != want || (mode != 0 && side == null)) { ohApplied = -1; applyOneHand(false); return; }
         if (kvView.getScaleX() != 1f || kvView.getTranslationX() != 0f) { kvView.setScaleX(1f); kvView.setTranslationX(0f); }
         if (mode != 0 && side != null && (side.getAlpha() != 1f || side.getTranslationX() != 0f || side.getVisibility() != View.VISIBLE)) {
             side.setAlpha(1f); side.setTranslationX(0f); side.setVisibility(View.VISIBLE);
@@ -1781,7 +1803,7 @@ public final class LightBoardIme extends InputMethodService implements KeyboardV
                     if (clipPanel != null) clipPanel.open(cs(), true);
                 }
             });
-            root.addView(clipPanel, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            root.addView(clipPanel, panelParams());
         }
         cs();
         collectClips(600);
@@ -1996,7 +2018,7 @@ public final class LightBoardIme extends InputMethodService implements KeyboardV
                 @Override public void onBack() { LightBoardIme.this.onBack(); }
                 @Override public void onAbc() { hideEmoji(true); }
             });
-            root.addView(emoji, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            root.addView(emoji, panelParams());
         }
         emoji.open(state.getString("recent", ""));
         float dy = 20 * getResources().getDisplayMetrics().density;
@@ -2114,14 +2136,15 @@ public final class LightBoardIme extends InputMethodService implements KeyboardV
             String pv = pvw;
             if (pv != null) n = learner.next(pv, nxt, 0);
             n = learner.frequent(nxt, n, 3);
-            String[] d = lay.id.equals("en") ? DEF_EN : ru ? DEF_RU : new String[0];
+            boolean latin = lay.id.equals("en") || lay.id.equals("hinglish");
+            String[] d = latin ? DEF_EN : new String[0];
             for (int i = 0; n < 3 && i < d.length; i++) {
                 boolean dup = false;
                 for (int j = 0; j < n; j++) if (nxt[j].equals(d[i])) dup = true;
                 if (!dup) nxt[n++] = d[i];
             }
             for (int i = 0; i < 3; i++) {
-                String w = shift != OFF ? cap(nxt[i]) : (lay.id.equals("en") && nxt[i].equals("i") ? "I" : nxt[i]);
+                String w = shift != OFF ? cap(nxt[i]) : (latin && nxt[i].equals("i") ? "I" : nxt[i]);
                 shown[i] = w; commit[i] = w;
             }
         } else {

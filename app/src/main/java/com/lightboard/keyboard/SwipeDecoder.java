@@ -45,12 +45,12 @@ final class SwipeDecoder {
 
     private static char norm(char c) { return c == '\u0451' ? '\u0435' : c; }
 
-    int decode(boolean ru, Lexicon lex, String letters, float[] lcx, float[] lcy, float pitch,
+    int decode(Lexicon lex, String letters, float[] lcx, float[] lcy, float pitch,
                float[] px, float[] py, int n, String[] out) {
-        return decode(ru, lex, letters, lcx, lcy, pitch, px, py, null, n, out);
+        return decode(lex, letters, lcx, lcy, pitch, px, py, null, n, out);
     }
 
-    int decode(boolean ru, Lexicon lex, String letters, float[] lcx, float[] lcy, float pitch,
+    int decode(Lexicon lex, String letters, float[] lcx, float[] lcy, float pitch,
                float[] px, float[] py, long[] pt, int n, String[] out) {
         int nl = letters.length();
         if (lex == null || lex.n == 0 || n < 2 || nl == 0 || pitch <= 0) return 0;

@@ -9,6 +9,7 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 
 final class SliderView extends View {
     interface Listener {
@@ -23,6 +24,9 @@ final class SliderView extends View {
     private int value;
     private Listener lis;
     private boolean drag;
+    private float downX, downY;
+    private boolean tracking;
+    private final int slop;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rf = new RectF();
 
@@ -31,8 +35,11 @@ final class SliderView extends View {
     SliderView(Context c, int min, int max, int value, int accent, int inactive, boolean hue) {
         super(c);
         den = c.getResources().getDisplayMetrics().density;
+        slop = ViewConfiguration.get(c).getScaledTouchSlop();
         this.min = min; this.max = max; this.value = value; this.accent = accent; this.inactive = inactive; this.hue = hue;
     }
+
+    void setValue(int v) { value = Math.max(min, Math.min(max, v)); invalidate(); }
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
         if (hue) {
@@ -93,16 +100,37 @@ final class SliderView extends View {
     @Override public boolean onTouchEvent(MotionEvent e) {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
-                getParent().requestDisallowInterceptTouchEvent(true);
-                drag = true; update(e.getX(), true); invalidate();
+                downX = e.getX(); downY = e.getY();
+                tracking = false; drag = false;
+                invalidate();
                 return true;
             case MotionEvent.ACTION_MOVE:
+                if (!tracking) {
+                    float dx = Math.abs(e.getX() - downX), dy = Math.abs(e.getY() - downY);
+                    if (dx < slop && dy < slop) return true;
+                    if (dy > dx) {
+                        getParent().requestDisallowInterceptTouchEvent(false);
+                        return false;
+                    }
+                    tracking = true; drag = true;
+                    getParent().requestDisallowInterceptTouchEvent(true);
+                }
                 update(e.getX(), true);
                 return true;
             case MotionEvent.ACTION_UP:
+                if (tracking) {
+                    update(e.getX(), true);
+                    if (lis != null) lis.onStop(value);
+                } else if (Math.abs(e.getX() - downX) < slop && Math.abs(e.getY() - downY) < slop) {
+                    update(e.getX(), true);
+                    if (lis != null) lis.onStop(value);
+                }
+                tracking = false; drag = false; invalidate();
+                getParent().requestDisallowInterceptTouchEvent(false);
+                return true;
             case MotionEvent.ACTION_CANCEL:
-                drag = false; invalidate();
-                if (lis != null) lis.onStop(value);
+                tracking = false; drag = false; invalidate();
+                getParent().requestDisallowInterceptTouchEvent(false);
                 return true;
             default:
                 return true;
