@@ -2,7 +2,6 @@ package com.lightboard.keyboard;
 
 import static org.junit.Assert.*;
 
-import android.os.Bundle;
 import java.util.HashMap;
 import org.junit.Test;
 
@@ -40,11 +39,10 @@ public class PrefsDeltaTest {
         assertEquals(2L, m.get("after"));
     }
 
-    @Test public void bundleRoundTripKeepsTypesAndOnlyChangedKeys() {
+    @Test public void mapRoundTripKeepsTypesAndOnlyChangedKeys() {
         PrefsDelta d = new PrefsDelta();
         d.put("s", "text"); d.put("i", 3); d.put("l", 9000000000L); d.put("f", 1.5f); d.put("b", false); d.remove("gone");
-        Bundle b = d.toBundle();
-        PrefsDelta r = PrefsDelta.fromBundle(b);
+        PrefsDelta r = PrefsDelta.fromMap(d.toMap());
         HashMap<String, Object> m = new HashMap<>();
         m.put("gone", 1); m.put("untouched", "keep");
         r.applyTo(m);
