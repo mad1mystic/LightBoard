@@ -48,16 +48,16 @@ final class SwitchView extends View {
         float w = 52 * den, h = 32 * den;
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(Theme.mix(trackOff, accent, p));
-        c.drawRoundRect(0, 0, w, h, h / 2f, h / 2f, paint);
+        c.drawRect(0, 0, w, h, paint);
         if (p < 1f) {
             paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(2 * den);
             paint.setColor(Theme.fade(outline, 1f - p));
-            c.drawRoundRect(den, den, w - den, h - den, h / 2f - den, h / 2f - den, paint);
+            c.drawRect(den, den, w - den, h - den, paint);
             paint.setStyle(Paint.Style.FILL);
         }
         float k = Anim.back(p), r = (8f + 4f * Math.min(1f, p)) * den, cx = (16f + 20f * k) * den, cy = h / 2f;
         paint.setColor(Theme.mix(outline, onAccent, p));
-        c.drawCircle(cx, cy, r, paint);
+        c.drawRect(cx - r, cy - r, cx + r, cy + r, paint);
         if (p > 0.45f) {
             float a = Math.min(1f, (p - 0.45f) / 0.55f), u = den * 0.9f;
             paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(1.8f * den); paint.setStrokeCap(Paint.Cap.ROUND); paint.setStrokeJoin(Paint.Join.ROUND);

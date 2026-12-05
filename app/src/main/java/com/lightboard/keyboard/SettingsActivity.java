@@ -29,6 +29,7 @@ import android.text.TextWatcher;
 import android.content.DialogInterface;
 import android.view.Window;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
@@ -84,6 +85,8 @@ public final class SettingsActivity extends Activity {
         d = getResources().getDisplayMetrics().density;
         if (b != null) tab = b.getInt("tab", 0);
         Ui.migrateGlobal(prefs);
+        Haptic.pct = Math.max(10, Math.min(100, prefs.getInt("hapticpct", 60)));
+        Haptic.sliders = prefs.getBoolean("slidervib", true);
         buildShell();
     }
 
@@ -153,9 +156,8 @@ public final class SettingsActivity extends Activity {
             box.setOrientation(LinearLayout.VERTICAL);
             box.setPadding(px(8), px(22), px(8), px(8));
             GradientDrawable g = new GradientDrawable();
-            g.setColor(card); g.setCornerRadius(px(28));
+            g.setColor(card); g.setStroke(px(2), edge());
             box.setBackground(g);
-            roundClip(box);
             tt.setPadding(px(16), 0, px(16), px(8));
             box.addView(tt);
             items.setOrientation(LinearLayout.VERTICAL);
@@ -248,7 +250,7 @@ public final class SettingsActivity extends Activity {
         nav.select(tab);
         nav.setListener(new NavBarView.Listener() { @Override public void onTab(int i) {
             if (i == tab) { sv.smoothScrollTo(0, 0); return; }
-            tab = i; showTab(true);
+            tab = i; neonOpen = false; showTab(true);
         } });
         final FrameLayout navWrap = new FrameLayout(this);
         navWrap.setBackgroundColor(card);
@@ -291,15 +293,6 @@ public final class SettingsActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(fl);
         final FrameLayout outer = new FrameLayout(this);
         outer.addView(shell, new FrameLayout.LayoutParams(MATCH, MATCH));
-        final SearchFabView fab = new SearchFabView(this);
-        int nbId = getResources().getIdentifier("navigation_bar_height", "dimen", "android");
-        int nb = nbId > 0 ? getResources().getDimensionPixelSize(nbId) : 0;
-        FrameLayout.LayoutParams fp = new FrameLayout.LayoutParams(px(52), px(52), Gravity.END | Gravity.BOTTOM);
-        fp.bottomMargin = nb + px(72);
-        fp.rightMargin = px(16);
-        fab.setContentDescription(t("Поиск настроек"));
-        fab.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openSearch(); } });
-        outer.addView(fab, fp);
         setContentView(outer);
         shell.requestApplyInsets();
         showTab(false);
@@ -401,7 +394,7 @@ public final class SettingsActivity extends Activity {
             colorsSection(c2, "g_");
         } else {
             if (Build.VERSION.SDK_INT >= 31) {
-                row(c2, toggle(t("Размытие подложки"), null, "i_blur", true, null));
+                row(c2, toggle(t("Размытие подложки"), null, "i_blur", false, null));
                 row(c2, slider(t("Сила размытия"), "i_blurDp", 20, 0, 40, " dp"));
             }
             row(c2, slider(t("Непрозрачность подложки"), "i_panelPct", 80, 30, 100, " %"));
@@ -418,16 +411,35 @@ public final class SettingsActivity extends Activity {
         row(c2, toggle(t("Жирный шрифт"), null, p + "bold", false, null));
         content.addView(c2);
 
-        content.addView(section(t("Неоновые клавиши")));
-        LinearLayout cn = card();
-        row(cn, neonRow("Shift", p + "neon_shift", again));
-        row(cn, neonRow("Tab", p + "neon_tab", again));
-        row(cn, neonRow("Enter", p + "neon_enter", again));
-        row(cn, neonRow(t("Пробел"), p + "neon_space", again));
-        row(cn, neonRow("123", p + "neon_page", again));
-        row(cn, neonRow(t("Запятая"), p + "neon_comma", again));
-        row(cn, neonRow(t("Точка"), p + "neon_period", again));
-        content.addView(cn);
+        if (pendingScroll != null && pendingScroll.equals(t("Неоновые клавиши"))) neonOpen = true;
+        content.addView(neonHeader(again));
+        if (neonOpen) {
+            LinearLayout cn = card();
+            row(cn, neonRow("Shift", p + "neon_shift", again));
+            row(cn, neonRow("Tab", p + "neon_tab", again));
+            row(cn, neonRow("Enter", p + "neon_enter", again));
+            row(cn, neonRow(t("Пробел"), p + "neon_space", again));
+            row(cn, neonRow("123", p + "neon_page", again));
+            row(cn, neonRow(t("Запятая"), p + "neon_comma", again));
+            row(cn, neonRow(t("Точка"), p + "neon_period", again));
+            row(cn, neonRow("Backspace", p + "neon_back", again));
+            content.addView(cn);
+
+            content.addView(section(t("Glow and borders")));
+            LinearLayout cg = card();
+            row(cg, slider(t("Glow"), p + "neon_glow", 60, 0, 100, " %"));
+            row(cg, toggle(t("Neon sign style"), null, p + "neon_sign", false, null));
+            row(cg, slider(t("Border width"), p + "neon_bw", 2, 1, 4, " dp"));
+            for (int i = 0; i < Theme.NEON_KINDS; i++) row(cg, neonRow(t("Border") + ": " + NEON_TITLES[i], p + "bd_" + Ui.NEON_IDS[i], again));
+            row(cg, neonRow(t("Border") + ": " + t("All other keys"), p + "bd_other", again));
+            content.addView(cg);
+
+            content.addView(section(t("Symbol colors")));
+            LinearLayout cs = card();
+            row(cs, neonRow(t("Hint characters"), p + "sym_hint", again));
+            row(cs, neonRow(t("?123 page keys"), p + "sym_page", again));
+            content.addView(cs);
+        }
 
         content.addView(section(t("Приложения")));
         LinearLayout cApps = card();
@@ -507,11 +519,14 @@ public final class SettingsActivity extends Activity {
         row(c2, toggle(t("Удаление слов свайпом"), t("Свайп влево по «стереть» выделяет и удаляет слова"), "delslide", true, null));
         row(c2, toggle(t("Стереть всё"), t("Свайп вверх по «стереть» и удержание"), "clearall", true, null));
         row(c2, slider(t("Время удержания"), "clearhold", 600, 300, 1500, t(" мс")));
+        row(c2, slider(t("Long-press delay"), "lpms", 350, 50, 500, t(" мс")));
         content.addView(c2);
 
         content.addView(section(t("Отклик")));
         LinearLayout c3 = card();
         row(c3, toggle(t("Вибрация"), null, "haptic", true, null));
+        row(c3, slider(t("Vibration strength"), "hapticpct", 60, 10, 100, " %"));
+        row(c3, toggle(t("Vibrate on sliders"), null, "slidervib", true, new Runnable() { @Override public void run() { Haptic.sliders = prefs.getBoolean("slidervib", true); } }));
         row(c3, toggle(t("Звук нажатий"), t("Не звучат в беззвучном режиме"), "sound", false, null));
         row(c3, slider(t("Громкость звука нажатий"), "soundvol2", 30, 0, 100, " %"));
         content.addView(c3);
@@ -699,7 +714,7 @@ public final class SettingsActivity extends Activity {
                 TextView c = label(sch.equals("-") ? "\u2715" : sch.equals("auto") ? "A" : "", 14, Color.WHITE, 2);
                 c.setGravity(Gravity.CENTER);
                 GradientDrawable g = new GradientDrawable();
-                g.setShape(GradientDrawable.OVAL);
+                g.setShape(GradientDrawable.RECTANGLE);
                 int seed = sch.equals("-") ? 0 : Theme.seedOf(sch);
                 g.setColor(seed != 0 ? seed : Color.rgb(120, 124, 134));
                 if (sch.equals(f[2])) g.setStroke(px(3), text);
@@ -710,7 +725,7 @@ public final class SettingsActivity extends Activity {
                     f[2] = sch; saveApp(pkg, f, m, sum);
                     for (int i = 0; i < chips.getChildCount(); i++) {
                         GradientDrawable gd = new GradientDrawable();
-                        gd.setShape(GradientDrawable.OVAL);
+                        gd.setShape(GradientDrawable.RECTANGLE);
                         String s2 = i == 0 ? "-" : Theme.SCHEMES[i - 1];
                         int sd2 = s2.equals("-") ? 0 : Theme.seedOf(s2);
                         gd.setColor(sd2 != 0 ? sd2 : Color.rgb(120, 124, 134));
@@ -903,9 +918,8 @@ public final class SettingsActivity extends Activity {
         line.addView(v, new LinearLayout.LayoutParams(0, WRAP, 1f));
         TextView btn = label(t("Копировать"), 14, onAccent, 1);
         btn.setPadding(px(14), px(8), px(14), px(8));
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(accent); g.setCornerRadius(px(18));
-        btn.setBackground(g);
+        btn.setBackground(hardShadow(accent));
+        btn.setAllCaps(true);
         btn.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View x) {
             android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("LightBoard", copy));
@@ -1061,7 +1075,7 @@ public final class SettingsActivity extends Activity {
         e.setTransformationMethod(android.text.method.PasswordTransformationMethod.getInstance());
         e.setHint(hint); e.setHintTextColor(muted); e.setTextColor(text);
         GradientDrawable g = new GradientDrawable();
-        g.setColor(tonal); g.setCornerRadius(px(14));
+        g.setColor(tonal); g.setStroke(px(2), edge());
         e.setBackground(g);
         e.setPadding(px(16), px(12), px(52), px(12));
         return e;
@@ -1301,9 +1315,11 @@ public final class SettingsActivity extends Activity {
             case "menu_order": if (s && x.getString("v").matches("[0-3]{4}")) ed.putString(k, x.getString("v")); return;
             case "clip_days": if (i) ed.putInt(k, clampInt(x, 1, 30)); return;
             case "clip_swipedir": if (s && in(x.getString("v"), "l", "r")) ed.putString(k, x.getString("v")); return;
-            case "swipe": case "trail": case "autocorrect": case "autocaps": case "autoperiod": case "autospace": case "clip": case "spacecursor": case "langswipe": case "clearall": case "haptic": case "sound": case "delslide":
+            case "swipe": case "trail": case "autocorrect": case "autocaps": case "autoperiod": case "autospace": case "clip": case "spacecursor": case "langswipe": case "clearall": case "haptic": case "slidervib": case "sound": case "delslide":
                 if (b) ed.putBoolean(k, x.getBoolean("v")); return;
             case "soundvol2": if (i) ed.putInt(k, clampInt(x, 0, 100)); return;
+            case "hapticpct": if (i) ed.putInt(k, clampInt(x, 10, 100)); return;
+            case "lpms": if (i) ed.putInt(k, clampInt(x, 50, 500)); return;
             case "clearhold": if (i) ed.putInt(k, clampInt(x, 300, 1500)); return;
             case "langswipedist": if (i) ed.putInt(k, clampInt(x, 20, 100)); return;
             case "langswipedir": if (s && in(x.getString("v"), "h", "v")) ed.putString(k, x.getString("v")); return;
@@ -1334,8 +1350,13 @@ public final class SettingsActivity extends Activity {
             case "panelround": if (i) ed.putInt(k, clampInt(x, 0, 32)); break;
             case "font": if (i) ed.putInt(k, clampInt(x, 70, 140)); break;
             case "dotpos": if (s && in(x.getString("v"), "right", "left")) ed.putString(k, x.getString("v")); break;
-            case "neon_shift": case "neon_tab": case "neon_enter": case "neon_space": case "neon_page": case "neon_comma": case "neon_period":
+            case "neon_shift": case "neon_tab": case "neon_enter": case "neon_space": case "neon_page": case "neon_comma": case "neon_period": case "neon_back":
+            case "bd_shift": case "bd_tab": case "bd_enter": case "bd_space": case "bd_page": case "bd_comma": case "bd_period": case "bd_back": case "bd_other":
+            case "sym_hint": case "sym_page":
                 if (i) ed.putInt(k, clampInt(x, 0, Theme.NEON_COLORS.length - 1)); break;
+            case "neon_glow": if (i) ed.putInt(k, clampInt(x, 0, 100)); break;
+            case "neon_bw": if (i) ed.putInt(k, clampInt(x, 1, 4)); break;
+            case "neon_sign": if (b) ed.putBoolean(k, x.getBoolean("v")); break;
             case "theme": if (s && in(x.getString("v"), "auto", "light", "dark")) ed.putString(k, x.getString("v")); break;
             default: break;
         }
@@ -1354,10 +1375,20 @@ public final class SettingsActivity extends Activity {
         return tv;
     }
 
-    private TextView title(String s) {
+    private View title(String s) {
         TextView tv = label(s, 32, text, 2);
         tv.setPadding(px(4), px(8), 0, px(4));
-        return tv;
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(tv, new LinearLayout.LayoutParams(0, WRAP, 1f));
+        SearchFabView sv = new SearchFabView(this);
+        sv.setContentDescription(t("Поиск настроек"));
+        sv.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openSearch(); } });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(48), px(48));
+        lp.rightMargin = px(4);
+        row.addView(sv, lp);
+        return row;
     }
 
     private TextView section(String s) {
@@ -1375,9 +1406,8 @@ public final class SettingsActivity extends Activity {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable g = new GradientDrawable();
-        g.setColor(card); g.setCornerRadius(px(28));
+        g.setColor(card); g.setStroke(px(2), edge());
         l.setBackground(g);
-        roundClip(l);
         return l;
     }
 
@@ -1401,13 +1431,39 @@ public final class SettingsActivity extends Activity {
     private void pressableRound(View v, int base, int pressed, float radiusDp, View.OnClickListener l) {
         StateListDrawable sl = new StateListDrawable();
         GradientDrawable p = new GradientDrawable(), n = new GradientDrawable();
-        p.setColor(pressed); p.setCornerRadius(px(radiusDp));
-        n.setColor(base); n.setCornerRadius(px(radiusDp));
+        p.setColor(pressed); p.setStroke(px(2), accent);
+        n.setColor(base); n.setStroke(px(2), edge());
         sl.addState(new int[]{android.R.attr.state_pressed}, p);
         sl.addState(new int[]{}, n);
         v.setBackground(sl);
         v.setClickable(true);
         v.setOnClickListener(l);
+        shiftOnPress(v);
+    }
+
+    /** Karui-style edge colour: a 2dp outline in a muted text tone. */
+    private int edge() { return Theme.fade(text, 0.32f); }
+
+    /** Press feedback: the control moves 2dp toward its hard shadow while held. */
+    private void shiftOnPress(final View v) {
+        final float s = px(2);
+        v.setOnTouchListener(new View.OnTouchListener() { @Override public boolean onTouch(View x, MotionEvent e) {
+            int a = e.getActionMasked();
+            if (a == MotionEvent.ACTION_DOWN) { x.setTranslationX(s); x.setTranslationY(s); }
+            else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) { x.setTranslationX(0f); x.setTranslationY(0f); }
+            return false;
+        } });
+    }
+
+    /** Flat filled block with a 2dp border and a hard 3dp offset shadow, no blur. */
+    private android.graphics.drawable.Drawable hardShadow(int fill) {
+        GradientDrawable sh = new GradientDrawable(), top = new GradientDrawable();
+        sh.setColor(Theme.fade(text, 0.55f));
+        top.setColor(fill); top.setStroke(px(2), text);
+        android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{sh, top});
+        ld.setLayerInset(0, px(3), px(3), 0, 0);
+        ld.setLayerInset(1, 0, 0, px(3), px(3));
+        return ld;
     }
 
     private void pressable(View v, View.OnClickListener l) {
@@ -1448,7 +1504,7 @@ public final class SettingsActivity extends Activity {
         TextView b = label(String.valueOf(n), 15, onAccent, 2);
         b.setGravity(Gravity.CENTER);
         GradientDrawable g = new GradientDrawable();
-        g.setShape(GradientDrawable.OVAL); g.setColor(accent);
+        g.setShape(GradientDrawable.RECTANGLE); g.setColor(accent);
         b.setBackground(g);
         r.addView(b, new LinearLayout.LayoutParams(px(32), px(32)));
         LinearLayout col = new LinearLayout(this);
@@ -1494,7 +1550,7 @@ public final class SettingsActivity extends Activity {
     private View slider(String title, final String key, final int def, int min, int max, String unit, boolean hue, boolean reset) {
         return slider(title, min, max, reset ? def : -1, unit, hue, new IntStore() {
             @Override public int get() { return prefs.getInt(key, def); }
-            @Override public void set(int v) { prefs.edit().putInt(key, v).apply(); }
+            @Override public void set(int v) { prefs.edit().putInt(key, v).apply(); if (key.equals("hapticpct")) Haptic.pct = v; }
         });
     }
 
@@ -1600,6 +1656,21 @@ public final class SettingsActivity extends Activity {
         return col;
     }
 
+    private boolean neonOpen;
+
+    private static final String[] NEON_TITLES = {"Shift", "Tab", "Enter", "Space", "123", ",", ".", "Backspace"};
+
+    /** Collapsible header for the neon section; the section stays shut until tapped and stays open while its settings change. */
+    private View neonHeader(final Runnable again) {
+        TextView tv = section(t("Неоновые клавиши") + (neonOpen ? "   \u25B4" : "   \u25BE"));
+        tv.setPadding(px(20), px(22), px(20), px(8));
+        tv.setMinHeight(px(48));
+        tv.setTag(t("Неоновые клавиши"));
+        tv.setClickable(true);
+        tv.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { neonOpen = !neonOpen; again.run(); } });
+        return tv;
+    }
+
     private View neonRow(String title, final String key, final Runnable after) {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -1617,7 +1688,7 @@ public final class SettingsActivity extends Activity {
             TextView c = label(i == 0 ? "A" : "", 14, Color.WHITE, 2);
             c.setGravity(Gravity.CENTER);
             GradientDrawable g = new GradientDrawable();
-            g.setShape(GradientDrawable.OVAL);
+            g.setShape(GradientDrawable.RECTANGLE);
             g.setColor(i == 0 ? Color.rgb(120, 124, 134) : Theme.NEON_COLORS[i]);
             if (i == cur) g.setStroke(px(3), text);
             c.setBackground(g);
@@ -1649,7 +1720,7 @@ public final class SettingsActivity extends Activity {
             TextView c = label(sch.equals("auto") ? "A" : "", 14, Color.WHITE, 2);
             c.setGravity(Gravity.CENTER);
             GradientDrawable g = new GradientDrawable();
-            g.setShape(GradientDrawable.OVAL);
+            g.setShape(GradientDrawable.RECTANGLE);
             int seed = Theme.seedOf(sch);
             g.setColor(seed != 0 ? seed : Color.rgb(120, 124, 134));
             if (sch.equals(cur)) g.setStroke(px(3), text);
@@ -1971,7 +2042,7 @@ public final class SettingsActivity extends Activity {
         {"Автозаполнение", "2"}, {"Кнопка «Отменить»", "2"}, {"Коды из СМС", "2"}, {"Недавние скриншоты в подсказках", "2"},
         {"Калькулятор", "2"}, {"Буфер обмена в подсказках", "2"}, {"Курсор свайпом по пробелу", "2"},
         {"Язык свайпом по пробелу", "2"}, {"Удаление слов свайпом", "2"}, {"Стереть всё", "2"}, {"Время удержания", "2"},
-        {"Вибрация", "2"}, {"Звук нажатий", "2"}, {"Громкость звука нажатий", "2"},
+        {"Вибрация", "2"}, {"Vibration strength", "2"}, {"Vibrate on sliders", "2"}, {"Long-press delay", "2"}, {"Звук нажатий", "2"}, {"Громкость звука нажатий", "2"},
         {"Словари", "3"}, {"Загрузить словарь", "3"}, {"Импортировать словарь", "3"}, {"Личные слова (самообучение)", "3"},
         {"Буфер обмена", "3"}, {"История буфера обмена", "3"}, {"Резервная копия", "3"},
         {"Настройки приложения", "4"}, {"Клавиша точки", "1"}, {"Неоновые клавиши", "1"}, {"Язык приложения", "4"}, {"Цвета приложения", "4"}, {"Значок", "4"},
@@ -2056,9 +2127,6 @@ public final class SettingsActivity extends Activity {
         SearchFabView(Context c) { super(c); }
         @Override protected void onDraw(Canvas cv) {
             float w = getWidth(), h = getHeight(), r = Math.min(w, h) / 2f;
-            sf.setStyle(Paint.Style.FILL);
-            sf.setColor(Theme.fade(accent, 0.18f));
-            cv.drawCircle(w / 2f, h / 2f, r, sf);
             sp.setStyle(Paint.Style.STROKE);
             sp.setStrokeWidth(2.2f * d);
             sp.setStrokeCap(Paint.Cap.ROUND);

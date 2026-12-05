@@ -323,7 +323,7 @@ final class EmojiView extends View {
         int idx = (col - startCol[si]) * rows + r;
         if (idx >= cells[si].length) return;
         tapCol = col; tapRow = r; tapT = SystemClock.uptimeMillis();
-        performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+        Haptic.tap(this, android.view.HapticFeedbackConstants.KEYBOARD_TAP);
         lis.onEmoji(cells[si][idx]);
     }
 

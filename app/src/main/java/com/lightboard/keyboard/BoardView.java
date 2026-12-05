@@ -47,6 +47,7 @@ abstract class BoardView extends View implements Board {
     float menuT;
     boolean swipeOn;
     boolean haptic = true;
+    int lpMs = 350;
     float kwPitch;
     long lastFrame;
     long langT;
@@ -270,8 +271,48 @@ float offLetter, offMid, offSug, offPop;
         c.scale(0.9f, 0.9f, lx, ly);
         txt(c, s, lx, ly, pLetter, offLetter, color);
         c.restore();
-        txt(c, k.hint, k.r - w * 0.2f, k.t + h * 0.2f, pHint, offHint, hintColor);
+        int hc = Theme.sym(Theme.SYM_HINT);
+        txt(c, k.hint, k.r - w * 0.2f, k.t + h * 0.2f, pHint, offHint, hc != 0 ? Theme.fade(hc, Color.alpha(hintColor) / 255f + 0.15f) : hintColor);
     }
+
+    /** Label colour for a letter key: neon colour on the symbols page when one is set. */
+    int labelInk(Key k, int ink, float alpha) {
+        int sc = Theme.sym(Theme.SYM_PAGE);
+        return page != 0 && sc != 0 && (k.type == T_CHAR || k.type == T_PUNCT) ? Theme.fade(sc, alpha) : ink;
+    }
+
+    /** Glow halo and neon border for one key. nc: neon fill (0 none), bc: border colour (0 none), a: key alpha. */
+    void keyFx(Canvas c, Paint stroke, float l, float t, float r, float b, float rad, int nc, int bc, float a) {
+        int gc = bc != 0 ? bc : nc;
+        if (gc == 0 || a <= 0.01f) return;
+        float ow = stroke.getStrokeWidth();
+        int g = Theme.glow;
+        if (g > 0) {
+            float gs = g / 100f * 1.2f;
+            for (int i = 3; i >= 1; i--) {
+                float grow = d(1.1f * i * gs);
+                stroke.setStrokeWidth(d(1.6f * gs) + d(0.4f * i));
+                stroke.setColor(Theme.fade(gc, (0.34f - 0.09f * i) * Math.min(1f, g / 40f) * a));
+                c.drawRoundRect(l - grow, t - grow, r + grow, b + grow, rad + grow, rad + grow, stroke);
+            }
+        }
+        if (bc != 0) {
+            float w = d(Theme.borderHalfDp / 2f);
+            stroke.setStrokeWidth(w);
+            stroke.setColor(Theme.fade(bc, a));
+            c.drawRoundRect(l + w / 2f, t + w / 2f, r - w / 2f, b - w / 2f, Math.max(0f, rad - w / 2f), Math.max(0f, rad - w / 2f), stroke);
+        }
+        stroke.setStrokeWidth(ow);
+    }
+
+    /** Border colour for a key: its own setting, the neon-sign edge, or the 'other keys' border. */
+    int borderOf(int nk, int nc) {
+        if (nk >= 0) { int b = Theme.border(nk); return b != 0 ? b : (Theme.sign ? nc : 0); }
+        return Theme.border(Theme.BORDER_OTHER);
+    }
+
+    /** Neon-sign key body: a dark tint of the neon colour. */
+    static int signBody(int nc) { return Theme.mix(nc, Color.BLACK, 0.84f); }
 
     void txt(Canvas c, String s, float cx, float cy, Paint p, float off, int color) {
         p.setColor(color); c.drawText(s, cx, cy + off, p);
@@ -586,7 +627,7 @@ float offLetter, offMid, offSug, offPop;
         if (k.type == T_BACK) {
             if (lis != null) lis.onBack();
             repSlot = s; repCount = 0; h.removeCallbacks(rep); h.postDelayed(rep, 400);
-        } else if (k.alt != null || k.type == T_EMOJI || k.type == T_ENTER || (k.type == T_SPACE && incoAllowed)) h.postDelayed(lp[s], k.type == T_SPACE || k.type == T_ENTER ? 600 : 350);
+        } else if (k.alt != null || k.type == T_EMOJI || k.type == T_ENTER || (k.type == T_SPACE && incoAllowed)) h.postDelayed(lp[s], k.type == T_SPACE || k.type == T_ENTER ? 600 : lpMs);
         invKey(k);
     }
 
@@ -839,7 +880,7 @@ String clipDisp;
 
     boolean bb() { return bottomBar && numpad == 0 && !tablet; }
 
-    void buzz(int c) { if (haptic) performHapticFeedback(c); }
+    void buzz(int c) { if (haptic) Haptic.tap(this, c); }
 
     public void cancelTouches() {
         for (int i = 0; i < MAXP; i++) { release(i); used[i] = false; psug[i] = -1; }
@@ -993,6 +1034,7 @@ String clipDisp;
             case T_ENTER: return Theme.NEON_ENTER;
             case T_SPACE: return Theme.NEON_SPACE;
             case T_PAGE: return Theme.NEON_PAGE;
+            case T_BACK: return Theme.NEON_BACK;
             case T_PUNCT:
                 if (",".equals(k.label)) return Theme.NEON_COMMA;
                 return ".".equals(k.label) || k.label == null ? Theme.NEON_PERIOD : -1;
@@ -1002,6 +1044,8 @@ String clipDisp;
     }
 
     public void setHaptic(boolean on) { haptic = on; }
+
+    @Override public void setLongPressMs(int ms) { lpMs = Math.max(50, Math.min(500, ms)); }
 
     public void setHeightScale(float v) { if (hs != v) { hs = v; requestLayout(); build(); invalidate(); } }
 

@@ -67,13 +67,13 @@ final class SegmentView extends View {
         float w = getWidth(), h = getHeight(), pad = 4 * den;
         layoutCells(w);
         paint.setColor(tonal);
-        c.drawRoundRect(0, 0, w, h, h / 2f, h / 2f, paint);
+        c.drawRect(0, 0, w, h, paint);
         boolean moving = Math.abs(pos - sel) > 0.003f;
         pos = moving ? pos + (sel - pos) * 0.32f : sel;
         float stretch = Math.min(0.12f, Math.abs(sel - pos) * 0.1f) * (edges[1] - edges[0]);
         paint.setColor(accent);
         rf.set(edge(pos) - stretch, pad, edge(pos + 1) + stretch, h - pad);
-        c.drawRoundRect(rf, (h - 2 * pad) / 2f, (h - 2 * pad) / 2f, paint);
+        c.drawRect(rf, paint);
         pText.setTextSize(14 * den * textScale);
         float ty = h / 2f - (pText.ascent() + pText.descent()) / 2f;
         for (int i = 0; i < labels.length; i++) {

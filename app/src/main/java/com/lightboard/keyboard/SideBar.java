@@ -9,16 +9,17 @@ import android.graphics.Shader;
 import android.view.MotionEvent;
 import android.view.View;
 
-/** The empty rail beside a one-handed keyboard. Two handles resize height and width. */
+/** The slim rail beside a one-handed keyboard: a freeform resize handle (height and width at once) and a button back to the normal keyboard. */
 final class SideBar extends View {
 
     interface Listener {
         void onResizeStart(int handle);
         void onResize(int handle, float dx, float dy);
         void onResizeEnd();
+        void onNormal();
     }
 
-    static final int HANDLE_HEIGHT = 0, HANDLE_WIDTH = 1;
+    static final int HANDLE_FREE = 0, HANDLE_NORMAL = 1;
 
     private Theme th;
     private final float den;
@@ -30,6 +31,7 @@ final class SideBar extends View {
     private int active = -1;
     private float downX, downY;
     private String badge;
+    private boolean moved;
     private View mate;
 
     SideBar(Context c, Theme theme) {
@@ -65,7 +67,7 @@ final class SideBar extends View {
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) { W = w; H = h; makeShader(); }
 
-    private float by(int i) { return H * (i == HANDLE_HEIGHT ? 0.32f : 0.68f); }
+    private float by(int i) { return H * (i == HANDLE_FREE ? 0.32f : 0.68f); }
 
     private float radius() { return 22 * den; }
 
@@ -85,18 +87,17 @@ final class SideBar extends View {
             pFill.setColor(Theme.fade(th.key, on ? 0.7f : 1f));
             c.drawCircle(cx, cy, (on ? 20 : 22) * u, pFill);
             pStroke.setColor(th.keyText);
-            if (i == HANDLE_HEIGHT) {
-                c.drawLine(cx, cy - 9 * u, cx, cy + 9 * u, pStroke);
-                c.drawLine(cx, cy - 9 * u, cx - 3.5f * u, cy - 5.5f * u, pStroke);
-                c.drawLine(cx, cy - 9 * u, cx + 3.5f * u, cy - 5.5f * u, pStroke);
-                c.drawLine(cx, cy + 9 * u, cx - 3.5f * u, cy + 5.5f * u, pStroke);
-                c.drawLine(cx, cy + 9 * u, cx + 3.5f * u, cy + 5.5f * u, pStroke);
+            if (i == HANDLE_FREE) {
+                float q = 8 * u, a = 3.2f * u;
+                c.drawLine(cx - q, cy + q, cx + q, cy - q, pStroke);
+                c.drawLine(cx + q, cy - q, cx + q - a * 1.6f, cy - q, pStroke);
+                c.drawLine(cx + q, cy - q, cx + q, cy - q + a * 1.6f, pStroke);
+                c.drawLine(cx - q, cy + q, cx - q + a * 1.6f, cy + q, pStroke);
+                c.drawLine(cx - q, cy + q, cx - q, cy + q - a * 1.6f, pStroke);
             } else {
-                c.drawLine(cx - 9 * u, cy, cx + 9 * u, cy, pStroke);
-                c.drawLine(cx - 9 * u, cy, cx - 5.5f * u, cy - 3.5f * u, pStroke);
-                c.drawLine(cx - 9 * u, cy, cx - 5.5f * u, cy + 3.5f * u, pStroke);
-                c.drawLine(cx + 9 * u, cy, cx + 5.5f * u, cy - 3.5f * u, pStroke);
-                c.drawLine(cx + 9 * u, cy, cx + 5.5f * u, cy + 3.5f * u, pStroke);
+                pText.setColor(th.keyText);
+                Paint.FontMetrics fm = pText.getFontMetrics();
+                c.drawText("1:1", cx, cy - (fm.ascent + fm.descent) / 2f, pText);
             }
         }
         if (active >= 0 && badge != null) {
@@ -118,20 +119,24 @@ final class SideBar extends View {
             case MotionEvent.ACTION_DOWN:
                 active = hit(e.getX(), e.getY());
                 downX = e.getRawX(); downY = e.getRawY();
+                moved = false;
                 invalidate();
-                if (active >= 0 && lis != null) lis.onResizeStart(active);
+                if (active == HANDLE_FREE && lis != null) lis.onResizeStart(active);
                 return true;
             case MotionEvent.ACTION_MOVE:
-                if (active >= 0 && lis != null) {
+                if (active == HANDLE_FREE && lis != null) {
                     lis.onResize(active, e.getRawX() - downX, e.getRawY() - downY);
                     invalidate();
+                } else if (active == HANDLE_NORMAL && (Math.abs(e.getRawX() - downX) > 12 * den || Math.abs(e.getRawY() - downY) > 12 * den)) {
+                    moved = true;
                 }
                 return true;
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL: {
-                boolean was = active >= 0;
+                int was = active;
                 active = -1; invalidate();
-                if (was && lis != null) lis.onResizeEnd();
+                if (was == HANDLE_FREE && lis != null) lis.onResizeEnd();
+                else if (was == HANDLE_NORMAL && !moved && e.getActionMasked() == MotionEvent.ACTION_UP && lis != null) lis.onNormal();
                 return true;
             }
             default: return true;

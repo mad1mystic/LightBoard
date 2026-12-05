@@ -51,7 +51,7 @@ final class NavBarView extends View {
         paint.setColor(indicator);
         float y = top + pos * step;
         rf.set(10 * den, y, w - 10 * den, y + ih);
-        c.drawRoundRect(rf, ih / 2f, ih / 2f, paint);
+        c.drawRect(rf, paint);
         for (int i = 0; i < labels.length; i++) {
             float cy = top + i * step + ih / 2f, cx = 36 * den, s = i == sel ? 0.85f + 0.15f * Anim.back(bounce) : 1f;
             int col = i == sel ? text : muted;
@@ -85,7 +85,7 @@ final class NavBarView extends View {
         float icx = (pos + 0.5f) * cell, iw = 32 * den * stretch;
         paint.setColor(indicator);
         rf.set(icx - iw, iy - 16 * den, icx + iw, iy + 16 * den);
-        c.drawRoundRect(rf, 16 * den, 16 * den, paint);
+        c.drawRect(rf, paint);
         for (int i = 0; i < labels.length; i++) {
             float cx = (i + 0.5f) * cell, on = i == sel ? 1f : 0f;
             float s = i == sel ? 0.85f + 0.15f * Anim.back(bounce) : 1f;

@@ -64,37 +64,37 @@ final class SliderView extends View {
         if (hue) {
             paint.setShader(rainbow);
             rf.set(l, cy - th / 2f, r, cy + th / 2f);
-            c.drawRoundRect(rf, rad, rad, paint);
+            c.drawRect(rf, paint);
             paint.setShader(null);
             float cr = (drag ? 14f : 12f) * den;
             paint.setColor(Color.WHITE);
-            c.drawCircle(x, cy, cr, paint);
+            c.drawRect(x - cr, cy - cr, x + cr, cy + cr, paint);
             paint.setColor(Theme.hueColor(value));
-            c.drawCircle(x, cy, cr - 3 * den, paint);
+            c.drawRect(x - cr + 3 * den, cy - cr + 3 * den, x + cr - 3 * den, cy + cr - 3 * den, paint);
             return;
         }
         if (x - gap > l + 1) {
             paint.setColor(accent);
             rf.set(l, cy - th / 2f, x - gap, cy + th / 2f);
-            c.drawRoundRect(rf, rad, rad, paint);
-            rf.set(x - gap - rad * 1.2f, cy - th / 2f, x - gap, cy + th / 2f); c.drawRoundRect(rf, inner, inner, paint);
+            c.drawRect(rf, paint);
+            rf.set(x - gap - rad * 1.2f, cy - th / 2f, x - gap, cy + th / 2f); c.drawRect(rf, paint);
         }
         if (x + gap < r - 1) {
             paint.setColor(inactive);
             rf.set(x + gap, cy - th / 2f, r, cy + th / 2f);
-            c.drawRoundRect(rf, rad, rad, paint);
-            rf.set(x + gap, cy - th / 2f, x + gap + rad * 1.2f, cy + th / 2f); c.drawRoundRect(rf, inner, inner, paint);
+            c.drawRect(rf, paint);
+            rf.set(x + gap, cy - th / 2f, x + gap + rad * 1.2f, cy + th / 2f); c.drawRect(rf, paint);
         }
         paint.setColor(accent);
         float hw = (drag ? 3f : 4f) * den, hh = 40 * den / 2f;
         rf.set(x - hw / 2f - (drag ? 0.5f * den : 0f), cy - hh, x + hw / 2f + (drag ? 0.5f * den : 0f), cy + hh);
-        c.drawRoundRect(rf, hw, hw, paint);
+        c.drawRect(rf, paint);
     }
 
     private void update(float x, boolean fromUser) {
         float t = Anim.clamp((x - left()) / Math.max(1f, right() - left()), 0f, 1f);
         int v = min + Math.round(t * (max - min));
-        if (v != value) { value = v; invalidate(); if (lis != null) lis.onValue(v); }
+        if (v != value) { value = v; invalidate(); Haptic.tick(this); if (lis != null) lis.onValue(v); }
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {

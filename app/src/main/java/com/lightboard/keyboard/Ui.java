@@ -10,7 +10,10 @@ final class Ui {
 
     static float panelR = 16f;
 
-    static final String[] GLOBAL_KEYS = {"swipe", "trail", "autocorrect", "autocaps", "autoperiod", "autospace", "clip", "spacecursor", "langswipe", "langswipedir", "langswipedist", "clearall", "clearhold", "haptic", "sound", "soundvol2", "height", "width"};
+    /** Preference id suffixes of the neon key kinds, in Theme.NEON_* order. */
+    static final String[] NEON_IDS = {"shift", "tab", "enter", "space", "page", "comma", "period", "back"};
+
+    static final String[] GLOBAL_KEYS = {"swipe", "trail", "autocorrect", "autocaps", "autoperiod", "autospace", "clip", "spacecursor", "langswipe", "langswipedir", "langswipedist", "clearall", "clearhold", "haptic", "hapticpct", "slidervib", "lpms", "sound", "soundvol2", "height", "width"};
 
     static boolean isGlobalKey(String b) {
         for (String g : GLOBAL_KEYS) if (g.equals(b)) return true;

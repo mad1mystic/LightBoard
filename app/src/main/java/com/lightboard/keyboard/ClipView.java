@@ -419,7 +419,7 @@ final class ClipView extends View {
                     if (Math.abs(v) > lim) v = Math.signum(v) * lim;
                     ax[dragIdx] = v;
                     boolean over = Math.abs(v) > W * 0.3f;
-                    if (over && !crossed) { crossed = true; performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); }
+                    if (over && !crossed) { crossed = true; Haptic.tap(this, HapticFeedbackConstants.KEYBOARD_TAP); }
                     else if (!over) crossed = false;
                     lastX = x;
                     invalidate();

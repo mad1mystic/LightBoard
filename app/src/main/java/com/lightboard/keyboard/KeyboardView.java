@@ -409,7 +409,9 @@ private float rowFactor(int row, long now) {
         else if (k.type == T_SPACE) { base = th.space; downC = th.keyDown; }
         else { base = th.spec; downC = th.specDown; }
         int nk = neonKind(k), nc = nk < 0 ? 0 : Theme.neon(nk);
-        if (nc != 0) { base = nc; downC = Theme.mix(nc, Color.BLACK, 0.3f); }
+        boolean sg = nc != 0 && Theme.sign;
+        int bc = borderOf(nk, nc), onN = nc == 0 ? 0 : (sg ? nc : Theme.onColor(nc));
+        if (nc != 0) { base = sg ? signBody(nc) : nc; downC = Theme.mix(nc, Color.BLACK, sg ? 0.7f : 0.3f); }
 
         float sq = Shape.squeeze(round), kw2 = k.r - k.l, kh2 = k.b - k.t;
         float ix = kw2 > kh2 && kw2 <= 1.6f * kh2 ? (kw2 - kh2) * sq / 2f : 0f, iy = kh2 > kw2 ? (kh2 - kw2) * sq / 2f : 0f;
@@ -419,16 +421,12 @@ private float rowFactor(int row, long now) {
             c.drawRoundRect(k.l + ix, k.t + d(1) + iy, k.r - ix, k.b + d(1) - iy, rk, rk, pFill);
             pFill.setColor(Theme.fade(Theme.mix(base, downC, k.p), fb));
             c.drawRoundRect(k.l + ix, k.t + iy, k.r - ix, k.b - iy, rk, rk, pFill);
-            if (nc != 0) {
-                float ow = pStroke.getStrokeWidth();
-                pStroke.setStrokeWidth(d(2.5f));
-                pStroke.setColor(Theme.fade(nc, 0.5f * fb));
-                c.drawRoundRect(k.l + ix - d(0.5f), k.t + iy - d(0.5f), k.r - ix + d(0.5f), k.b - iy + d(0.5f), rk + d(2), rk + d(2), pStroke);
-                pStroke.setStrokeWidth(ow);
-            }
         }
+        if (nc != 0 || bc != 0) keyFx(c, pStroke, k.l + ix, k.t + iy, k.r - ix, k.b - iy, rk, nc, bc, fa);
 
-        int tc = Theme.fade(nc != 0 ? Theme.onColor(nc) : th.keyText, fa);
+        int tc = Theme.fade(nc != 0 ? onN : th.keyText, fa);
+        if (nc == 0) tc = labelInk(k, tc, fa);
+                if (sg && Theme.glow > 0) { float gr = d(6f * Theme.glow / 100f); pLetter.setShadowLayer(gr, 0, 0, Theme.fade(nc, 0.9f)); pMid.setShadowLayer(gr, 0, 0, Theme.fade(nc, 0.9f)); }
         switch (k.type) {
             case T_CHAR:
                 drawLetter(c, pLetter, k, cx, cy, tc, Theme.fade(th.keyMuted, 0.85f * fa));
@@ -448,8 +446,8 @@ private float rowFactor(int row, long now) {
             case T_RIGHT: Icons.triangle(c, path, pFill, cx, cy, u, false, tc); break;
             case T_SPACE:
                 if (incoActive) Icons.incognito(c, pStroke, k.l + d(24), cy, u * 0.8f, Theme.fade(th.keyMuted, fa));
-                spaceInk = nc != 0 ? Theme.onColor(nc) : th.keyMuted;
-                spaceName = nc != 0 ? Theme.onColor(nc) : th.keyText;
+                spaceInk = nc != 0 ? onN : th.keyMuted;
+                spaceName = nc != 0 ? onN : th.keyText;
                 drawSpaceLabel(c, cx, cy, fa, now); break;
             case T_SHIFT: {
                 float sc = 1f;
@@ -462,11 +460,12 @@ private float rowFactor(int row, long now) {
             case T_BACK: Icons.back(c, path, pStroke, cx, cy, u, tc); break;
             case T_ENTER:
                 if (numpad != 0) Icons.check(c, path, pStroke, cx, cy, u, tc);
-                else if (enterLabel != null) txt(c, enterLabel, cx, cy, pMid, offMid, Theme.fade(nc != 0 ? Theme.onColor(nc) : Color.WHITE, fa));
+                else if (enterLabel != null) txt(c, enterLabel, cx, cy, pMid, offMid, Theme.fade(nc != 0 ? onN : Color.WHITE, fa));
                 else Icons.enter(c, path, pStroke, cx, cy, u, tc);
                 break;
             default: break;
         }
+        if (sg) { pLetter.clearShadowLayer(); pMid.clearShadowLayer(); }
         if (saved) c.restore();
     }
 

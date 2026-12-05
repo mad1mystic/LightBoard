@@ -44,6 +44,8 @@ interface Board {
     boolean healthy();
     void setTextScale(float s);
     void setBottomPad(int dp);
+
+    void setLongPressMs(int ms);
     void setFontScale(float f);
     void setBold(boolean on);
     void setMic(boolean on);

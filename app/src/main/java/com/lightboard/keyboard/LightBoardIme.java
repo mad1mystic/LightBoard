@@ -130,7 +130,14 @@ public final class LightBoardIme extends InputMethodService implements KeyboardV
     }
     private int oneHand;
     private boolean split;
-    private static final float ONE_HAND_FRAC = 0.8f;
+    /** Width of the slim rail beside a one-handed keyboard, in dp. */
+    private static final int RAIL_DP = 52;
+
+    /** Largest share of the screen the one-handed keyboard may take: everything except the slim rail. */
+    private float oneHandFrac() {
+        int total = Math.max(1, getResources().getDisplayMetrics().widthPixels);
+        return Math.max(0.5f, 1f - RAIL_DP * getResources().getDisplayMetrics().density / total);
+    }
     private int resizeHandle = -1, resizeStartW, resizeStartH, resizeW, resizeH, resizeWidthOverride = -1, resizeTotalW;
     private float resizeBaseH = 1f;
     private SharedPreferences cfg, state;
@@ -505,13 +512,15 @@ public final class LightBoardIme extends InputMethodService implements KeyboardV
         boolean changed;
         if (material) { gtheme.setMaterial(this, darkNow, schemeNow(), colorOf(0), colorOf(1), colorOf(2), colorOf(3)); changed = true; }
         else changed = theme.set(darkNow, blurNow, cfg.getInt("i_panelPct", 80), colorOf(0), colorOf(1), colorOf(2), colorOf(3));
-        boolean neon = Theme.setNeon(Theme.NEON_SHIFT, cfg.getInt(P() + "neon_shift", 0));
-        neon |= Theme.setNeon(Theme.NEON_TAB, cfg.getInt(P() + "neon_tab", 0));
-        neon |= Theme.setNeon(Theme.NEON_ENTER, cfg.getInt(P() + "neon_enter", 0));
-        neon |= Theme.setNeon(Theme.NEON_SPACE, cfg.getInt(P() + "neon_space", 0));
-        neon |= Theme.setNeon(Theme.NEON_PAGE, cfg.getInt(P() + "neon_page", 0));
-        neon |= Theme.setNeon(Theme.NEON_COMMA, cfg.getInt(P() + "neon_comma", 0));
-        neon |= Theme.setNeon(Theme.NEON_PERIOD, cfg.getInt(P() + "neon_period", 0));
+        boolean neon = false;
+        for (int i = 0; i < Theme.NEON_KINDS; i++) {
+            neon |= Theme.setNeon(i, cfg.getInt(P() + "neon_" + Ui.NEON_IDS[i], 0));
+            neon |= Theme.setBorder(i, cfg.getInt(P() + "bd_" + Ui.NEON_IDS[i], 0));
+        }
+        neon |= Theme.setBorder(Theme.BORDER_OTHER, cfg.getInt(P() + "bd_other", 0));
+        neon |= Theme.setSym(Theme.SYM_HINT, cfg.getInt(P() + "sym_hint", 0));
+        neon |= Theme.setSym(Theme.SYM_PAGE, cfg.getInt(P() + "sym_page", 0));
+        neon |= Theme.setFx(cfg.getInt(P() + "neon_glow", 60), cfg.getInt(P() + "neon_bw", 2) * 2, cfg.getBoolean(P() + "neon_sign", false));
         if (changed || neon) {
             kv.themeChanged();
             if (emoji != null) emoji.themeChanged();
@@ -566,7 +575,7 @@ public final class LightBoardIme extends InputMethodService implements KeyboardV
         String ot = ovr(1);
         if (!ot.equals("-")) tp = ot;
         darkNow = tp.equals("dark") || (tp.equals("auto") && sysDark);
-        if (blur != null) blur.setWanted(!material && cfg.getBoolean("i_blur", true), cfg.getInt("i_blurDp", 20));
+        if (blur != null) blur.setWanted(!material && cfg.getBoolean("i_blur", false), cfg.getInt("i_blurDp", 20));
         applyTheme();
         applyNavBar(darkNow);
 
@@ -589,6 +598,8 @@ public final class LightBoardIme extends InputMethodService implements KeyboardV
         settleBoard();
         syncModes();
         kv.setHaptic(cfg.getBoolean("haptic", true));
+        Haptic.pct = Math.max(10, Math.min(100, cfg.getInt("hapticpct", 60)));
+        kv.setLongPressMs(cfg.getInt("lpms", 350));
         soundOn = cfg.getBoolean("sound", false);
         soundVol = cfg.getInt("soundvol2", 30) / 100f * KeySounds.MAX_GAIN;
         if (soundOn) warmSounds();
@@ -1669,49 +1680,52 @@ public final class LightBoardIme extends InputMethodService implements KeyboardV
         resizeBaseH = Math.max(1f, kvView.getHeight());
         resizeStartW = resizeW = boardWidthPct();
         resizeStartH = resizeH = heightPct();
-        if (oneHand != 0) resizeStartW = resizeW = Math.min(Math.round(ONE_HAND_FRAC * 100f), resizeW);
+        if (oneHand != 0) resizeStartW = resizeW = Math.min(Math.round(oneHandFrac() * 100f), resizeW);
         if (side != null) side.setBadge(resizeBadge());
     }
 
     private void moveResize(int handle, float dx, float dy) {
         if (kv == null || kvView == null || handle != resizeHandle) return;
-        if (handle == SideBar.HANDLE_HEIGHT) {
-            int v = Math.round(resizeStartH - dy / resizeBaseH * resizeStartH);
-            v = Math.max(80, Math.min(160, v));
-            if (v != resizeH) {
-                resizeH = v;
-                kv.setHeightScale(v / 100f * Ui.heightMul(this));
-            }
-        } else {
-            float grow = oneHand == 2 ? -dx : dx;
-            int max = oneHand != 0 ? Math.round(ONE_HAND_FRAC * 100f) : 100;
-            int v = Math.round(resizeStartW + grow / resizeTotalW * 100f);
-            v = Math.max(50, Math.min(max, v));
-            if (v != resizeW) {
-                resizeW = v;
-                resizeWidthOverride = v;
-                applyOneHand(false);
-            }
+        int hv = Math.round(resizeStartH - dy / resizeBaseH * resizeStartH);
+        hv = Math.max(80, Math.min(160, hv));
+        if (hv != resizeH) {
+            resizeH = hv;
+            kv.setHeightScale(hv / 100f * Ui.heightMul(this));
+        }
+        float grow = oneHand == 2 ? -dx : dx;
+        int max = oneHand != 0 ? Math.round(oneHandFrac() * 100f) : 100;
+        int v = Math.round(resizeStartW + grow / resizeTotalW * 100f);
+        v = Math.max(50, Math.min(max, v));
+        if (v != resizeW) {
+            resizeW = v;
+            resizeWidthOverride = v;
+            applyOneHand(false);
         }
         if (side != null) side.setBadge(resizeBadge());
     }
 
     private void endResize() {
         if (resizeHandle < 0) return;
-        if (resizeHandle == SideBar.HANDLE_HEIGHT) {
-            cfg.edit().putInt("height", resizeH).apply();
-            if (kv != null) kv.setHeightScale(resizeH / 100f * Ui.heightMul(this));
-        } else if (resizeWidthOverride > 0) {
-            cfg.edit().putInt("width", resizeWidthOverride).apply();
-            resizeWidthOverride = -1;
-            applyOneHand(false);
-        }
+        SharedPreferences.Editor ed = cfg.edit().putInt("height", resizeH);
+        if (resizeWidthOverride > 0) ed.putInt("width", resizeWidthOverride);
+        ed.apply();
+        if (kv != null) kv.setHeightScale(resizeH / 100f * Ui.heightMul(this));
+        if (resizeWidthOverride > 0) { resizeWidthOverride = -1; applyOneHand(false); }
         resizeHandle = -1;
         if (side != null) side.setBadge(null);
     }
 
+    /** Back to the normal keyboard: leaves one-handed mode and resets height and width to default. */
+    private void restoreNormal() {
+        resizeHandle = -1; resizeWidthOverride = -1;
+        cfg.edit().putInt("height", 100).putInt("width", 100).apply();
+        if (kv != null) kv.setHeightScale(Ui.heightMul(this));
+        if (side != null) side.setBadge(null);
+        setOneHandMode(0);
+    }
+
     private String resizeBadge() {
-        return resizeHandle == SideBar.HANDLE_HEIGHT ? resizeH + "%" : resizeW + "%";
+        return resizeH + "% \u00D7 " + resizeW + "%";
     }
 
     private FrameLayout.LayoutParams panelParams() {
@@ -1736,7 +1750,7 @@ public final class LightBoardIme extends InputMethodService implements KeyboardV
         if (key == ohApplied) return;
         int prev = ohMode;
         ohApplied = key; ohMode = mode;
-        final int kw = Math.round(total * Math.min(ONE_HAND_FRAC, pct / 100f)), free = total - kw;
+        final int kw = Math.round(total * Math.min(oneHandFrac(), pct / 100f)), free = total - kw;
         final float kf = kw / (float) total;
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) kvView.getLayoutParams();
         if (mode == 0) {
@@ -1751,6 +1765,7 @@ public final class LightBoardIme extends InputMethodService implements KeyboardV
                     @Override public void onResizeStart(int handle) { startResize(handle); }
                     @Override public void onResize(int handle, float dx, float dy) { moveResize(handle, dx, dy); }
                     @Override public void onResizeEnd() { endResize(); }
+                    @Override public void onNormal() { restoreNormal(); }
                 });
                 root.addView(side, new FrameLayout.LayoutParams(free, ViewGroup.LayoutParams.MATCH_PARENT));
             }
@@ -1810,7 +1825,7 @@ public final class LightBoardIme extends InputMethodService implements KeyboardV
         boolean land = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
         int mode = (land && !Ui.tablet(this)) ? 0 : oneHand;
         int pct = boardWidthPct();
-        int want = mode != 0 ? Math.round(getResources().getDisplayMetrics().widthPixels * Math.min(ONE_HAND_FRAC, pct / 100f))
+        int want = mode != 0 ? Math.round(getResources().getDisplayMetrics().widthPixels * Math.min(oneHandFrac(), pct / 100f))
                 : pct >= 100 ? ViewGroup.LayoutParams.MATCH_PARENT
                 : Math.round(getResources().getDisplayMetrics().widthPixels * pct / 100f);
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) kvView.getLayoutParams();

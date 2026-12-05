@@ -44,9 +44,54 @@ final class Theme {
     };
 
     static final int NEON_SHIFT = 0, NEON_TAB = 1, NEON_ENTER = 2, NEON_SPACE = 3,
-            NEON_PAGE = 4, NEON_COMMA = 5, NEON_PERIOD = 6, NEON_KINDS = 7;
+            NEON_PAGE = 4, NEON_COMMA = 5, NEON_PERIOD = 6, NEON_BACK = 7, NEON_KINDS = 8;
+
+    /** Border colour kinds: one per neon key kind plus every other key. */
+    static final int BORDER_OTHER = NEON_KINDS, BORDER_KINDS = NEON_KINDS + 1;
+
+    /** Symbol text colour kinds: the small hint characters, and the ?123 page keys. */
+    static final int SYM_HINT = 0, SYM_PAGE = 1, SYM_KINDS = 2;
 
     private static final int[] neonIdx = new int[NEON_KINDS];
+    private static final int[] borderIdx = new int[BORDER_KINDS];
+    private static final int[] symIdx = new int[SYM_KINDS];
+
+    /** Glow strength 0..100, border width in 0.5dp steps (2..6), neon sign style (dark key, bright edge and label). */
+    static volatile int glow = 60, borderHalfDp = 4;
+    static volatile boolean sign;
+
+    static boolean setBorder(int kind, int idx) {
+        if (kind < 0 || kind >= BORDER_KINDS) return false;
+        if (idx < 0 || idx >= NEON_COLORS.length) idx = 0;
+        if (borderIdx[kind] == idx) return false;
+        borderIdx[kind] = idx;
+        return true;
+    }
+
+    static int border(int kind) {
+        if (kind < 0 || kind >= BORDER_KINDS) return 0;
+        return NEON_COLORS[borderIdx[kind]];
+    }
+
+    static boolean setSym(int kind, int idx) {
+        if (kind < 0 || kind >= SYM_KINDS) return false;
+        if (idx < 0 || idx >= NEON_COLORS.length) idx = 0;
+        if (symIdx[kind] == idx) return false;
+        symIdx[kind] = idx;
+        return true;
+    }
+
+    static int sym(int kind) {
+        if (kind < 0 || kind >= SYM_KINDS) return 0;
+        return NEON_COLORS[symIdx[kind]];
+    }
+
+    static boolean setFx(int glowPct, int borderHalf, boolean signStyle) {
+        int g = Math.max(0, Math.min(100, glowPct)), b = Math.max(2, Math.min(6, borderHalf));
+        boolean ch = g != glow || b != borderHalfDp || signStyle != sign;
+        glow = g; borderHalfDp = b; sign = signStyle;
+        return ch;
+    }
 
     static boolean setNeon(int kind, int idx) {
         if (kind < 0 || kind >= NEON_KINDS) return false;

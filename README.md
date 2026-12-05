@@ -56,7 +56,7 @@ A lightweight, private keyboard for Android. Two designs (Material and an iOS-st
 - The app declares no `INTERNET` permission and has `allowBackup` disabled.
 - Learned words, word pairs and the clipboard history live in files encrypted with AES-256-GCM; the key never leaves the Android Keystore.
 - Nothing is learned and the clipboard history is not recorded in password, e-mail, address and name fields, in fields that forbid personalised learning, or in incognito mode.
-- Permissions are requested only when the matching feature is turned on: microphone (voice input), SMS (codes), photos (recent screenshots).
+- Permissions are requested only when the matching feature is turned on: microphone (voice input), SMS (codes), photos (recent screenshots). The one exception is `VIBRATE`, a normal install-time permission with no prompt, used for adjustable key vibration.
 - Voice input uses the speech service of your device. If a network recognizer is selected there, its provider receives the audio under its own policy; LightBoard itself cannot reach the internet.
 - Details: [`PRIVACY.txt`](PRIVACY.txt), [`SECURITY.md`](SECURITY.md).
 
