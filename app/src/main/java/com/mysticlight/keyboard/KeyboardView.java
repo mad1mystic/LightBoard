@@ -68,7 +68,7 @@ private final Paint pPanel = new Paint(Paint.ANTI_ALIAS_FLAG);
         offLetter = off(pLetter); offMid = off(pMid); offSug = off(pSug); offPop = off(pPop);
     }
 
-private float hsEff() { return hs; }
+    private float hsEff() { return hs; }
 
     @Override public void setLogo(boolean on) { }
 
@@ -202,15 +202,30 @@ private float hsEff() { return hs; }
             } else add(L, new Key(T_EMOJI, null, null, 0, 4), cA - hw, it, 2 * hw, ib - it);
             if (micOn && (micPos != 0 || !showWords)) add(L, new Key(T_MIC, null, null, 0, 4), cB - hw, it, 2 * hw, ib - it);
         } else {
-            float avail = full - (langKey ? 5 : 4) * gx, tot = 100f + 62f + 190f + 56f + 86f, x = m;
-            float w123 = avail * 100f / tot, wem = avail * 62f / tot, wsp = avail * (190f - (langKey ? 62f : 0f)) / tot, wpu = avail * 56f / tot, wen = avail * 86f / tot;
-            add(L, new Key(T_PAGE, page == 0 ? "123" : "ABC", null, page == 0 ? 1 : 0, 3), x, y3, w123, rh); x += w123 + gx;
-            add(L, new Key(T_EMOJI, null, null, 0, 3), x, y3, wem, rh); x += wem + gx;
-            if (langKey) { add(L, new Key(T_LANG, null, null, 0, 3), x, y3, wem, rh); x += wem + gx; }
-            if (punctLeft) { add(L, new Key(T_PUNCT, ".", PUNCT_MENU, 0, 3), x, y3, wpu, rh); x += wpu + gx; }
-            add(L, new Key(T_SPACE, null, null, 0, 3), x, y3, wsp, rh); x += wsp + gx;
-            if (!punctLeft) { add(L, new Key(T_PUNCT, ".", PUNCT_MENU, 0, 3), x, y3, wpu, rh); x += wpu + gx; }
-            add(L, new Key(T_ENTER, null, null, 0, 3), x, y3, wen, rh);
+            // Same bottom-row recipe as the Material board: the mic replaces part of the
+            // space bar whenever the suggestion strip (its other home) is switched off.
+            boolean rowMic = micOn && !showWords;
+            ArrayList<Integer> types = new ArrayList<>(8);
+            ArrayList<Float> weights = new ArrayList<>(8);
+            types.add(T_PAGE); weights.add(100f);
+            types.add(T_EMOJI); weights.add(62f);
+            if (langKey) { types.add(T_LANG); weights.add(62f); }
+            if (rowMic) { types.add(T_MIC); weights.add(56f); }
+            if (punctLeft) { types.add(T_PUNCT); weights.add(56f); }
+            types.add(T_SPACE); weights.add(190f - (langKey ? 62f : 0f) - (rowMic ? 56f : 0f));
+            if (!punctLeft) { types.add(T_PUNCT); weights.add(56f); }
+            types.add(T_ENTER); weights.add(86f);
+
+            float avail = full - (types.size() - 1) * gx, tot = 0f, x = m;
+            for (float wv : weights) tot += wv;
+            for (int i = 0; i < types.size(); i++) {
+                float wi = avail * weights.get(i) / tot;
+                int t = types.get(i);
+                Key k = t == T_PAGE ? new Key(T_PAGE, page == 0 ? "123" : "ABC", null, page == 0 ? 1 : 0, 3)
+                        : t == T_PUNCT ? new Key(T_PUNCT, ".", PUNCT_MENU, 0, 3) : new Key(t, null, null, 0, 3);
+                add(L, k, x, y3, wi, rh);
+                x += wi + gx;
+            }
         }
 
         finishKeys(L, gx);

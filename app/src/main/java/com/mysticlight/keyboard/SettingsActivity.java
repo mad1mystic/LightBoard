@@ -1386,7 +1386,7 @@ public final class SettingsActivity extends Activity {
         SearchFabView sv = new SearchFabView(this);
         sv.setContentDescription(t("Поиск настроек"));
         sv.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openSearch(); } });
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(40), px(40));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(36), px(36));
         lp.rightMargin = px(8);
         lp.leftMargin = px(8);
         row.addView(sv, lp);
@@ -2128,15 +2128,15 @@ public final class SettingsActivity extends Activity {
         @Override protected void onDraw(Canvas cv) {
             float w = getWidth(), h = getHeight(), cx = w / 2f, cy = h / 2f, r = Math.min(w, h) / 2f - d;
             sf.setStyle(Paint.Style.FILL);
-            sf.setColor(Theme.fade(accent, 0.14f));
+            sf.setColor(Theme.fade(accent, 0.12f));
             cv.drawCircle(cx, cy, r, sf);
             sp.setStyle(Paint.Style.STROKE);
-            sp.setStrokeWidth(2f * d);
+            sp.setStrokeWidth(1.5f * d);
             sp.setStrokeCap(Paint.Cap.ROUND);
-            sp.setColor(Theme.fade(accent, 0.85f));
+            sp.setColor(Theme.fade(accent, 0.55f));
             cv.drawCircle(cx, cy, r - d, sp);
-            sp.setStrokeWidth(2f * d);
-            Icons.search(cv, sp, cx, cy, r / 10f, accent);
+            sp.setStrokeWidth(1.8f * d);
+            Icons.search(cv, sp, cx, cy, r / 9.5f, accent);
         }
     }
 }

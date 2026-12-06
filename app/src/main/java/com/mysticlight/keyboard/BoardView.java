@@ -115,6 +115,9 @@ abstract class BoardView extends View implements Board {
             int pos = n[rr]++;
             String h = KeyPlan.hint(rr, pos, numRow, hintNum, hintSym);
             if (h == null) continue;
+            // The currency hint follows the active currency (₹ on Hinglish) instead of
+            // always showing the dollar sign; the glide menu still lists the full set.
+            if (h.length() == 1 && KeyPlan.CUR_CHARS.indexOf(h.charAt(0)) >= 0) h = Layouts.currency(lay);
             String extra = rr == 0 && !numRow && hintNum && hintSym ? KeyPlan.topSym(pos) : null;
             k.hint = h;
             k.alt = (extra != null ? h + "|" + extra : h) + (k.alt == null ? "" : "|" + k.alt);

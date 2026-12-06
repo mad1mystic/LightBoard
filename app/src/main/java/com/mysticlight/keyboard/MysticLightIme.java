@@ -163,6 +163,14 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         s.h.removeCallbacks(s.liveR);
         s.h.postDelayed(s.liveR, 120);
     }
+
+    /** Voice permission came back while the keyboard is already on screen: start listening now. */
+    static void pokeVoice() {
+        MysticLightIme s = live;
+        if (s == null) return;
+        s.h.removeCallbacks(s.startListenR);
+        s.h.postDelayed(s.startListenR, 500);
+    }
     private final Runnable refreshR = new Runnable() { @Override public void run() { refresh(); } };
     private final Runnable clipHide = new Runnable() { @Override public void run() {
         clipText = null;
@@ -1503,7 +1511,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     @Override public void onStartInput(EditorInfo attribute, boolean restarting) {
         super.onStartInput(attribute, restarting);
         if (attribute != null) ei = attribute;
-        if (VoiceActivity.takeGranted()) { h.removeCallbacks(startListenR); h.postDelayed(startListenR, 500); }
+        if (VoiceActivity.takeGranted()) pokeVoice();
     }
 
     private void adoptSubtype(InputMethodSubtype st) {

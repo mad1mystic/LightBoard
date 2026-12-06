@@ -67,7 +67,7 @@ final class KeyPlan {
         return "~`|\u2022\u221A\u03C0\u00F7\u00D7" + (Layouts.script(lay.id) == 2 ? "\u2116" : "\u00A7") + "\u0394";
     }
 
-    private static final String CUR_CHARS = "$₹¢£€₿";
+    static final String CUR_CHARS = "$₹¢£€₿";
     private static final String CUR = "$|₹|¢|£|€|₿";
 
     /** Expands any single-currency alt (including the symbol hints on letter keys) to the full set. */
