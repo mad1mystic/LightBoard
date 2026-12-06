@@ -32,6 +32,7 @@ interface Board {
     void setListening(boolean on);
     void setBottomBar(boolean v);
     void setPunctLeft(boolean on);
+    void setPunctBeforeComma(boolean on);
     void setNumpad(int mode);
     void setLangKey(boolean on);
     void setTablet(boolean on);
