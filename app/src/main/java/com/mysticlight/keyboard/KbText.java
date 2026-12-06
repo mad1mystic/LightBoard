@@ -36,10 +36,13 @@ final class KbText {
         {"Путешествия", "Travel", "Подорожі", "Reisen", "Viajes", "Viagens", "Voyages", "Viaggi", "Seyahat", "Podróże", "Perjalanan", "Du lịch"},
         {"Предметы", "Objects", "Предмети", "Objekte", "Objetos", "Objetos", "Objets", "Oggetti", "Nesneler", "Przedmioty", "Benda", "Đồ vật"},
         {"Символы", "Symbols", "Символи", "Symbole", "Símbolos", "Símbolos", "Symboles", "Simboli", "Semboller", "Symbole", "Simbol", "Biểu tượng"},
-        {"Распознаватель речи не поддерживает этот язык", "The speech recognizer does not support this language", "Розпізнавач мовлення не підтримує цю мову", "Die Spracherkennung unterstützt diese Sprache nicht", "El reconocimiento de voz no admite este idioma", "O reconhecimento de voz não suporta este idioma", "La reconnaissance vocale ne prend pas en charge cette langue", "Il riconoscimento vocale non supporta questa lingua", "Konuşma tanıma bu dili desteklemiyor", "Rozpoznawanie mowy nie obsługuje tego języka", "Pengenalan suara tidak mendukung bahasa ini", "Nhận dạng giọng nói không hỗ trợ ngôn ngữ này"}
+        {"Распознаватель речи не поддерживает этот язык", "The speech recognizer does not support this language", "Розпізнавач мовлення не підтримує цю мову", "Die Spracherkennung unterstützt diese Sprache nicht", "El reconocimiento de voz no admite este idioma", "O reconhecimento de voz não suporta este idioma", "La reconnaissance vocale ne prend pas en charge cette langue", "Il riconoscimento vocale non supporta questa lingua", "Konuşma tanıma bu dili desteklemiyor", "Rozpoznawanie mowy nie obsługuje tego języka", "Pengenalan suara tidak mendukung bahasa ini", "Nhận dạng giọng nói không hỗ trợ ngôn ngữ này"},
+        {"Сбросить", "Reset", "Скинути", "Zurücksetzen", "Restablecer", "Redefinir", "Réinitialiser", "Reimposta", "Sıfırla", "Zresetuj", "Atur ulang", "Đặt lại"},
+        {"Применить", "Apply", "Застосувати", "Übernehmen", "Aplicar", "Aplicar", "Appliquer", "Applica", "Uygula", "Zastosuj", "Terapkan", "Áp dụng"}
     };
 
-    private static int col;
+    /** English until the app language is applied, so a fresh process never shows Russian. */
+    private static int col = 1;
     private static java.util.HashMap<String, String[]> idx;
 
     static void set(String pref) {

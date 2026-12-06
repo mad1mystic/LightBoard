@@ -597,6 +597,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         boolean punctLeftOn = "left".equals(cfg.getString(P() + "dotpos", "right"));
         KeyPlan.punctLeft = punctLeftOn;
         kv.setPunctLeft(punctLeftOn);
+        kv.setPunctBeforeComma("beforecomma".equals(cfg.getString(P() + "dotpos", "right")));
         boolean langKeyOn = cfg.getBoolean(P() + "langkey", false);
         kv.setLangKey(langKeyOn);
         commaKeyOn = cfg.getBoolean(P() + "commakey", false);
@@ -1062,7 +1063,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             if (sb != null && sb.length() == 1 && sb.charAt(0) == ' ') { ic.deleteSurroundingText(1, 0); glued = true; }
         } else if (smartDash && hyphen) {
             CharSequence pb = tb(ic, 1);
-            if (pb == null || pb.length() == 0 || pb.charAt(0) == ' ' || pb.charAt(0) == '\n') out = "\u2014";
+            if (pb == null || pb.length() == 0 || pb.charAt(0) == ' ' || pb.charAt(0) == '\n') out = "-";
         }
         char c0 = out.charAt(0);
         swipeAlt = false;
@@ -1223,7 +1224,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             if (gb != null && gb.length() == 2 && gb.charAt(1) == '-' && Character.isLetterOrDigit(gb.charAt(0))) {
                 ic.beginBatchEdit();
                 ic.deleteSurroundingText(1, 0);
-                ic.commitText(" \u2014 ", 1);
+                ic.commitText(" - ", 1);
                 ic.endBatchEdit();
                 acArmed = false; shiftManual = false;
                 schedule();

@@ -26,6 +26,7 @@ abstract class BoardView extends View implements Board {
     boolean split;
     boolean bottomBar;
     boolean punctLeft;
+    boolean punctBeforeComma;
     boolean langKey;
     boolean toolsOpen;
     boolean globeMode;
@@ -989,6 +990,8 @@ String clipDisp;
     public void setBottomBar(boolean v) { if (bottomBar != v) { bottomBar = v; requestLayout(); build(); invalidate(); } }
 
     public void setPunctLeft(boolean on) { if (punctLeft != on) { punctLeft = on; requestLayout(); build(); invalidate(); } }
+
+    public void setPunctBeforeComma(boolean on) { if (punctBeforeComma != on) { punctBeforeComma = on; requestLayout(); build(); invalidate(); } }
 
     @Override public void setBottomPad(int dp) { if (botPad != dp) { botPad = dp; requestLayout(); build(); invalidate(); } }
 

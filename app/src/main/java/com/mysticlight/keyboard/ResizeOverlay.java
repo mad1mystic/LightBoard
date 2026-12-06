@@ -38,12 +38,12 @@ final class ResizeOverlay extends View {
     private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF frame = new RectF(), rf = new RectF(), resetBtn = new RectF(), applyBtn = new RectF();
     private final int slop;
-    private final String resetLabel = L10n.t("Сброс"), applyLabel = L10n.t("Применить");
+    private final String resetLabel = KbText.t("Сбросить"), applyLabel = KbText.t("Применить");
 
     private Listener lis;
     private String badge;
     private int active = NONE;
-    private float downX, downY;
+    private float downX, downY, lastX, lastY;
     private boolean moved, dragging, rejected;
 
     ResizeOverlay(Context c, Theme theme, View target) {
@@ -64,6 +64,18 @@ final class ResizeOverlay extends View {
     void setListener(Listener l) { lis = l; }
 
     void setBadge(String s) { badge = s; invalidate(); }
+
+    /**
+     * Track the keyboard's height instead of filling the parent. A MATCH_PARENT child makes
+     * the wrapping IME window measure full-screen, which pushes the keyboard to the top of
+     * the display the moment the resizer opens.
+     */
+    @Override protected void onMeasure(int wSpec, int hSpec) {
+        int w = MeasureSpec.getSize(wSpec);
+        int h = target != null ? target.getMeasuredHeight() : 0;
+        if (h <= 0 && MeasureSpec.getMode(hSpec) == MeasureSpec.EXACTLY) h = MeasureSpec.getSize(hSpec);
+        setMeasuredDimension(w, h);
+    }
 
     private void computeFrame() {
         if (target != null) frame.set(target.getLeft(), target.getTop(), target.getRight(), target.getBottom());
@@ -187,14 +199,17 @@ final class ResizeOverlay extends View {
                 if (h == NONE) return true;
                 active = h;
                 downX = e.getX(); downY = e.getY();
+                lastX = downX; lastY = downY;
                 moved = false; dragging = false; rejected = false;
                 invalidate();
                 return true;
             }
             case MotionEvent.ACTION_MOVE: {
                 if (active < 0 || active > RIGHT) return true;
-                float dx = e.getX() - downX, dy = e.getY() - downY;
-                if (!dragging && Math.hypot(dx, dy) < slop) return true;
+                float totalX = e.getX() - downX, totalY = e.getY() - downY;
+                if (!dragging && Math.hypot(totalX, totalY) < slop) return true;
+                float dx = e.getX() - lastX, dy = e.getY() - lastY;
+                lastX = e.getX(); lastY = e.getY();
                 dragging = true;
                 if (lis != null) rejected = !lis.onResize(active, dx, dy);
                 moved = true;

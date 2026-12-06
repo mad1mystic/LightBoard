@@ -42,7 +42,6 @@ final class KeyboardView extends BoardView {
 
     private static final float MARGIN = 3, GAP_X = 6, GAP_Y = 10, SUG_ZONE = 46, BOT_ZONE = 54, ROW_H = 38;
     private static final float KEY_R = 5.5f;
-    private static final float BOT_ZONE_OFF = 2;
 
 private float zoneTop;
 
@@ -134,7 +133,7 @@ private final Paint pPanel = new Paint(Paint.ANTI_ALIAS_FLAG);
         if (W == 0) return;
         ArrayList<Key> L = new ArrayList<>(40);
         float m = d(MARGIN), gx = d(GAP_X), gy = d(GAP_Y), full = W - 2 * m;
-        float top = topH(), bz = d((bb() ? BOT_ZONE : BOT_ZONE_OFF) + botPad);
+        float top = topH(), bz = d((bb() ? BOT_ZONE : 0) + botPad);
         float rh = (H - top - bz - 3 * gy) / 4f;
         float y0 = top, y1 = top + (rh + gy), y2 = top + 2 * (rh + gy), y3 = top + 3 * (rh + gy);
         zoneTop = bb() ? y3 + rh + gy / 2f : Float.MAX_VALUE;
@@ -208,12 +207,18 @@ private final Paint pPanel = new Paint(Paint.ANTI_ALIAS_FLAG);
             ArrayList<Integer> types = new ArrayList<>(8);
             ArrayList<Float> weights = new ArrayList<>(8);
             types.add(T_PAGE); weights.add(100f);
-            types.add(T_EMOJI); weights.add(62f);
+            if (punctBeforeComma) {
+                if (commaKey) { types.add(T_PUNCT); weights.add(56f); }
+                types.add(T_EMOJI); weights.add(62f);
+                if (!commaKey) { types.add(T_PUNCT); weights.add(56f); }
+            } else {
+                types.add(T_EMOJI); weights.add(62f);
+            }
             if (langKey) { types.add(T_LANG); weights.add(62f); }
             if (rowMic) { types.add(T_MIC); weights.add(56f); }
-            if (punctLeft) { types.add(T_PUNCT); weights.add(56f); }
+            if (punctLeft && !punctBeforeComma) { types.add(T_PUNCT); weights.add(56f); }
             types.add(T_SPACE); weights.add(190f - (langKey ? 62f : 0f) - (rowMic ? 56f : 0f));
-            if (!punctLeft) { types.add(T_PUNCT); weights.add(56f); }
+            if (!punctLeft && !punctBeforeComma) { types.add(T_PUNCT); weights.add(56f); }
             types.add(T_ENTER); weights.add(86f);
 
             float avail = full - (types.size() - 1) * gx, tot = 0f, x = m;
@@ -246,7 +251,7 @@ private float topH() {
     @Override protected void onMeasure(int ws, int hSpec) {
         int w = MeasureSpec.getSize(ws);
         if (w == 0) w = getResources().getDisplayMetrics().widthPixels;
-        setMeasuredDimension(w, Math.round(topH() + d(4 * ROW_H * hsEff() + 3 * GAP_Y) + d((bb() ? BOT_ZONE : BOT_ZONE_OFF) + botPad)));
+        setMeasuredDimension(w, Math.round(topH() + d(4 * ROW_H * hsEff() + 3 * GAP_Y) + d((bb() ? BOT_ZONE : 0) + botPad)));
     }
 
 private float rowFactor(int row, long now) {

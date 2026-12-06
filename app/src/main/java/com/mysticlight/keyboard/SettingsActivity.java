@@ -403,7 +403,7 @@ public final class SettingsActivity extends Activity {
         row(c2, slider(t("Высота клавиатуры"), "height", 100, 80, 160, " %", false, true));
         row(c2, slider(t("Ширина клавиатуры"), "width", 100, 50, 100, " %", false, true));
         row(c2, segment(t("Валюта"), "currency", "", null, "", t("Авто"), "$", "$", "₹", "₹", "€", "€", "£", "£"));
-        row(c2, segment(t("Клавиша точки"), p + "dotpos", "right", null, "right", t("Справа от пробела"), "left", t("После запятой")));
+        row(c2, segment(t("Клавиша точки"), p + "dotpos", "right", null, "right", t("Справа от пробела"), "left", t("Слева от пробела"), "beforecomma", t("Перед запятой (.,)")));
         row(c2, slider(t("Закругление клавиш"), p + "round", Ui.defRound(this, !material), 0, 100, " %"));
         row(c2, slider(t("Закругление клавиатуры"), p + "panelround", material ? 18 : 16, 0, 32, " dp"));
         row(c2, slider(t("Нижний отступ"), p + "botpad", 0, 0, 40, " dp"));
@@ -1350,7 +1350,7 @@ public final class SettingsActivity extends Activity {
             case "botpad": if (i) ed.putInt(k, clampInt(x, 0, 40)); break;
             case "panelround": if (i) ed.putInt(k, clampInt(x, 0, 32)); break;
             case "font": if (i) ed.putInt(k, clampInt(x, 70, 140)); break;
-            case "dotpos": if (s && in(x.getString("v"), "right", "left")) ed.putString(k, x.getString("v")); break;
+            case "dotpos": if (s && in(x.getString("v"), "right", "left", "beforecomma")) ed.putString(k, x.getString("v")); break;
             case "neon_shift": case "neon_tab": case "neon_enter": case "neon_space": case "neon_page": case "neon_comma": case "neon_period": case "neon_back":
             case "bd_shift": case "bd_tab": case "bd_enter": case "bd_space": case "bd_page": case "bd_comma": case "bd_period": case "bd_back": case "bd_other":
             case "sym_hint": case "sym_page":
