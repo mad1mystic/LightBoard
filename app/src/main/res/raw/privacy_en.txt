@@ -1,6 +1,6 @@
 PRIVACY POLICY
 
-LightBoard does not collect, transmit or sell your data. The app has no internet permission, no analytics, no ads and no third-party tracking services.
+MysticLight does not collect, transmit or sell your data. The app has no internet permission, no analytics, no ads and no third-party tracking services.
 
 What is stored on the device (only in the app's private folder):
 • words and word pairs the keyboard remembered for suggestions (stored encrypted with a key held in the system key store; you can view, forget or reset them; they are not remembered in password, e-mail, address and name fields, in fields that forbid learning, or in incognito mode);
@@ -13,7 +13,7 @@ Kept in memory only, for seconds or minutes:
 • an SMS code: up to 5 minutes, removed after pasting.
 
 Permissions requested only when a feature is turned on:
-• microphone — voice input; recognition is done by your device's speech service (on recent Android versions the on-device recognizer is tried first); if a network recognizer is selected on the device, audio may be sent to its provider's servers (for example Google) under their rules, while LightBoard itself has no internet access; the microphone is disabled in password fields;
+• microphone — voice input; recognition is done by your device's speech service (on recent Android versions the on-device recognizer is tried first); if a network recognizer is selected on the device, audio may be sent to its provider's servers (for example Google) under their rules, while MysticLight itself has no internet access; the microphone is disabled in password fields;
 • word suggestions for languages without their own dictionary come from the system spell checker, which receives the word being typed (never in password, e-mail or address fields, or in incognito mode);
 • SMS (receive) — "SMS codes": only the code is taken from the message, message text is not stored;
 • photos/storage (read) — "Recent screenshots": a thumbnail is shown in the suggestions and is never saved.

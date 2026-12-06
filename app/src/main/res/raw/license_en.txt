@@ -1,7 +1,7 @@
 LICENSE
 
-LightBoard is free, open-source software.
-Copyright 2026 The LightBoard contributors.
+MysticLight is free, open-source software.
+Copyright 2026 The MysticLight contributors.
 
 The program is distributed under the Apache License, Version 2.0. You may use, modify and redistribute it under the terms of the license. The full text is in the "Apache License 2.0" section and at https://www.apache.org/licenses/LICENSE-2.0.
 

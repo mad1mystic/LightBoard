@@ -1,4 +1,4 @@
-# LightBoard
+# MysticLight
 
 **Screenshots:** https://drive.google.com/drive/folders/19qA0W0ss2sixZEYYyWG34ktCT-dyHhoT?usp=sharing
 
@@ -57,14 +57,14 @@ A lightweight, private keyboard for Android. Two designs (Material and an iOS-st
 - Learned words, word pairs and the clipboard history live in files encrypted with AES-256-GCM; the key never leaves the Android Keystore.
 - Nothing is learned and the clipboard history is not recorded in password, e-mail, address and name fields, in fields that forbid personalised learning, or in incognito mode.
 - Permissions are requested only when the matching feature is turned on: microphone (voice input), SMS (codes), photos (recent screenshots). The one exception is `VIBRATE`, a normal install-time permission with no prompt, used for adjustable key vibration.
-- Voice input uses the speech service of your device. If a network recognizer is selected there, its provider receives the audio under its own policy; LightBoard itself cannot reach the internet.
+- Voice input uses the speech service of your device. If a network recognizer is selected there, its provider receives the audio under its own policy; MysticLight itself cannot reach the internet.
 - Details: [`PRIVACY.txt`](PRIVACY.txt), [`SECURITY.md`](SECURITY.md).
 
 ## Dictionaries
 
 Dictionaries are built on your device from frequency lists (one `word count` per line), in *Settings → Dictionaries*:
 
-1. **Download a dictionary** opens a source list in your browser (LightBoard itself has no network access).
+1. **Download a dictionary** opens a source list in your browser (MysticLight itself has no network access).
 2. **Import a dictionary** builds the compact dictionary from the file you saved.
 
 The language is taken from the file name (for example `en_50k.txt`, or `hinglish_words.txt` for Hinglish) or detected from the words. Lists with counts are sorted by frequency, files up to 96 MB are accepted. After the import the source file can be deleted, the app keeps its own compact copy; every imported dictionary has a *Delete* button with a confirmation. Source licenses are listed in [`NOTICE`](NOTICE).
@@ -103,7 +103,7 @@ Requirements: Android 6.0 (API 23) or newer. Built with Android Gradle Plugin 8.
 
 ## Support the project
 
-LightBoard is free. If it is useful to you, you can support its development:
+MysticLight is free. If it is useful to you, you can support its development:
 
 | Boosty | USDT (TRC-20) | TON / USDT (TON network) |
 |:--:|:--:|:--:|

@@ -1,11 +1,11 @@
 plugins { id 'com.android.application' }
 
 android {
-    namespace 'com.lightboard.keyboard'
+    namespace 'com.mysticlight.keyboard'
     compileSdk 36
 
     defaultConfig {
-        applicationId 'com.lightboard.keyboard'
+        applicationId 'com.mysticlight.keyboard'
         minSdk 23
         targetSdk 36
         versionCode 7
@@ -31,7 +31,7 @@ android {
     }
 
     if (!ksFile.exists()) {
-        def msg = 'LightBoard: keystore.properties not found; release will be signed with the DEBUG key'
+        def msg = 'MysticLight: keystore.properties not found; release will be signed with the DEBUG key'
         if (project.hasProperty('lb.strictSigning')) throw new GradleException(msg)
         logger.warn('WARNING: ' + msg)
     }
@@ -60,7 +60,7 @@ dependencies {
 }
 
 tasks.register('packLex') {
-    group = 'lightboard'
+    group = 'mysticlight'
     description = 'Packs src/dictionaries/<lang>.txt into compact src/main/assets/lex/lex_<lang>.lex'
     doLast {
         def srcDir = file('src/dictionaries')
@@ -73,11 +73,11 @@ tasks.register('packLex') {
         cls.mkdirs()
         def jc = javax.tools.ToolProvider.getSystemJavaCompiler()
         if (jc == null) throw new GradleException('packLex: a JDK (Java compiler) is required, not a JRE')
-        def srcs = [file('src/main/java/com/lightboard/keyboard/LexBuilder.java'), file('tools/LexTool.java'), file('tools/stub/Layouts.java')]
+        def srcs = [file('src/main/java/com/mysticlight/keyboard/LexBuilder.java'), file('tools/LexTool.java'), file('tools/stub/Layouts.java')]
         def args = ['-d', cls.path, '-encoding', 'UTF-8'] + srcs.collect { it.path }
         if (jc.run(null, null, null, args as String[]) != 0) throw new GradleException('packLex: failed to compile the tool')
         def loader = new URLClassLoader([cls.toURI().toURL()] as URL[], (ClassLoader) null)
-        def pack = loader.loadClass('com.lightboard.keyboard.LexTool').getMethod('pack', String, File, File)
+        def pack = loader.loadClass('com.mysticlight.keyboard.LexTool').getMethod('pack', String, File, File)
         outDir.mkdirs()
         lists.each { f ->
             def id = f.name.replaceAll(/\.(txt|lex)$/, '').replaceFirst(/^lex_/, '')

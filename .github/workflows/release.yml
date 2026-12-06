@@ -73,8 +73,8 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
           set -e
-          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/lightboard.jks"
-          test -s "$RUNNER_TEMP/lightboard.jks"
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/mysticlight.jks"
+          test -s "$RUNNER_TEMP/mysticlight.jks"
 
       - name: Write keystore.properties
         env:
@@ -84,7 +84,7 @@ jobs:
         run: |
           set -e
           {
-            echo "storeFile=$RUNNER_TEMP/lightboard.jks"
+            echo "storeFile=$RUNNER_TEMP/mysticlight.jks"
             echo "storePassword=$KEYSTORE_PASSWORD"
             echo "keyAlias=$KEY_ALIAS"
             echo "keyPassword=$KEY_PASSWORD"
@@ -102,8 +102,8 @@ jobs:
           apk="$(find app/build/outputs/apk/release -name '*.apk' -type f | head -n 1)"
           test -n "$apk"
           mkdir -p dist
-          cp "$apk" "dist/LightBoard-$VERSION.apk"
-          (cd dist && sha256sum "LightBoard-$VERSION.apk" > "LightBoard-$VERSION.apk.sha256")
+          cp "$apk" "dist/MysticLight-$VERSION.apk"
+          (cd dist && sha256sum "MysticLight-$VERSION.apk" > "MysticLight-$VERSION.apk.sha256")
           ls -l dist
 
       - name: Size report
@@ -113,21 +113,21 @@ jobs:
           {
             echo "## APK size"
             echo ""
-            echo "Total: $(stat -c %s "dist/LightBoard-$VERSION.apk") bytes"
+            echo "Total: $(stat -c %s "dist/MysticLight-$VERSION.apk") bytes"
             echo ""
             echo '```'
-            unzip -lv "dist/LightBoard-$VERSION.apk" | sort -k3 -n -r | head -n 12
+            unzip -lv "dist/MysticLight-$VERSION.apk" | sort -k3 -n -r | head -n 12
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Remove signing material
         if: always()
-        run: rm -f keystore.properties "$RUNNER_TEMP/lightboard.jks"
+        run: rm -f keystore.properties "$RUNNER_TEMP/mysticlight.jks"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: LightBoard-${{ steps.ver.outputs.version }}
+          name: MysticLight-${{ steps.ver.outputs.version }}
           path: dist/*
           if-no-files-found: error
 
@@ -140,14 +140,14 @@ jobs:
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: LightBoard-${{ needs.build.outputs.version }}
+          name: MysticLight-${{ needs.build.outputs.version }}
           path: dist
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           tag_name: ${{ needs.build.outputs.tag }}
-          name: LightBoard ${{ needs.build.outputs.version }}
+          name: MysticLight ${{ needs.build.outputs.version }}
           generate_release_notes: true
           files: dist/*
           fail_on_unmatched_files: true

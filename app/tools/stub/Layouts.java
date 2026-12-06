@@ -1,4 +1,4 @@
-package com.lightboard.keyboard;
+package com.mysticlight.keyboard;
 
 final class Layouts {
     private Layouts() { }
