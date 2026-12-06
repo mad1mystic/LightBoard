@@ -139,8 +139,21 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         return Math.max(0.5f, 1f - RAIL_DP * getResources().getDisplayMetrics().density / total);
     }
     private ResizeOverlay resizer;
-    private float dragPctW, dragPctH, dragBaseH = 1f, dragTotalW = 1f;
-    private boolean dragWidthChanged, dragHeightChanged, resizeDirty;
+    private float dragPctW, dragPctH, dragBaseH = 1f, dragTotalW = 1f, dragPad;
+    private boolean dragWidthChanged, dragHeightChanged, dragPadChanged, resizeDirty, framePending, frameWidth;
+    private android.animation.ValueAnimator resizeAnim;
+    private boolean autoPair;
+    private final StringBuilder pairClose = new StringBuilder();
+    private final Runnable frameRun = new Runnable() {
+        @Override public void run() {
+            framePending = false;
+            if (kv == null) return;
+            kv.setHeightScale(dragPctH / 100f * Ui.heightMul(MysticLightIme.this));
+            kv.setBottomPad(Math.round(dragPad));
+            if (frameWidth) { frameWidth = false; applyResizeWidth(dragPctW); }
+            if (resizer != null) resizer.invalidate();
+        }
+    };
     private SharedPreferences cfg, state;
     private final Runnable trimR = new Runnable() { @Override public void run() { trimMemory(); } };
     private SwipeDecoder swipe;
@@ -300,6 +313,18 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         return wrap;
     }
 
+    /** Android 16+ in gesture navigation: ask the system to drop its own bar under the keys (hide-keyboard and switcher buttons). */
+    private void applySystemBar() {
+        if (Build.VERSION.SDK_INT < 36 || cfg == null) return;
+        try {
+            android.view.Window w = getWindow() == null ? null : getWindow().getWindow();
+            android.view.WindowInsetsController c = w == null ? null : w.getInsetsController();
+            if (c == null) return;
+            if (cfg.getBoolean("hidesysbar", true)) c.hide(android.view.WindowInsets.Type.captionBar());
+            else c.show(android.view.WindowInsets.Type.captionBar());
+        } catch (Throwable ignored) { }
+    }
+
     private void fitBottom(android.view.WindowInsets unused) {
         final LinearLayout r = inputRoot;
         final View fill = navFill;
@@ -309,6 +334,11 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         android.graphics.Insets nav = wi.getInsets(android.view.WindowInsets.Type.navigationBars());
         android.graphics.Insets tap = wi.getInsets(android.view.WindowInsets.Type.tappableElement());
         int nb = Math.max(nav.bottom, tap.bottom), nl = Math.max(nav.left, tap.left), nr = Math.max(nav.right, tap.right);
+        if (tap.bottom == 0 && nav.bottom > 0) {
+            // Gesture navigation: reserve only the gap the user chose under the keys.
+            int gap = Math.round(Math.max(0, Math.min(32, cfg.getInt("gesturegap", 16))) * getResources().getDisplayMetrics().density);
+            nb = Math.min(nb, gap);
+        }
         int pb = nb, pl = nl, pr = nr;
         if (nb > 0 || nl > 0 || nr > 0) {
             try {
@@ -482,6 +512,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
 
     @Override public void onWindowShown() {
         super.onWindowShown();
+        applySystemBar();
         h.removeCallbacks(trimR);
         lastChip = null;
         hideUndo();
@@ -545,6 +576,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     }
 
     private void startInputViewImpl(EditorInfo info) {
+        applySystemBar();
         curPkg = info.packageName;
         ei = info;
         KbText.set(cfg.getString("app_lang", "auto"));
@@ -1082,7 +1114,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             if (corrected) acTrig = out;
         } else {
             if (afterPunct != 0 && Character.isLetter(c0)) out = autoSpaceBefore(ic, out);
-            ic.commitText(out, 1);
+            if (!pairCommit(ic, out)) ic.commitText(out, 1);
             afterPunct = 0; trailAutoSpace = false; glueDash = false; acArmed = false;
         }
         if (calcOn && out.equals("=")) {
@@ -1099,6 +1131,43 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         if (out.length() != 1 || !Character.isLetterOrDigit(out.charAt(0))) capsNeed = true;
         glueDash = glued;
         schedule();
+    }
+
+    private static char pairOpen(char close) {
+        return close == ')' ? '(' : close == ']' ? '[' : close == '}' ? '{' : '"';
+    }
+
+    /** Auto-pairs ( [ { and quotes, and steps over an auto-inserted closer. Returns true when it handled the character. */
+    private boolean pairCommit(InputConnection ic, String out) {
+        if (!autoPair || out.length() != 1) return false;
+        char c = out.charAt(0);
+        boolean opener = c == '(' || c == '[' || c == '{' || c == '"';
+        boolean closer = c == ')' || c == ']' || c == '}' || c == '"';
+        if (!opener && !closer) return false;
+        CharSequence sel = selected(ic);
+        if (sel != null && sel.length() > 0) return false;
+        CharSequence nx = after(ic, 1);
+        if (nx == null) return false;
+        char n = nx.length() == 1 ? nx.charAt(0) : 0;
+        if (pairClose.length() > 0 && n != pairClose.charAt(0)) pairClose.setLength(0);
+        if (pairClose.length() > 0 && n == c && pairClose.charAt(0) == c) {
+            pairClose.deleteCharAt(0);
+            sendDownUpKeyEvents(KeyEvent.KEYCODE_DPAD_RIGHT);
+            return true;
+        }
+        if (!opener) return false;
+        if (c == '"') {
+            CharSequence pb = tb(ic, 1);
+            if (pb != null && pb.length() == 1 && Character.isLetterOrDigit(pb.charAt(0))) return false;
+        }
+        if (n != 0 && !Character.isWhitespace(n) && ")]}\",.;:!?".indexOf(n) < 0) return false;
+        char close = c == '(' ? ')' : c == '[' ? ']' : c == '{' ? '}' : '"';
+        ic.beginBatchEdit();
+        ic.commitText(out, 1);
+        ic.commitText(String.valueOf(close), 0);
+        ic.endBatchEdit();
+        pairClose.insert(0, close);
+        return true;
     }
 
     private String autoSpaceBefore(InputConnection ic, String out) {
@@ -1175,6 +1244,17 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             showUndo(removed, false);
         } else {
             CharSequence b = tb(ic, 2);
+            if (autoPair && pairClose.length() > 0 && b != null && b.length() > 0) {
+                CharSequence nx = after(ic, 1);
+                char cl = pairClose.charAt(0);
+                if (nx != null && nx.length() == 1 && nx.charAt(0) == cl && pairOpen(cl) == b.charAt(b.length() - 1)) {
+                    ic.deleteSurroundingText(1, 1);
+                    pairClose.deleteCharAt(0);
+                    schedule();
+                    return;
+                }
+                if (nx == null || nx.length() == 0 || nx.charAt(0) != cl) pairClose.setLength(0);
+            }
             if (b == null) { sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL); }
             else {
                 int n = (b.length() == 2 && Character.isHighSurrogate(b.charAt(0)) && Character.isLowSurrogate(b.charAt(1))) ? 2 : 1;
@@ -1387,6 +1467,8 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         suggestOn = fieldOk && lay.own();
         acOn = suggestOn && cfg.getBoolean("autocorrect", true);
         autoSpace = suggestOn && !addrField && cfg.getBoolean("autospace", true);
+        autoPair = !pwdField && !addrField && cfg.getBoolean("autopair", true);
+        pairClose.setLength(0);
         if (kv != null) kv.setSwipeEnabled(suggestOn && cfg.getBoolean("swipe", true));
     }
 
@@ -1689,8 +1771,9 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         float mul = Ui.heightMul(this);
         dragPctH = heightPct();
         dragPctW = Math.min(oneHand != 0 ? oneHandFrac() * 100f : 100f, boardWidthPct());
+        dragPad = Math.max(0, Math.min(40, cfg.getInt(P() + "botpad", 0)));
         dragBaseH = Math.max(1f, kvView.getHeight() / (dragPctH / 100f * mul));
-        dragWidthChanged = dragHeightChanged = resizeDirty = false;
+        dragWidthChanged = dragHeightChanged = dragPadChanged = resizeDirty = false;
         resizer = new ResizeOverlay(this, activeTheme(), kvView);
         resizer.setBadge(resizeBadge());
         resizer.setListener(new ResizeOverlay.Listener() {
@@ -1699,30 +1782,48 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             @Override public void onReset() { resetResize(); }
             @Override public void onApply() { commitResize(); closeResizer(); }
         });
+        resizer.setAlpha(0f);
         root.addView(resizer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        resizer.animate().alpha(1f).setDuration(120).start();
     }
 
     private void closeResizer() {
-        if (resizer != null && root != null) root.removeView(resizer);
+        if (resizeAnim != null) { resizeAnim.cancel(); resizeAnim = null; }
+        final ResizeOverlay r = resizer;
         resizer = null;
+        if (r == null || root == null) return;
+        final FrameLayout rt = root;
+        r.animate().alpha(0f).setDuration(90).withEndAction(new Runnable() { @Override public void run() { rt.removeView(r); } }).start();
     }
 
     /** Applies one edge drag. Returns false when a limit clamped the requested delta. */
     private boolean resizeBy(int handle, float dx, float dy) {
         if (kv == null || kvView == null) return false;
+        if (resizeAnim != null && resizeAnim.isRunning()) resizeAnim.cancel();
         boolean ok = true;
-        float mul = Ui.heightMul(this);
 
-        float hDelta = handle == ResizeOverlay.TOP ? -dy : handle == ResizeOverlay.BOTTOM ? dy : 0f;
-        if (hDelta != 0f) {
-            float pct = dragPctH + hDelta / dragBaseH * 100f;
-            float clamped = Math.max(80f, Math.min(160f, pct));
-            if (clamped != pct) ok = false;
-            if (Float.compare(clamped, dragPctH) != 0) {
-                dragPctH = clamped;
-                kv.setHeightScale(dragPctH / 100f * mul);
-                dragHeightChanged = true;
-                resizeDirty = true;
+        if (handle == ResizeOverlay.TOP) {
+            float pct = dragPctH - dy / dragBaseH * 100f;
+            float cp = Math.max(80f, Math.min(160f, pct));
+            if (cp != pct) ok = false;
+            if (Float.compare(cp, dragPctH) != 0) {
+                dragPctH = cp;
+                dragHeightChanged = resizeDirty = true;
+                requestFrame(false);
+            }
+        } else if (handle == ResizeOverlay.BOTTOM) {
+            // The bottom edge sets the padding under the keys; the keys grow by what the padding gives up.
+            float den = getResources().getDisplayMetrics().density;
+            float pad = dragPad - dy / den;
+            float cl = Math.max(0f, Math.min(40f, pad));
+            if (cl != pad) ok = false;
+            float pct = dragPctH + (dragPad - cl) * den / dragBaseH * 100f;
+            float cp = Math.max(80f, Math.min(160f, pct));
+            if (cp != pct) { ok = false; cl = dragPad - (cp - dragPctH) * dragBaseH / 100f / den; }
+            if (cl != dragPad || cp != dragPctH) {
+                dragPad = cl; dragPctH = cp;
+                dragHeightChanged = dragPadChanged = resizeDirty = true;
+                requestFrame(false);
             }
         }
 
@@ -1736,17 +1837,22 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         if (wDelta != 0f) {
             float pct = dragPctW + wDelta / dragTotalW * 100f;
             float max = oneHand != 0 ? Math.min(100f, oneHandFrac() * 100f) : 100f;
-            float clamped = Math.max(50f, Math.min(max, pct));
-            if (clamped != pct) ok = false;
-            if (Float.compare(clamped, dragPctW) != 0) {
-                dragPctW = clamped;
-                applyResizeWidth(dragPctW);
-                dragWidthChanged = true;
-                resizeDirty = true;
+            float cp = Math.max(50f, Math.min(max, pct));
+            if (cp != pct) ok = false;
+            if (Float.compare(cp, dragPctW) != 0) {
+                dragPctW = cp;
+                dragWidthChanged = resizeDirty = true;
+                requestFrame(true);
             }
         }
         if (resizer != null) resizer.setBadge(resizeBadge());
         return ok;
+    }
+
+    /** Applies pending size changes once per display frame instead of once per touch event. */
+    private void requestFrame(boolean width) {
+        if (width) frameWidth = true;
+        if (!framePending && kvView != null) { framePending = true; kvView.postOnAnimation(frameRun); }
     }
 
     private void applyResizeWidth(float pct) {
@@ -1756,16 +1862,16 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         if (oneHand != 0) {
             int kw = Math.round(total * Math.min(oneHandFrac(), pct / 100f));
             lp.width = kw;
-            lp.gravity = (oneHand == 2 ? Gravity.END : Gravity.START) | Gravity.TOP;
+            lp.gravity = (oneHand == 2 ? Gravity.END : Gravity.START) | Gravity.BOTTOM;
             if (side != null) {
                 FrameLayout.LayoutParams sp = (FrameLayout.LayoutParams) side.getLayoutParams();
                 sp.width = total - kw;
-                sp.gravity = (oneHand == 2 ? Gravity.START : Gravity.END) | Gravity.TOP;
+                sp.gravity = (oneHand == 2 ? Gravity.START : Gravity.END) | Gravity.BOTTOM;
                 side.setLayoutParams(sp);
             }
         } else {
             lp.width = pct >= 100f ? ViewGroup.LayoutParams.MATCH_PARENT : Math.round(total * pct / 100f);
-            lp.gravity = pct >= 100f ? -1 : (Gravity.CENTER_HORIZONTAL | Gravity.TOP);
+            lp.gravity = pct >= 100f ? -1 : (Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
         }
         kvView.setLayoutParams(lp);
         if (resizer != null) resizer.postInvalidateOnAnimation();
@@ -1777,24 +1883,49 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             SharedPreferences.Editor ed = cfg.edit();
             if (dragHeightChanged) ed.putInt("height", Math.round(dragPctH));
             if (dragWidthChanged) ed.putInt("width", Math.max(50, Math.min(100, Math.round(dragPctW))));
+            if (dragPadChanged) ed.putInt(P() + "botpad", Math.round(dragPad));
             ed.apply();
             if (dragHeightChanged && kv != null) kv.setHeightScale(dragPctH / 100f * Ui.heightMul(this));
+            if (dragPadChanged && kv != null) kv.setBottomPad(Math.round(dragPad));
             if (dragWidthChanged) { ohApplied = -1; applyOneHand(false); }
-            dragWidthChanged = dragHeightChanged = false;
+            dragWidthChanged = dragHeightChanged = dragPadChanged = false;
             resizeDirty = false;
         }
         if (resizer != null) resizer.setBadge(resizeBadge());
     }
 
     private void resetResize() {
-        dragPctH = 100f;
-        dragPctW = oneHand != 0 ? Math.min(100f, oneHandFrac() * 100f) : 100f;
-        cfg.edit().putInt("height", 100).putInt("width", 100).apply();
-        if (kv != null) kv.setHeightScale(Ui.heightMul(this));
-        ohApplied = -1;
-        applyOneHand(false);
-        dragWidthChanged = dragHeightChanged = resizeDirty = false;
-        if (resizer != null) { resizer.setBadge(resizeBadge()); resizer.invalidate(); }
+        if (resizeAnim != null) resizeAnim.cancel();
+        final float h0 = dragPctH, w0 = dragPctW, p0 = dragPad;
+        final float h1 = 100f, w1 = oneHand != 0 ? Math.min(100f, oneHandFrac() * 100f) : 100f, p1 = 0f;
+        resizeAnim = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        resizeAnim.setDuration(180);
+        resizeAnim.setInterpolator(new android.view.animation.DecelerateInterpolator());
+        resizeAnim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+            @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
+                float t = (Float) a.getAnimatedValue();
+                dragPctH = h0 + (h1 - h0) * t;
+                dragPctW = w0 + (w1 - w0) * t;
+                dragPad = p0 + (p1 - p0) * t;
+                requestFrame(true);
+                if (resizer != null) resizer.setBadge(resizeBadge());
+            }
+        });
+        resizeAnim.addListener(new android.animation.AnimatorListenerAdapter() {
+            private boolean cancelled;
+            @Override public void onAnimationCancel(android.animation.Animator a) { cancelled = true; }
+            @Override public void onAnimationEnd(android.animation.Animator a) {
+                if (cancelled) return;
+                dragPctH = h1; dragPctW = w1; dragPad = p1;
+                cfg.edit().putInt("height", 100).putInt("width", 100).putInt(P() + "botpad", 0).apply();
+                if (kv != null) { kv.setHeightScale(Ui.heightMul(MysticLightIme.this)); kv.setBottomPad(0); }
+                ohApplied = -1;
+                applyOneHand(false);
+                dragWidthChanged = dragHeightChanged = dragPadChanged = resizeDirty = false;
+                if (resizer != null) { resizer.setBadge(resizeBadge()); resizer.invalidate(); }
+            }
+        });
+        resizeAnim.start();
     }
 
     /** Back to the normal keyboard: leaves one-handed mode and resets height and width to default. */
@@ -1818,7 +1949,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
                 pct >= 100 ? ViewGroup.LayoutParams.MATCH_PARENT
                         : Math.round(getResources().getDisplayMetrics().widthPixels * pct / 100f),
                 ViewGroup.LayoutParams.MATCH_PARENT);
-        if (pct < 100) lp.gravity = Gravity.CENTER_HORIZONTAL | Gravity.TOP;
+        if (pct < 100) lp.gravity = Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM;
         return lp;
     }
 
@@ -1839,9 +1970,9 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) kvView.getLayoutParams();
         if (mode == 0) {
             lp.width = pct >= 100 ? ViewGroup.LayoutParams.MATCH_PARENT : Math.round(total * pct / 100f);
-            lp.gravity = pct >= 100 ? -1 : (Gravity.CENTER_HORIZONTAL | Gravity.TOP);
+            lp.gravity = pct >= 100 ? -1 : (Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
         } else {
-            lp.width = kw; lp.gravity = (mode == 2 ? Gravity.END : Gravity.START) | Gravity.TOP;
+            lp.width = kw; lp.gravity = (mode == 2 ? Gravity.END : Gravity.START) | Gravity.BOTTOM;
             if (side == null) {
                 side = new SideBar(this, activeTheme());
                 side.setMate(kvView);
@@ -1852,7 +1983,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
                 root.addView(side, new FrameLayout.LayoutParams(free, ViewGroup.LayoutParams.MATCH_PARENT));
             }
             FrameLayout.LayoutParams sp = (FrameLayout.LayoutParams) side.getLayoutParams();
-            sp.width = free; sp.gravity = (mode == 2 ? Gravity.START : Gravity.END) | Gravity.TOP;
+            sp.width = free; sp.gravity = (mode == 2 ? Gravity.START : Gravity.END) | Gravity.BOTTOM;
             side.setLayoutParams(sp);
             side.setVisibility(View.VISIBLE);
         }

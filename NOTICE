@@ -1,5 +1,7 @@
-LightBoard
+MysticLight
+Based on LightBoard by anlocky.
 Copyright 2026 The LightBoard contributors
+Modifications Copyright 2026 mad1mystic
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
@@ -12,3 +14,5 @@ This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 4. System services of the device (speech recognition, spell checking, autofill, clipboard) belong to their owners and work under their terms.
 
 Names and trademarks of other companies and products belong to their owners and are mentioned only to describe compatibility and visual style. The project is independent, is not affiliated with these companies and is not endorsed by them.
+
+5. The resize handles and the bottom keyboard-bar handling follow ideas from wmkeyboard by wasi-master (MIT License, https://github.com/wasi-master/wmkeyboard). The code is an independent rewrite for this app.

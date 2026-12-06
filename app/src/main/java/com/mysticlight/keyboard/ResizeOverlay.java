@@ -212,6 +212,7 @@ final class ResizeOverlay extends View {
                 lastX = e.getX(); lastY = e.getY();
                 dragging = true;
                 if (lis != null) rejected = !lis.onResize(active, dx, dy);
+                downX = e.getX(); downY = e.getY();
                 moved = true;
                 invalidate();
                 return true;

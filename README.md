@@ -101,17 +101,6 @@ For a local build you can still use `gradle assembleRelease`. Create `keystore.p
 
 Requirements: Android 6.0 (API 23) or newer. Built with Android Gradle Plugin 8.13, Gradle 8.13 and JDK 17; compiles and targets Android 16 (API 36).
 
-## Support the project
-
-MysticLight is free. If it is useful to you, you can support its development:
-
-| Boosty | USDT (TRC-20) | TON / USDT (TON network) |
-|:--:|:--:|:--:|
-| [boosty.to/anlocky/donate](https://boosty.to/anlocky/donate) | <img src="docs/qr-usdt-trc20.png" width="150" alt="USDT TRC-20 QR code"> | <img src="docs/qr-ton.png" width="150" alt="TON QR code"> |
-| | `TVTsixvbheZMNhD46SJELECFEw1ba5xknh` | `UQBKbiajQEHpBDEnwa9KRLcUs8mcl9fQpMA4xukmCCLqSXgn` |
-
-Send only USDT on the Tron network to the first address and only TON or USDT on the TON network to the second one, otherwise the funds can be lost.
-
 ## License and documents
 
 Licensed under the Apache License 2.0.

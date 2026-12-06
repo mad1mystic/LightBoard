@@ -407,6 +407,8 @@ public final class SettingsActivity extends Activity {
         row(c2, slider(t("Закругление клавиш"), p + "round", Ui.defRound(this, !material), 0, 100, " %"));
         row(c2, slider(t("Закругление клавиатуры"), p + "panelround", material ? 18 : 16, 0, 32, " dp"));
         row(c2, slider(t("Нижний отступ"), p + "botpad", 0, 0, 40, " dp"));
+        row(c2, slider(t("Нижний зазор (жесты)"), "gesturegap", 16, 0, 32, " dp"));
+        row(c2, toggle(t("Скрыть системную панель клавиатуры"), null, "hidesysbar", true, null));
         row(c2, slider(t("Размер шрифта"), p + "font", 100, 70, 140, " %"));
         row(c2, toggle(t("Жирный шрифт"), null, p + "bold", false, null));
         content.addView(c2);
@@ -494,6 +496,7 @@ public final class SettingsActivity extends Activity {
         row(c2, toggle(t("Заглавные автоматически"), null, "autocaps", true, null));
         row(c2, toggle(t("Точки автоматически"), t("Двойной пробел ставит точку"), "autoperiod", true, null));
         row(c2, toggle(t("Пробел после . и ,"), null, "autospace", true, null));
+        row(c2, toggle(t("Автопарные скобки и кавычки"), null, "autopair", true, null));
         row(c2, toggle(t("Умное тире"), null, "smartdash", false, null));
         row(c2, toggle(t("Режим инкогнито"), t("Включается удержанием пробела"), "incognito", true, null));
         if (autofillOk())
@@ -834,9 +837,12 @@ public final class SettingsActivity extends Activity {
         tt.setOrientation(LinearLayout.VERTICAL);
         tt.setPadding(px(18), 0, 0, 0);
         tt.addView(label("MysticLight", 28, text, 2));
-        tt.addView(label("anlocky · Claude", 14, muted, 0));
+        tt.addView(label("mad1mystic", 14, muted, 0));
         head.addView(tt);
         content.addView(head);
+        TextView credit = label(t("Основано на LightBoard от anlocky · Apache-2.0"), 12, muted, 0);
+        credit.setPadding(px(4), 0, 0, px(4));
+        content.addView(credit);
 
         content.addView(section(t("Приложение")));
         LinearLayout c1 = card();
@@ -872,13 +878,6 @@ public final class SettingsActivity extends Activity {
         c2.addView(r);
         content.addView(c2);
 
-        content.addView(section(t("Поддержать проект")));
-        LinearLayout c3 = card();
-        row(c3, donateRow("Boosty", "https://boosty.to/anlocky/donate", "https://boosty.to/anlocky/donate", null, true));
-        row(c3, donateRow(t("USDT (сеть TRC-20)"), "TVTsixvbheZMNhD46SJELECFEw1ba5xknh", "TVTsixvbheZMNhD46SJELECFEw1ba5xknh", QrView.TRC20, false));
-        row(c3, donateRow(t("TON / USDT (сеть TON)"), "UQBKbiajQEHpBDEnwa9KRLcUs8mcl9fQpMA4xukmCCLqSXgn", "UQBKbiajQEHpBDEnwa9KRLcUs8mcl9fQpMA4xukmCCLqSXgn", QrView.TON, false));
-        content.addView(c3);
-
         content.addView(section(t("Правовая информация")));
         LinearLayout cLaw = card();
         legalItem(cLaw, t("Лицензия"), R.raw.license_en);
@@ -903,55 +902,6 @@ public final class SettingsActivity extends Activity {
             cv.setOpen(open);
             animateOpen(tv, open);
         } });
-    }
-
-    private View donateRow(String title, String shown, final String copy, String[] qr, boolean link) {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(px(20), px(14), px(20), px(14));
-        box.addView(label(title, 13, muted, 0));
-        LinearLayout line = new LinearLayout(this);
-        line.setGravity(Gravity.CENTER_VERTICAL);
-        TextView v = label(shown, 14, text, 0);
-        v.setTypeface(android.graphics.Typeface.MONOSPACE);
-        v.setPadding(0, px(4), px(10), px(4));
-        line.addView(v, new LinearLayout.LayoutParams(0, WRAP, 1f));
-        TextView btn = label(t("Копировать"), 14, onAccent, 1);
-        btn.setPadding(px(14), px(8), px(14), px(8));
-        btn.setBackground(hardShadow(accent));
-        btn.setAllCaps(true);
-        btn.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View x) {
-            android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-            if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("MysticLight", copy));
-            toast(t("Скопировано"));
-        } });
-        if (link) {
-            final Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse(copy));
-            if (can(open)) {
-                TextView ob = label(t("Открыть"), 14, accent, 1);
-                ob.setPadding(px(10), px(8), px(10), px(8));
-                ob.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View x) { try { startActivity(open); } catch (RuntimeException e) { toast(t("Не получилось открыть системные настройки")); } } });
-                line.addView(ob);
-            }
-        }
-        line.addView(btn);
-        box.addView(line);
-        if (qr != null) {
-            final QrView q = new QrView(this, qr);
-            q.setVisibility(View.GONE);
-            final TextView tgl = label(t("Показать QR-код"), 14, accent, 1);
-            tgl.setPadding(0, px(8), 0, px(4));
-            tgl.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View x) {
-                boolean show = q.getVisibility() != View.VISIBLE;
-                q.setVisibility(show ? View.VISIBLE : View.GONE);
-                tgl.setText(show ? t("Скрыть QR-код") : t("Показать QR-код"));
-            } });
-            box.addView(tgl);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(WRAP, WRAP);
-            lp.topMargin = px(6);
-            box.addView(q, lp);
-        }
-        return box;
     }
 
     private View logo(int sizeDp) {
@@ -1316,11 +1266,12 @@ public final class SettingsActivity extends Activity {
             case "menu_order": if (s && x.getString("v").matches("[0-3]{4}")) ed.putString(k, x.getString("v")); return;
             case "clip_days": if (i) ed.putInt(k, clampInt(x, 1, 30)); return;
             case "clip_swipedir": if (s && in(x.getString("v"), "l", "r")) ed.putString(k, x.getString("v")); return;
-            case "swipe": case "trail": case "autocorrect": case "autocaps": case "autoperiod": case "autospace": case "clip": case "spacecursor": case "langswipe": case "clearall": case "haptic": case "slidervib": case "sound": case "delslide":
+            case "swipe": case "trail": case "autocorrect": case "autocaps": case "autoperiod": case "autospace": case "clip": case "spacecursor": case "langswipe": case "clearall": case "haptic": case "slidervib": case "autopair": case "hidesysbar": case "sound": case "delslide":
                 if (b) ed.putBoolean(k, x.getBoolean("v")); return;
             case "soundvol2": if (i) ed.putInt(k, clampInt(x, 0, 100)); return;
             case "hapticpct": if (i) ed.putInt(k, clampInt(x, 10, 100)); return;
             case "lpms": if (i) ed.putInt(k, clampInt(x, 50, 500)); return;
+            case "gesturegap": if (i) ed.putInt(k, clampInt(x, 0, 32)); return;
             case "clearhold": if (i) ed.putInt(k, clampInt(x, 300, 1500)); return;
             case "langswipedist": if (i) ed.putInt(k, clampInt(x, 20, 100)); return;
             case "langswipedir": if (s && in(x.getString("v"), "h", "v")) ed.putString(k, x.getString("v")); return;
@@ -2031,7 +1982,7 @@ public final class SettingsActivity extends Activity {
         {"Включить в настройках", "0"}, {"Выбрать клавиатуру", "0"}, {"Выбрать раскладку", "0"}, {"Проверка ввода", "0"},
         {"Дизайн", "1"}, {"Тема", "1"}, {"Цвета клавиатуры", "1"}, {"Размытие подложки", "1"}, {"Сила размытия", "1"},
         {"Непрозрачность подложки", "1"}, {"Цвета", "1"}, {"Высота клавиатуры", "1"}, {"Ширина клавиатуры", "1"},
-        {"Валюта", "1"}, {"Закругление клавиш", "1"}, {"Закругление клавиатуры", "1"}, {"Нижний отступ", "1"},
+        {"Валюта", "1"}, {"Закругление клавиш", "1"}, {"Закругление клавиатуры", "1"}, {"Нижний отступ", "1"}, {"Нижний зазор (жесты)", "1"}, {"Скрыть системную панель клавиатуры", "1"}, {"Автопарные скобки и кавычки", "2"},
         {"Размер шрифта", "1"}, {"Жирный шрифт", "1"}, {"Приложения", "1"}, {"Подложки клавиш", "1"},
         {"Показывать ряд цифр", "1"}, {"Показывать подсказки", "1"}, {"Отдельная клавиша языка", "1"},
         {"Глобус вместо смайла", "1"}, {"Запятая вместо смайла", "1"}, {"Увеличивать при нажатии", "1"},
