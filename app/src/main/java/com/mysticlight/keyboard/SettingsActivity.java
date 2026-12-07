@@ -407,8 +407,8 @@ public final class SettingsActivity extends Activity {
         row(c2, slider(t("Закругление клавиш"), p + "round", Ui.defRound(this, !material), 0, 100, " %"));
         row(c2, slider(t("Закругление клавиатуры"), p + "panelround", material ? 18 : 16, 0, 32, " dp"));
         row(c2, slider(t("Нижний отступ"), p + "botpad", 0, 0, 40, " dp"));
-        row(c2, slider(t("Нижний зазор (жесты)"), "gesturegap", 16, 0, 32, " dp"));
-        row(c2, toggle(t("Скрыть системную панель клавиатуры"), null, "hidesysbar", true, null));
+        row(c2, slider(t("Нижний зазор (жесты)"), "gesturegap", 8, 0, 32, " dp"));
+        row(c2, toggle(t("Скрыть системную панель клавиатуры"), null, "hidesysbar", false, null));
         row(c2, slider(t("Размер шрифта"), p + "font", 100, 70, 140, " %"));
         row(c2, toggle(t("Жирный шрифт"), null, p + "bold", false, null));
         content.addView(c2);
@@ -427,19 +427,19 @@ public final class SettingsActivity extends Activity {
             row(cn, neonRow("Backspace", p + "neon_back", again));
             content.addView(cn);
 
-            content.addView(section(t("Glow and borders")));
+            content.addView(section(t("Свечение и рамки")));
             LinearLayout cg = card();
-            row(cg, slider(t("Glow"), p + "neon_glow", 60, 0, 100, " %"));
-            row(cg, toggle(t("Neon sign style"), null, p + "neon_sign", false, null));
-            row(cg, slider(t("Border width"), p + "neon_bw", 2, 1, 4, " dp"));
-            for (int i = 0; i < Theme.NEON_KINDS; i++) row(cg, neonRow(t("Border") + ": " + NEON_TITLES[i], p + "bd_" + Ui.NEON_IDS[i], again));
-            row(cg, neonRow(t("Border") + ": " + t("All other keys"), p + "bd_other", again));
+            row(cg, slider(t("Свечение"), p + "neon_glow", 60, 0, 100, " %"));
+            row(cg, toggle(t("Неоновая вывеска"), null, p + "neon_sign", false, null));
+            row(cg, slider(t("Толщина рамки"), p + "neon_bw", 2, 1, 4, " dp"));
+            for (int i = 0; i < Theme.NEON_KINDS; i++) row(cg, neonRow(t("Рамка") + ": " + NEON_TITLES[i], p + "bd_" + Ui.NEON_IDS[i], again));
+            row(cg, neonRow(t("Рамка") + ": " + t("Все остальные клавиши"), p + "bd_other", again));
             content.addView(cg);
 
-            content.addView(section(t("Symbol colors")));
+            content.addView(section(t("Цвета символов")));
             LinearLayout cs = card();
-            row(cs, neonRow(t("Hint characters"), p + "sym_hint", again));
-            row(cs, neonRow(t("?123 page keys"), p + "sym_page", again));
+            row(cs, neonRow(t("Подсказки на клавишах"), p + "sym_hint", again));
+            row(cs, neonRow(t("Клавиши страницы ?123"), p + "sym_page", again));
             content.addView(cs);
         }
 
@@ -522,14 +522,14 @@ public final class SettingsActivity extends Activity {
         row(c2, toggle(t("Удаление слов свайпом"), t("Свайп влево по «стереть» выделяет и удаляет слова"), "delslide", true, null));
         row(c2, toggle(t("Стереть всё"), t("Свайп вверх по «стереть» и удержание"), "clearall", true, null));
         row(c2, slider(t("Время удержания"), "clearhold", 600, 300, 1500, t(" мс")));
-        row(c2, slider(t("Long-press delay"), "lpms", 350, 50, 500, t(" мс")));
+        row(c2, slider(t("Задержка долгого нажатия"), "lpms", 350, 50, 500, t(" мс")));
         content.addView(c2);
 
         content.addView(section(t("Отклик")));
         LinearLayout c3 = card();
         row(c3, toggle(t("Вибрация"), null, "haptic", true, null));
-        row(c3, slider(t("Vibration strength"), "hapticpct", 60, 10, 100, " %"));
-        row(c3, toggle(t("Vibrate on sliders"), null, "slidervib", true, new Runnable() { @Override public void run() { Haptic.sliders = prefs.getBoolean("slidervib", true); } }));
+        row(c3, slider(t("Сила вибрации"), "hapticpct", 60, 10, 100, " %"));
+        row(c3, toggle(t("Вибрация на ползунках"), null, "slidervib", true, new Runnable() { @Override public void run() { Haptic.sliders = prefs.getBoolean("slidervib", true); } }));
         row(c3, toggle(t("Звук нажатий"), t("Не звучат в беззвучном режиме"), "sound", false, null));
         row(c3, slider(t("Громкость звука нажатий"), "soundvol2", 30, 0, 100, " %"));
         content.addView(c3);
@@ -1993,7 +1993,7 @@ public final class SettingsActivity extends Activity {
         {"Автозаполнение", "2"}, {"Кнопка «Отменить»", "2"}, {"Коды из СМС", "2"}, {"Недавние скриншоты в подсказках", "2"},
         {"Калькулятор", "2"}, {"Буфер обмена в подсказках", "2"}, {"Курсор свайпом по пробелу", "2"},
         {"Язык свайпом по пробелу", "2"}, {"Удаление слов свайпом", "2"}, {"Стереть всё", "2"}, {"Время удержания", "2"},
-        {"Вибрация", "2"}, {"Vibration strength", "2"}, {"Vibrate on sliders", "2"}, {"Long-press delay", "2"}, {"Звук нажатий", "2"}, {"Громкость звука нажатий", "2"},
+        {"Вибрация", "2"}, {"Сила вибрации", "2"}, {"Вибрация на ползунках", "2"}, {"Задержка долгого нажатия", "2"}, {"Звук нажатий", "2"}, {"Громкость звука нажатий", "2"},
         {"Словари", "3"}, {"Загрузить словарь", "3"}, {"Импортировать словарь", "3"}, {"Личные слова (самообучение)", "3"},
         {"Буфер обмена", "3"}, {"История буфера обмена", "3"}, {"Резервная копия", "3"},
         {"Настройки приложения", "4"}, {"Клавиша точки", "1"}, {"Неоновые клавиши", "1"}, {"Язык приложения", "4"}, {"Цвета приложения", "4"}, {"Значок", "4"},

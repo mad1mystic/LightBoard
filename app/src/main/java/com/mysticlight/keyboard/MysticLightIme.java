@@ -153,7 +153,9 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             kv.setHeightScale(dragPctH / 100f * Ui.heightMul(MysticLightIme.this));
             kv.setBottomPad(Math.round(dragPad));
             if (frameWidth) { frameWidth = false; applyResizeWidth(dragPctW); }
-            if (resizer != null) resizer.invalidate();
+            // The window is a fixed size now, so siblings are not re-measured on their own. Do it explicitly.
+            if (side != null) side.requestLayout();
+            if (resizer != null) { resizer.requestLayout(); resizer.invalidate(); }
         }
     };
     private SharedPreferences cfg, state;
@@ -322,7 +324,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             android.view.Window w = getWindow() == null ? null : getWindow().getWindow();
             android.view.WindowInsetsController c = w == null ? null : w.getInsetsController();
             if (c == null) return;
-            if (cfg.getBoolean("hidesysbar", true)) c.hide(android.view.WindowInsets.Type.captionBar());
+            if (cfg.getBoolean("hidesysbar", false)) c.hide(android.view.WindowInsets.Type.captionBar());
             else c.show(android.view.WindowInsets.Type.captionBar());
         } catch (Throwable ignored) { }
     }
@@ -338,7 +340,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         int nb = Math.max(nav.bottom, tap.bottom), nl = Math.max(nav.left, tap.left), nr = Math.max(nav.right, tap.right);
         if (tap.bottom == 0 && nav.bottom > 0) {
             // Gesture navigation: reserve only the gap the user chose under the keys.
-            int gap = Math.round(Math.max(0, Math.min(32, cfg.getInt("gesturegap", 16))) * getResources().getDisplayMetrics().density);
+            int gap = Math.round(Math.max(0, Math.min(32, cfg.getInt("gesturegap", 8))) * getResources().getDisplayMetrics().density);
             nb = Math.min(nb, gap);
         }
         int pb = nb, pl = nl, pr = nr;

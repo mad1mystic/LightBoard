@@ -41,7 +41,14 @@ final class SideBar extends View {
     }
 
     void setListener(Listener l) { lis = l; }
-    void setMate(View v) { mate = v; }
+    void setMate(View v) {
+        mate = v;
+        if (v != null) v.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override public void onLayoutChange(View x, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                if (b - t != ob - ot) requestLayout();
+            }
+        });
+    }
 
     void setTheme(Theme t) { th = t; }
 
