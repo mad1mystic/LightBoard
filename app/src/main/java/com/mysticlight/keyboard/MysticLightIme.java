@@ -62,7 +62,8 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     private EmojiView emoji;
     private ClipView clipPanel;
     private boolean clipShown;
-    private int clipH, ohApplied = -1;
+    private int clipH;
+    private long ohApplied = -1;
     private SideBar side;
     private int ohMode;
     private AutofillBar autofill;
@@ -139,7 +140,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         return Math.max(0.5f, 1f - RAIL_DP * getResources().getDisplayMetrics().density / total);
     }
     private ResizeOverlay resizer;
-    private float dragPctW, dragPctH, dragBaseH = 1f, dragTotalW = 1f, dragPad;
+    private float dragL, dragR, dragPctH, dragBaseH = 1f, dragTotalW = 1f, dragPad;
     private boolean dragWidthChanged, dragHeightChanged, dragPadChanged, resizeDirty, framePending, frameWidth;
     private android.animation.ValueAnimator resizeAnim;
     private boolean autoPair;
@@ -152,7 +153,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             if (kv == null) return;
             kv.setHeightScale(dragPctH / 100f * Ui.heightMul(MysticLightIme.this));
             kv.setBottomPad(Math.round(dragPad));
-            if (frameWidth) { frameWidth = false; applyResizeWidth(dragPctW); }
+            if (frameWidth) { frameWidth = false; applyPads(dragL, dragR); }
             // The window is a fixed size now, so siblings are not re-measured on their own. Do it explicitly.
             if (side != null) side.requestLayout();
             if (resizer != null) { resizer.requestLayout(); resizer.invalidate(); }
@@ -332,7 +333,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     private void fitBottom(android.view.WindowInsets unused) {
         final LinearLayout r = inputRoot;
         final View fill = navFill;
-        if (r == null || fill == null || Build.VERSION.SDK_INT < 35 || r.getHeight() <= 0) return;
+        if (r == null || fill == null || Build.VERSION.SDK_INT < 35 || r.getHeight() <= 0 || resizeHeadroomPx > 0) return;
         android.view.WindowInsets wi = r.getRootWindowInsets();
         if (wi == null) return;
         android.graphics.Insets nav = wi.getInsets(android.view.WindowInsets.Type.navigationBars());
@@ -1766,6 +1767,47 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         applyOneHand(true);
     }
 
+    /** The mode that is really shown: portrait phones follow the one-hand setting, landscape phones stay normal. */
+    private int curMode() {
+        boolean land = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+        return (land && !Ui.tablet(this)) ? 0 : oneHand;
+    }
+
+    /** Width of the one-hand rail in percent of the screen. */
+    private float railPct() { return 100f - oneHandFrac() * 100f; }
+
+    private float[] defaultPads(int mode) {
+        return mode == 1 ? new float[]{0f, railPct()} : mode == 2 ? new float[]{railPct(), 0f} : new float[]{0f, 0f};
+    }
+
+    /** Left and right padding of the board, in percent of the screen width, for a mode (0 normal, 1 rail right, 2 rail left). */
+    private float[] padsFor(int mode) {
+        float[] p;
+        if (cfg.contains("padl" + mode) && cfg.contains("padr" + mode)) p = new float[]{cfg.getInt("padl" + mode, 0) / 10f, cfg.getInt("padr" + mode, 0) / 10f};
+        else p = ResizeMath.fromWidth(mode, boardWidthPct());
+        return ResizeMath.enforce(mode, p[0], p[1], railPct());
+    }
+
+    /** Sets the board's left and right padding directly, and the rail beside it. Used for every frame of a drag. */
+    private void applyPads(float l, float r) {
+        if (kvView == null) return;
+        int total = Math.max(1, getResources().getDisplayMetrics().widthPixels);
+        int lm = Math.round(total * l / 100f), rm = Math.round(total * r / 100f);
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) kvView.getLayoutParams();
+        if (lp.leftMargin != lm || lp.rightMargin != rm || lp.width != ViewGroup.LayoutParams.MATCH_PARENT) {
+            lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            lp.leftMargin = lm; lp.rightMargin = rm;
+            lp.gravity = Gravity.BOTTOM;
+            kvView.setLayoutParams(lp);
+        }
+        if (side != null && oneHand != 0) {
+            FrameLayout.LayoutParams sp = (FrameLayout.LayoutParams) side.getLayoutParams();
+            int sw = oneHand == 2 ? lm : rm;
+            if (sp.width != sw) { sp.width = sw; sp.gravity = (oneHand == 2 ? Gravity.START : Gravity.END) | Gravity.BOTTOM; side.setLayoutParams(sp); }
+        }
+        if (resizer != null) resizer.postInvalidateOnAnimation();
+    }
+
     private int boardWidthPct() {
         int v = cfg.getInt("width", 100);
         return Math.max(50, Math.min(100, v));
@@ -1781,7 +1823,8 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         dragTotalW = Math.max(1, getResources().getDisplayMetrics().widthPixels);
         float mul = Ui.heightMul(this);
         dragPctH = heightPct();
-        dragPctW = Math.min(oneHand != 0 ? oneHandFrac() * 100f : 100f, boardWidthPct());
+        float[] pd0 = padsFor(curMode());
+        dragL = pd0[0]; dragR = pd0[1];
         dragPad = Math.max(0, Math.min(40, cfg.getInt(P() + "botpad", 0)));
         dragBaseH = Math.max(1f, kvView.getHeight() / (dragPctH / 100f * mul));
         dragWidthChanged = dragHeightChanged = dragPadChanged = resizeDirty = false;
@@ -1804,6 +1847,19 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         resizer.setAlpha(0f);
         root.addView(resizer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.BOTTOM));
         resizer.animate().alpha(1f).setDuration(120).start();
+    }
+
+    /** Writes where the keyboard sits to the log: kv top, bottom, root and window heights, fill under the keys. */
+    private void logGeometry(String tag) {
+        try {
+            if (kvView == null || root == null || inputRoot == null || navFill == null) return;
+            int[] loc = new int[2], kl = new int[2];
+            inputRoot.getLocationOnScreen(loc);
+            kvView.getLocationOnScreen(kl);
+            Diag.geo(tag, Build.VERSION.SDK_INT, getResources().getDisplayMetrics().heightPixels, loc[1], inputRoot.getHeight(),
+                    root.getHeight(), kvView.getTop(), kvView.getBottom(), kl[1], kvView.getHeight(), navFill.getLayoutParams().height,
+                    resizeHeadroomPx, Math.round(dragPctH), Math.round(dragPad));
+        } catch (RuntimeException ignored) { }
     }
 
     private void closeResizer() {
@@ -1848,22 +1904,20 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             }
         }
 
-        float wDelta = 0f;
-        if (handle == ResizeOverlay.LEFT) {
-            // One-handed: only the free edge resizes, the anchored edge stays put.
-            if (oneHand == 0 || oneHand == 2) wDelta = -dx;
-        } else if (handle == ResizeOverlay.RIGHT) {
-            if (oneHand == 0 || oneHand == 1) wDelta = dx;
-        }
-        if (wDelta != 0f) {
-            float pct = dragPctW + wDelta / dragTotalW * 100f;
-            float max = oneHand != 0 ? Math.min(100f, oneHandFrac() * 100f) : 100f;
-            float cp = Math.max(50f, Math.min(max, pct));
-            if (cp != pct) ok = false;
-            if (Float.compare(cp, dragPctW) != 0) {
-                dragPctW = cp;
-                dragWidthChanged = resizeDirty = true;
-                requestFrame(true);
+        if (handle == ResizeOverlay.LEFT || handle == ResizeOverlay.RIGHT) {
+            // Each side moves on its own. The board keeps at least half the screen, and a one-hand rail keeps its width.
+            int mode = curMode();
+            float step = dx / dragTotalW * 100f;
+            if (handle == ResizeOverlay.LEFT) {
+                float want = dragL + step;
+                float cl = ResizeMath.clampSide(want, mode == 2 ? railPct() : 0f, dragR);
+                if (cl != want) ok = false;
+                if (Float.compare(cl, dragL) != 0) { dragL = cl; dragWidthChanged = resizeDirty = true; requestFrame(true); }
+            } else {
+                float want = dragR - step;
+                float cl = ResizeMath.clampSide(want, mode == 1 ? railPct() : 0f, dragL);
+                if (cl != want) ok = false;
+                if (Float.compare(cl, dragR) != 0) { dragR = cl; dragWidthChanged = resizeDirty = true; requestFrame(true); }
             }
         }
         if (resizer != null) resizer.setBadge(resizeBadge());
@@ -1876,34 +1930,17 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         if (!framePending && kvView != null) { framePending = true; kvView.postOnAnimation(frameRun); }
     }
 
-    private void applyResizeWidth(float pct) {
-        if (kvView == null) return;
-        int total = Math.max(1, getResources().getDisplayMetrics().widthPixels);
-        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) kvView.getLayoutParams();
-        if (oneHand != 0) {
-            int kw = Math.round(total * Math.min(oneHandFrac(), pct / 100f));
-            lp.width = kw;
-            lp.gravity = (oneHand == 2 ? Gravity.END : Gravity.START) | Gravity.BOTTOM;
-            if (side != null) {
-                FrameLayout.LayoutParams sp = (FrameLayout.LayoutParams) side.getLayoutParams();
-                sp.width = total - kw;
-                sp.gravity = (oneHand == 2 ? Gravity.START : Gravity.END) | Gravity.BOTTOM;
-                side.setLayoutParams(sp);
-            }
-        } else {
-            lp.width = pct >= 100f ? ViewGroup.LayoutParams.MATCH_PARENT : Math.round(total * pct / 100f);
-            lp.gravity = pct >= 100f ? Gravity.BOTTOM : (Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
-        }
-        kvView.setLayoutParams(lp);
-        if (resizer != null) resizer.postInvalidateOnAnimation();
-    }
-
     /** Persists the size reached by the last drag. The surface stays open until Apply. */
     private void commitResize() {
+        logGeometry("resize");
         if (resizeDirty) {
             SharedPreferences.Editor ed = cfg.edit();
             if (dragHeightChanged) ed.putInt("height", Math.round(dragPctH));
-            if (dragWidthChanged) ed.putInt("width", Math.max(50, Math.min(100, Math.round(dragPctW))));
+            if (dragWidthChanged) {
+                int mode = curMode();
+                ed.putInt("padl" + mode, Math.round(dragL * 10f)).putInt("padr" + mode, Math.round(dragR * 10f));
+                ed.putInt("width", Math.max(50, Math.min(100, Math.round(100f - dragL - dragR))));
+            }
             if (dragPadChanged) ed.putInt(P() + "botpad", Math.round(dragPad));
             ed.apply();
             if (dragHeightChanged && kv != null) kv.setHeightScale(dragPctH / 100f * Ui.heightMul(this));
@@ -1917,8 +1954,9 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
 
     private void resetResize() {
         if (resizeAnim != null) resizeAnim.cancel();
-        final float h0 = dragPctH, w0 = dragPctW, p0 = dragPad;
-        final float h1 = 100f, w1 = oneHand != 0 ? Math.min(100f, oneHandFrac() * 100f) : 100f, p1 = 0f;
+        final float h0 = dragPctH, l0 = dragL, r0 = dragR, p0 = dragPad;
+        final float[] def = defaultPads(curMode());
+        final float h1 = 100f, l1 = def[0], r1 = def[1], p1 = 0f;
         resizeAnim = android.animation.ValueAnimator.ofFloat(0f, 1f);
         resizeAnim.setDuration(180);
         resizeAnim.setInterpolator(new android.view.animation.DecelerateInterpolator());
@@ -1926,7 +1964,8 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
                 float t = (Float) a.getAnimatedValue();
                 dragPctH = h0 + (h1 - h0) * t;
-                dragPctW = w0 + (w1 - w0) * t;
+                dragL = l0 + (l1 - l0) * t;
+                dragR = r0 + (r1 - r0) * t;
                 dragPad = p0 + (p1 - p0) * t;
                 requestFrame(true);
                 if (resizer != null) resizer.setBadge(resizeBadge());
@@ -1937,8 +1976,10 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             @Override public void onAnimationCancel(android.animation.Animator a) { cancelled = true; }
             @Override public void onAnimationEnd(android.animation.Animator a) {
                 if (cancelled) return;
-                dragPctH = h1; dragPctW = w1; dragPad = p1;
-                cfg.edit().putInt("height", 100).putInt("width", 100).putInt(P() + "botpad", 0).apply();
+                dragPctH = h1; dragL = l1; dragR = r1; dragPad = p1;
+                int mode = curMode();
+                cfg.edit().putInt("height", 100).putInt("padl" + mode, Math.round(l1 * 10f)).putInt("padr" + mode, Math.round(r1 * 10f))
+                        .putInt("width", Math.max(50, Math.min(100, Math.round(100f - l1 - r1)))).putInt(P() + "botpad", 0).apply();
                 if (kv != null) { kv.setHeightScale(Ui.heightMul(MysticLightIme.this)); kv.setBottomPad(0); }
                 ohApplied = -1;
                 applyOneHand(false);
@@ -1952,48 +1993,44 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     /** Back to the normal keyboard: leaves one-handed mode and resets height and width to default. */
     private void restoreNormal() {
         closeResizer();
-        cfg.edit().putInt("height", 100).putInt("width", 100).apply();
+        cfg.edit().putInt("height", 100).putInt("width", 100).putInt("padl0", 0).putInt("padr0", 0).apply();
         if (kv != null) kv.setHeightScale(Ui.heightMul(this));
         dragPctH = 100f;
-        dragPctW = 100f;
+        dragL = 0f; dragR = 0f;
         dragWidthChanged = dragHeightChanged = resizeDirty = false;
         setOneHandMode(0);
     }
 
     private String resizeBadge() {
-        return Math.round(dragPctH) + "% \u00D7 " + Math.round(dragPctW) + "%";
+        return Math.round(dragPctH) + "% \u00D7 " + Math.round(100f - dragL - dragR) + "%";
     }
 
     private FrameLayout.LayoutParams panelParams() {
-        int pct = boardWidthPct();
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                pct >= 100 ? ViewGroup.LayoutParams.MATCH_PARENT
-                        : Math.round(getResources().getDisplayMetrics().widthPixels * pct / 100f),
-                ViewGroup.LayoutParams.MATCH_PARENT);
-        lp.gravity = pct < 100 ? Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM : Gravity.BOTTOM;
+        float[] pd = padsFor(curMode());
+        int total = Math.max(1, getResources().getDisplayMetrics().widthPixels);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.BOTTOM);
+        lp.leftMargin = Math.round(total * pd[0] / 100f);
+        lp.rightMargin = Math.round(total * pd[1] / 100f);
         return lp;
     }
 
     private void applyOneHand(boolean animate) {
         if (root == null || kv == null) return;
         int total = getResources().getDisplayMetrics().widthPixels;
-        boolean land = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
-        int mode = (land && !Ui.tablet(this)) ? 0 : oneHand;
-        int pct = boardWidthPct();
+        int mode = curMode();
+        float[] pd = padsFor(mode);
         kv.setOneHand(oneHand);
         if (!animate && SystemClock.uptimeMillis() > ohAnimEnd) settleOneHand(mode);
-        int key = ((mode * 128 + pct) << 20) | total;
+        final int lm = Math.round(total * pd[0] / 100f), rm = Math.round(total * pd[1] / 100f);
+        long key = ((long) mode << 56) ^ ((long) Math.round(pd[0] * 10f) << 40) ^ ((long) Math.round(pd[1] * 10f) << 24) ^ total;
         if (key == ohApplied) return;
         int prev = ohMode;
         ohApplied = key; ohMode = mode;
-        final int kw = Math.round(total * Math.min(oneHandFrac(), pct / 100f)), free = total - kw;
+        final int kw = total - lm - rm, free = mode == 2 ? lm : mode == 1 ? rm : 0;
         final float kf = kw / (float) total;
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) kvView.getLayoutParams();
-        if (mode == 0) {
-            lp.width = pct >= 100 ? ViewGroup.LayoutParams.MATCH_PARENT : Math.round(total * pct / 100f);
-            lp.gravity = pct >= 100 ? Gravity.BOTTOM : (Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
-        } else {
-            lp.width = kw; lp.gravity = (mode == 2 ? Gravity.END : Gravity.START) | Gravity.BOTTOM;
+        lp.width = ViewGroup.LayoutParams.MATCH_PARENT; lp.leftMargin = lm; lp.rightMargin = rm; lp.gravity = Gravity.BOTTOM;
+        if (mode != 0) {
             if (side == null) {
                 side = new SideBar(this, activeTheme());
                 side.setMate(kvView);
@@ -2055,15 +2092,13 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     private final Runnable settleR = new Runnable() { @Override public void run() { dropLayers(); repairOneHand(); } };
 
     private void repairOneHand() {
-        if (root == null || kv == null || kvView == null || SystemClock.uptimeMillis() <= ohAnimEnd) return;
-        boolean land = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
-        int mode = (land && !Ui.tablet(this)) ? 0 : oneHand;
-        int pct = boardWidthPct();
-        int want = mode != 0 ? Math.round(getResources().getDisplayMetrics().widthPixels * Math.min(oneHandFrac(), pct / 100f))
-                : pct >= 100 ? ViewGroup.LayoutParams.MATCH_PARENT
-                : Math.round(getResources().getDisplayMetrics().widthPixels * pct / 100f);
+        if (root == null || kv == null || kvView == null || resizer != null || SystemClock.uptimeMillis() <= ohAnimEnd) return;
+        int mode = curMode();
+        float[] pd = padsFor(mode);
+        int total = Math.max(1, getResources().getDisplayMetrics().widthPixels);
+        int lm = Math.round(total * pd[0] / 100f), rm = Math.round(total * pd[1] / 100f);
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) kvView.getLayoutParams();
-        if (lp.width != want || (mode != 0 && side == null)) { ohApplied = -1; applyOneHand(false); return; }
+        if (lp.leftMargin != lm || lp.rightMargin != rm || lp.width != ViewGroup.LayoutParams.MATCH_PARENT || (mode != 0 && side == null)) { ohApplied = -1; applyOneHand(false); return; }
         if (kvView.getScaleX() != 1f || kvView.getTranslationX() != 0f) { kvView.setScaleX(1f); kvView.setTranslationX(0f); }
         if (mode != 0 && side != null && (side.getAlpha() != 1f || side.getTranslationX() != 0f || side.getVisibility() != View.VISIBLE)) {
             side.setAlpha(1f); side.setTranslationX(0f); side.setVisibility(View.VISIBLE);

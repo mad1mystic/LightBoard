@@ -1277,6 +1277,7 @@ public final class SettingsActivity extends Activity {
             case "langswipedir": if (s && in(x.getString("v"), "h", "v")) ed.putString(k, x.getString("v")); return;
             case "currency": if (s && in(x.getString("v"), "", "₹", "$", "€", "£")) ed.putString(k, x.getString("v")); return;
             case "width": if (i) ed.putInt(k, clampInt(x, 50, 100)); return;
+            case "padl0": case "padr0": case "padl1": case "padr1": case "padl2": case "padr2": if (i) ed.putInt(k, clampInt(x, 0, 500)); return;
             case "height": if (i) ed.putInt(k, clampInt(x, 80, 160)); return;
             case "i_blurDp": if (i) ed.putInt(k, clampInt(x, 0, 40)); return;
             case "i_panelPct": if (i) ed.putInt(k, clampInt(x, 30, 100)); return;
@@ -1501,7 +1502,7 @@ public final class SettingsActivity extends Activity {
     private View slider(String title, final String key, final int def, int min, int max, String unit, boolean hue, boolean reset) {
         return slider(title, min, max, reset ? def : -1, unit, hue, new IntStore() {
             @Override public int get() { return prefs.getInt(key, def); }
-            @Override public void set(int v) { prefs.edit().putInt(key, v).apply(); if (key.equals("hapticpct")) Haptic.pct = v; }
+            @Override public void set(int v) { prefs.edit().putInt(key, v).apply(); if (key.equals("hapticpct")) Haptic.pct = v; if (key.equals("width")) { SharedPreferences.Editor pe = prefs.edit(); for (String pk : new String[]{"padl0", "padr0", "padl1", "padr1", "padl2", "padr2"}) pe.remove(pk); pe.apply(); } }
         });
     }
 
