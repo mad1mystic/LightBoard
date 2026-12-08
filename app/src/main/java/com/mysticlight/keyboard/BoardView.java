@@ -762,7 +762,7 @@ float offLetter, offMid, offSug, offPop;
             case T_PAGE: setPage(k.target); break;
             case T_SPACE: lis.onSpace(); break;
             case T_ENTER: lis.onEnter(); break;
-            case T_EMOJI: if (commaKey) lis.onChar(","); else lis.onEmojiKey(false); break;
+            case T_EMOJI: if (commaKey && page == 0) lis.onChar(","); else lis.onEmojiKey(false); break;
             case T_LANG: lis.onLang(); break;
             case T_TAB: lis.onSpace(); break;
             case T_CAPS: lis.onCaps(); break;
@@ -861,7 +861,7 @@ String clipDisp;
 
     void finishKeys(ArrayList<Key> L, float gx) {
         keys = L.toArray(new Key[0]);
-        for (Key ok : keys) { ok.ol = ok.l; ok.orr = ok.r; if (ok.type == T_EMOJI) ok.label = commaKey ? "," : null; }
+        for (Key ok : keys) { ok.ol = ok.l; ok.orr = ok.r; if (ok.type == T_EMOJI) ok.label = commaKey && page == 0 ? "," : null; }
         applyHints(hintRow(), numRow, numpad != 0);
         onKeysReady();
         if (split) {
@@ -1046,7 +1046,7 @@ String clipDisp;
             case T_PUNCT:
                 if (",".equals(k.label)) return Theme.NEON_COMMA;
                 return ".".equals(k.label) || k.label == null ? Theme.NEON_PERIOD : -1;
-            case T_EMOJI: return commaKey ? Theme.NEON_COMMA : -1;
+            case T_EMOJI: return commaKey && page == 0 ? Theme.NEON_COMMA : -1;
             default: return -1;
         }
     }

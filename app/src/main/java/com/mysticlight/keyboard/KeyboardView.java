@@ -464,7 +464,7 @@ private float rowFactor(int row, long now) {
             case T_PUNCT:
                 txt(c, k.label != null ? k.label : ".", cx, cy, pLetter, offLetter, tc); break;
             case T_EMOJI:
-                if (commaKey) txt(c, ",", cx, cy, pLetter, offLetter, tc);
+                if (commaKey && page == 0) txt(c, ",", cx, cy, pLetter, offLetter, tc);
                 else if (globeMode) Icons.globe(c, pStroke, cx, cy, u, tc); else Icons.smiley(c, pFill, pStroke, rf, cx, cy, u, tc);
                 break;
             case T_LANG: Icons.globe(c, pStroke, cx, cy, u, tc); break;

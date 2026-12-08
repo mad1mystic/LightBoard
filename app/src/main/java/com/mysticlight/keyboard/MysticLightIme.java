@@ -1504,7 +1504,12 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     @Override public void onHide() { requestHideSelf(0); }
 
     @Override public void onEmojiKey(boolean longPress) {
-        if (commaKeyOn) { if (longPress) showEmoji(); return; }
+        if (commaKeyOn) {
+            // On the symbol pages the key is a smiley, not the comma: always open emoji there.
+            if (kv != null && kv.getPage() != 0) { showEmoji(); return; }
+            if (longPress) showEmoji();
+            return;
+        }
         boolean globe = cfg.getBoolean(P() + "globe", false);
         if (longPress == globe) showEmoji(); else onLang();
     }

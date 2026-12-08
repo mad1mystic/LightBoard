@@ -266,7 +266,7 @@ void draw0(Canvas c) {
             case T_SHIFT: Icons.shift(c, path, pFill, pStroke, cx, cy, u, shift, tc); break;
             case T_BACK: Icons.back(c, path, pStroke, cx, cy, u, tc); break;
             case T_EMOJI:
-                if (commaKey) txt(c, ",", cx, cy, pLetter, offLetter, tc);
+                if (commaKey && page == 0) txt(c, ",", cx, cy, pLetter, offLetter, tc);
                 else if (globeMode) Icons.globe(c, pStroke, cx, cy, u * 0.9f, tc); else Icons.smiley(c, pFill, pStroke, rf, cx, cy, u * 0.9f, tc);
                 break;
             case T_MIC: Icons.mic(c, pStroke, rf, cx, cy, u, listening ? th.accent : tc); break;
