@@ -21,7 +21,7 @@ final class SideBar extends View {
         void onNormal();
     }
 
-    static final int HANDLE_FREE = 0, HANDLE_COLLAPSE = 1, HANDLE_NORMAL = 2;
+    static final int HANDLE_FREE = 0, HANDLE_NORMAL = 1, HANDLE_COLLAPSE = 2;
     private static final float[] AT = {0.22f, 0.50f, 0.78f};
 
     private Theme th;
@@ -103,10 +103,10 @@ final class SideBar extends View {
                 c.drawLine(cx + q, cy - q, cx + q, cy - q + a * 1.6f, pStroke);
                 c.drawLine(cx - q, cy + q, cx - q + a * 1.6f, cy + q, pStroke);
                 c.drawLine(cx - q, cy + q, cx - q, cy + q - a * 1.6f, pStroke);
-            } else if (i == HANDLE_COLLAPSE) {
-                Icons.chevronDown(c, path, pStroke, cx, cy, u * 0.9f, th.keyText);
-            } else {
+            } else if (i == HANDLE_NORMAL) {
                 Icons.width(c, path, pStroke, cx, cy, u * 0.9f, th.keyText);
+            } else {
+                Icons.chevronDown(c, path, pStroke, cx, cy, u * 0.9f, th.keyText);
             }
         }
     }
@@ -130,8 +130,8 @@ final class SideBar extends View {
                 active = -1; invalidate();
                 if (was >= 0 && !moved && e.getActionMasked() == MotionEvent.ACTION_UP && lis != null) {
                     if (was == HANDLE_FREE) lis.onResizeOpen();
-                    else if (was == HANDLE_COLLAPSE) lis.onCollapse();
-                    else lis.onNormal();
+                    else if (was == HANDLE_NORMAL) lis.onNormal();
+                    else lis.onCollapse();
                 }
                 return true;
             }
