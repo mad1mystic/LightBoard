@@ -367,7 +367,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         final int b = pb, l = pl, rr = pr;
         r.post(new Runnable() {
             @Override public void run() {
-                r.setPadding(l, 0, rr, 0);
+                r.setPadding(l, 0, rr, Math.round(2f * getResources().getDisplayMetrics().density));
                 lp.height = b;
                 fill.setLayoutParams(lp);
             }
