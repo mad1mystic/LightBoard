@@ -2127,7 +2127,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             side.animate().alpha(1f).translationX(0f).setStartDelay(60).setDuration(300).setInterpolator(dec).start();
         } else if (mode == 0) {
             kvView.setPivotX(prev == 2 ? total : 0f);
-            kvView.setScaleX(kf);
+            kvView.setScaleX(oneHandFrac());
             // Leaving one-handed mode mirrors the entrance: same overshoot glide and the same fade the
             // rail uses when it slides in, so Reset feels like the reverse of the toggle.
             kvView.animate().scaleX(1f).setDuration(340).setInterpolator(new OvershootInterpolator(0.8f)).start();
