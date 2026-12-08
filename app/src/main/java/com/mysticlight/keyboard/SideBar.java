@@ -4,26 +4,33 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Shader;
 import android.view.MotionEvent;
 import android.view.View;
 
-/** The slim rail beside a one-handed keyboard: opens the resize surface, or returns to the normal keyboard. */
+/**
+ * The slim rail beside a one-handed keyboard: opens the resize surface, collapses the keyboard,
+ * or returns to the normal keyboard.
+ */
 final class SideBar extends View {
 
     interface Listener {
         void onResizeOpen();
+        void onCollapse();
         void onNormal();
     }
 
-    static final int HANDLE_FREE = 0, HANDLE_NORMAL = 1;
+    static final int HANDLE_FREE = 0, HANDLE_COLLAPSE = 1, HANDLE_NORMAL = 2;
+    private static final float[] AT = {0.22f, 0.50f, 0.78f};
 
     private Theme th;
     private final float den;
     private Listener lis;
     private int W, H;
     private final Paint pPanel = new Paint(Paint.ANTI_ALIAS_FLAG), pFill = new Paint(Paint.ANTI_ALIAS_FLAG),
-            pStroke = new Paint(Paint.ANTI_ALIAS_FLAG), pText = new Paint(Paint.ANTI_ALIAS_FLAG);
+            pStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path path = new Path();
     private int active = -1;
     private float downX, downY;
     private boolean moved;
@@ -35,9 +42,6 @@ final class SideBar extends View {
         den = c.getResources().getDisplayMetrics().density;
         pStroke.setStyle(Paint.Style.STROKE); pStroke.setStrokeWidth(1.8f * den);
         pStroke.setStrokeCap(Paint.Cap.ROUND); pStroke.setStrokeJoin(Paint.Join.ROUND);
-        pText.setTextAlign(Paint.Align.CENTER);
-        pText.setTextSize(12f * den);
-        pText.setFakeBoldText(true);
     }
 
     void setListener(Listener l) { lis = l; }
@@ -67,21 +71,26 @@ final class SideBar extends View {
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) { W = w; H = h; makeShader(); }
 
-    private float by(int i) { return H * (i == HANDLE_FREE ? 0.32f : 0.68f); }
+    private float by(int i) { return H * AT[i]; }
 
     private float radius() { return 22 * den; }
 
     private int hit(float x, float y) {
-        float r = radius() + 10 * den;
-        for (int i = 0; i < 2; i++) if (Math.abs(y - by(i)) < r && Math.abs(x - W / 2f) < Math.max(r, W / 2f)) return i;
-        return -1;
+        float r = radius() + 4 * den, best = r;
+        int found = -1;
+        for (int i = 0; i < AT.length; i++) {
+            if (Math.abs(x - W / 2f) > Math.max(r, W / 2f)) continue;
+            float d = Math.abs(y - by(i));
+            if (d < best) { best = d; found = i; }
+        }
+        return found;
     }
 
     @Override protected void onDraw(Canvas c) {
         float rad = 16 * den;
         c.drawRoundRect(0, 0, W, H + rad, rad, rad, pPanel);
         float cx = W / 2f, u = den;
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < AT.length; i++) {
             float cy = by(i);
             boolean on = active == i;
             pFill.setColor(Theme.fade(th.key, on ? 0.7f : 1f));
@@ -94,10 +103,10 @@ final class SideBar extends View {
                 c.drawLine(cx + q, cy - q, cx + q, cy - q + a * 1.6f, pStroke);
                 c.drawLine(cx - q, cy + q, cx - q + a * 1.6f, cy + q, pStroke);
                 c.drawLine(cx - q, cy + q, cx - q, cy + q - a * 1.6f, pStroke);
+            } else if (i == HANDLE_COLLAPSE) {
+                Icons.chevronDown(c, path, pStroke, cx, cy, u * 0.9f, th.keyText);
             } else {
-                pText.setColor(th.keyText);
-                Paint.FontMetrics fm = pText.getFontMetrics();
-                c.drawText("1:1", cx, cy - (fm.ascent + fm.descent) / 2f, pText);
+                Icons.width(c, path, pStroke, cx, cy, u * 0.9f, th.keyText);
             }
         }
     }
@@ -121,6 +130,7 @@ final class SideBar extends View {
                 active = -1; invalidate();
                 if (was >= 0 && !moved && e.getActionMasked() == MotionEvent.ACTION_UP && lis != null) {
                     if (was == HANDLE_FREE) lis.onResizeOpen();
+                    else if (was == HANDLE_COLLAPSE) lis.onCollapse();
                     else lis.onNormal();
                 }
                 return true;

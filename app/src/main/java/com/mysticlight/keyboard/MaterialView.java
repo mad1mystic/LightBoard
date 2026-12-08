@@ -65,7 +65,6 @@ void build() {
         }
 
         if (page != 0) {
-            KeyPlan.hideKey = !bb();
             buildFromPlan(L, KeyPlan.symbols(lay, page, numRow), pad, full, gx, numRow ? y : ys, 0, kh, 0);
             finishKeys(L, gx);
             letters = "";
@@ -110,7 +109,7 @@ void build() {
             for (int j = 0; j < t2.length; j++) if (t2[j] == T_SPACE) w2[j] += w[i];
             w = w2; types = t2; break;
         }
-        BottomRow br = BottomRow.arrange(types, w, punctBeforeComma ? BottomRow.LEFT_OF_COMMA : punctLeft ? BottomRow.RIGHT_OF_COMMA : BottomRow.NORMAL, commaKey, bb() ? 0f : 40f);
+        BottomRow br = BottomRow.arrange(types, w, punctBeforeComma ? BottomRow.LEFT_OF_COMMA : punctLeft ? BottomRow.RIGHT_OF_COMMA : BottomRow.NORMAL, commaKey);
         types = br.types; w = br.weights;
         float tot = 0, x = pad, c123 = 0, cEn = 0;
         for (float v : w) tot += v;

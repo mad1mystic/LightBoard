@@ -148,7 +148,6 @@ private final Paint pPanel = new Paint(Paint.ANTI_ALIAS_FLAG);
             return;
         }
         if (page != 0 && !tablet) {
-            KeyPlan.hideKey = !bb();
             KeyPlan sp = KeyPlan.symbols(lay, page, numRow);
             if (numRow) { sp.rows.remove(0); addDigits(L, m, full); }
             buildFromPlan(L, sp, m, full, gx, new float[]{y0, y1, y2, y3}, 0, rh, 0);
@@ -208,7 +207,6 @@ private final Paint pPanel = new Paint(Paint.ANTI_ALIAS_FLAG);
             boolean rowMic = micOn && !showWords;
             ArrayList<Integer> types = new ArrayList<>(8);
             ArrayList<Float> weights = new ArrayList<>(8);
-            if (!bb()) { types.add(T_HIDE); weights.add(38f); }
             types.add(T_PAGE); weights.add(100f);
             if (punctBeforeComma) {
                 if (commaKey) { types.add(T_PUNCT); weights.add(56f); }

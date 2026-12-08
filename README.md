@@ -32,7 +32,7 @@ A lightweight, private keyboard for Android. Two designs (Material and an iOS-st
 - Material panel and key colour sliders
 - Neon colour presets per key: Shift, Tab, Enter, Spacebar, 123, comma and period
 - Period key can sit to the right of the comma or stay left of Enter (Look tab)
-- One-hand rail with drag handles for keyboard height and width
+- One-hand rail with resize, collapse and reset-width buttons
 - Bottom bar with globe and microphone, language key, swappable icons
 - One-handed mode and split keyboard
 - Per-app overrides for the most important options

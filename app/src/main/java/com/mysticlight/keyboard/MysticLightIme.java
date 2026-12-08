@@ -2061,6 +2061,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
                 side.setMate(kvView);
                 side.setListener(new SideBar.Listener() {
                     @Override public void onResizeOpen() { openResizer(); }
+                    @Override public void onCollapse() { onHide(); }
                     @Override public void onNormal() { restoreNormal(); }
                 });
                 root.addView(side, new FrameLayout.LayoutParams(free, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.BOTTOM));

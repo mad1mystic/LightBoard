@@ -170,6 +170,19 @@ final class Icons {
         c.drawPath(p, stroke);
     }
 
+    /** A horizontal double arrow, the reset-width button. */
+    static void width(Canvas c, Path p, Paint stroke, float cx, float cy, float u, int color) {
+        stroke.setColor(color);
+        float q = 8f * u, a = 4f * u;
+        c.drawLine(cx - q, cy, cx + q, cy, stroke);
+        p.reset();
+        p.moveTo(cx - q, cy); p.lineTo(cx - q + a, cy - a);
+        p.moveTo(cx - q, cy); p.lineTo(cx - q + a, cy + a);
+        p.moveTo(cx + q, cy); p.lineTo(cx + q - a, cy - a);
+        p.moveTo(cx + q, cy); p.lineTo(cx + q - a, cy + a);
+        c.drawPath(p, stroke);
+    }
+
     static void pin(Canvas c, Paint fill, Paint stroke, float cx, float cy, float u, boolean on, int color) {
         stroke.setColor(color); fill.setColor(color);
         if (on) c.drawCircle(cx, cy - 3.5f * u, 4.2f * u, fill); else c.drawCircle(cx, cy - 3.5f * u, 4.2f * u, stroke);

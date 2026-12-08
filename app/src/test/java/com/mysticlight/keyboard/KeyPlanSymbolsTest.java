@@ -48,19 +48,17 @@ public class KeyPlanSymbolsTest {
         return k;
     }
 
-    @Test public void symbolBottomRowStartsWithTheCollapseKeyAndFollowsThePeriodSetting() {
-        boolean left = KeyPlan.punctLeft, before = KeyPlan.punctBeforeComma, hide = KeyPlan.hideKey;
+    @Test public void symbolBottomRowFollowsThePeriodSetting() {
+        boolean left = KeyPlan.punctLeft, before = KeyPlan.punctBeforeComma;
         try {
-            KeyPlan.punctLeft = false; KeyPlan.punctBeforeComma = false; KeyPlan.hideKey = true;
-            assertArrayEquals(new int[]{KeyPlan.HIDE, KeyPlan.PAGE, KeyPlan.PUNCT, KeyPlan.EMOJI, KeyPlan.SPACE, KeyPlan.PUNCT, KeyPlan.ENTER}, bottomKinds(KeyPlan.symbols(Layouts.EN, 1)));
-            KeyPlan.hideKey = false;
+            KeyPlan.punctLeft = false; KeyPlan.punctBeforeComma = false;
             assertArrayEquals(new int[]{KeyPlan.PAGE, KeyPlan.PUNCT, KeyPlan.EMOJI, KeyPlan.SPACE, KeyPlan.PUNCT, KeyPlan.ENTER}, bottomKinds(KeyPlan.symbols(Layouts.EN, 1)));
             KeyPlan.punctBeforeComma = true;
             assertArrayEquals(new int[]{KeyPlan.PAGE, KeyPlan.PUNCT, KeyPlan.PUNCT, KeyPlan.EMOJI, KeyPlan.SPACE, KeyPlan.ENTER}, bottomKinds(KeyPlan.symbols(Layouts.EN, 1)));
             KeyPlan.punctBeforeComma = false; KeyPlan.punctLeft = true;
             assertArrayEquals(new int[]{KeyPlan.PAGE, KeyPlan.PUNCT, KeyPlan.PUNCT, KeyPlan.EMOJI, KeyPlan.SPACE, KeyPlan.ENTER}, bottomKinds(KeyPlan.symbols(Layouts.EN, 1)));
         } finally {
-            KeyPlan.punctLeft = left; KeyPlan.punctBeforeComma = before; KeyPlan.hideKey = hide;
+            KeyPlan.punctLeft = left; KeyPlan.punctBeforeComma = before;
         }
     }
 }

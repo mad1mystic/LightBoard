@@ -54,13 +54,9 @@ final class KeyPlan {
     /** Mirrors Board.setPunctBeforeComma: the period sits before the comma. */
     static volatile boolean punctBeforeComma;
 
-    /** Whether the symbol page's bottom row starts with the collapse key. Set by the board before it builds. */
-    static volatile boolean hideKey = true;
-
     private static void bottomSym(KeyPlan p, Layouts.L lay, String l, String r) {
         ArrayList<Spec> b = p.row();
         boolean pair = punctLeft && ",".equals(l), before = punctBeforeComma && ",".equals(l);
-        if (hideKey) kind(b, HIDE, 0.55f);
         b.add(new Spec(PAGE, abc(lay), 1.5f, 0, false));
         if (before) b.add(new Spec(PUNCT, r, 1f, 0, false));
         b.add(new Spec(PUNCT, l, 1f, 0, false));
