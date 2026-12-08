@@ -8,8 +8,8 @@ android {
         applicationId 'com.mysticlight.keyboard'
         minSdk 23
         targetSdk 36
-        versionCode 22
-        versionName '1.7.9-12'
+        versionCode 23
+        versionName '1.7.9-13'
     }
 
     compileOptions {

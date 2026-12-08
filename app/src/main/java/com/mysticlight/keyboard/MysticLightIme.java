@@ -2128,10 +2128,12 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         } else if (mode == 0) {
             kvView.setPivotX(prev == 2 ? total : 0f);
             kvView.setScaleX(kf);
-            kvView.animate().scaleX(1f).setDuration(280).setInterpolator(dec).start();
+            // Leaving one-handed mode mirrors the entrance: same overshoot glide and the same fade the
+            // rail uses when it slides in, so Reset feels like the reverse of the toggle.
+            kvView.animate().scaleX(1f).setDuration(340).setInterpolator(new OvershootInterpolator(0.8f)).start();
             if (side != null) {
                 side.setVisibility(View.VISIBLE);
-                side.animate().alpha(0f).translationX(prev == 2 ? -dist * 0.6f : dist * 0.6f).setDuration(200).withEndAction(new Runnable() {
+                side.animate().alpha(0f).translationX(prev == 2 ? -dist * 0.6f : dist * 0.6f).setDuration(300).setInterpolator(dec).withEndAction(new Runnable() {
                     @Override public void run() { if (ohMode == 0 && side != null) { side.setVisibility(View.GONE); side.setAlpha(1f); side.setTranslationX(0f); } }
                 }).start();
             }
