@@ -367,7 +367,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         final int b = pb, l = pl, rr = pr;
         r.post(new Runnable() {
             @Override public void run() {
-                r.setPadding(l, 0, rr, Math.round(5f * getResources().getDisplayMetrics().density));
+                r.setPadding(l, 0, rr, 0);
                 lp.height = b;
                 fill.setLayoutParams(lp);
             }
@@ -665,7 +665,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         kv.setHeightScale(cfg.getInt("height", cfg.getInt(P() + "height", 100)) / 100f * Ui.heightMul(this));
         Layouts.curOverride = cfg.getString("currency", "");
         kv.setTextScale(Ui.textMul(this));
-        kv.setBottomPad(Math.max(0, Math.min(40, cfg.getInt(P() + "botpad", 0))));
+        kv.setBottomPad(Math.max(0, Math.min(40, cfg.getInt(P() + "botpad", 0) + 36)));
         kv.setFontScale(cfg.getInt(P() + "font", 100) / 100f);
         kv.setBold(cfg.getBoolean(P() + "bold", false));
 
@@ -1876,7 +1876,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         dragPctH = heightPct();
         float[] pd0 = padsFor(curMode());
         dragL = pd0[0]; dragR = pd0[1];
-        dragPad = Math.max(0, Math.min(40, cfg.getInt(P() + "botpad", 0)));
+        dragPad = Math.max(0, Math.min(40, cfg.getInt(P() + "botpad", 0) + 36));
         dragH = Math.max(1, kvView.getHeight());
         dragWidthChanged = dragHeightChanged = dragPadChanged = resizeDirty = false;
         // Reserve the room the keyboard can grow into, once. The window then stays one size for the whole
@@ -2003,7 +2003,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
                 ed.putInt("padl" + mode, Math.round(dragL * 10f)).putInt("padr" + mode, Math.round(dragR * 10f));
                 ed.putInt("width", Math.max(50, Math.min(100, Math.round(100f - dragL - dragR))));
             }
-            if (dragPadChanged) ed.putInt(P() + "botpad", Math.round(dragPad));
+            if (dragPadChanged) ed.putInt(P() + "botpad", Math.round(dragPad) - 36);
             ed.apply();
             if (dragHeightChanged && kv != null) kv.setHeightScale(dragPctH / 100f * Ui.heightMul(this));
             if (dragPadChanged && kv != null) kv.setBottomPad(Math.round(dragPad));
