@@ -24,6 +24,19 @@ final class SysLangs {
         return out;
     }
 
+    /** Whether another keyboard IME besides this one is enabled, so the globe can hand over to the system. */
+    static boolean otherIme(Context c) {
+        try {
+            InputMethodManager imm = (InputMethodManager) c.getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm == null) return false;
+            for (InputMethodInfo imi : imm.getEnabledInputMethodList()) {
+                if (imi.getPackageName().equals(c.getPackageName())) continue;
+                return true;
+            }
+        } catch (RuntimeException ignored) { }
+        return false;
+    }
+
     static String names(Context c) {
         StringBuilder sb = new StringBuilder();
         for (Layouts.L l : enabled(c, null)) { if (sb.length() > 0) sb.append(", "); sb.append(l.name); }

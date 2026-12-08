@@ -73,24 +73,24 @@ final class SideBar extends View {
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) { W = w; H = h; makeShader(); }
 
-    /** Recompute the four button centres from the board's own {@code 123} key. */
+    /** Recompute the four button centres: evenly spread from the number row down to the bottom of the board. */
     private void layoutHandles() {
         float r = radius();
-        float pad = r + 2 * den;
-        float pageY = mate instanceof BoardView ? ((BoardView) mate).centerYOf(BoardView.T_PAGE) : -1f;
-        if (pageY <= 0f) pageY = H - pad;
-        float collapse = Math.min(H - r, Math.max(pad, pageY));
-        // Keep the stack above the collapse button while staying inside the rail.
-        float gap = Math.max(46 * den, Math.min(56 * den, (collapse - pad) / 3f));
-        at[HANDLE_COLLAPSE] = collapse;
-        at[HANDLE_LANG] = collapse - gap;
-        at[HANDLE_NORMAL] = collapse - 2 * gap;
-        at[HANDLE_FREE] = collapse - 3 * gap;
+        float pad = r + 3 * den;
+        // Top of the stack sits level with the number row; the bottom one sits on the board's bottom edge.
+        float top = pad;
+        if (mate instanceof BoardView) {
+            float numY = ((BoardView) mate).topYOf(BoardView.T_CHAR);
+            if (numY > 0f) top = Math.max(pad, numY);
+        }
+        float bottom = Math.max(top + 2 * r, H - pad);
+        float step = (bottom - top) / 3f;
+        for (int i = 0; i < at.length; i++) at[i] = top + i * step;
     }
 
     private float by(int i) { return at[i]; }
 
-    private float radius() { return 19 * den; }
+    private float radius() { return 16 * den; }
 
     private int hit(float x, float y) {
         float r = radius() + 4 * den, best = r;
@@ -112,7 +112,7 @@ final class SideBar extends View {
             float cy = by(i);
             boolean on = active == i;
             pFill.setColor(Theme.fade(th.key, on ? 0.7f : 1f));
-            c.drawCircle(cx, cy, (on ? 17 : 19) * u, pFill);
+            c.drawCircle(cx, cy, on ? radius() - 2 * u : radius(), pFill);
             pStroke.setColor(th.keyText);
             if (i == HANDLE_FREE) {
                 float q = 8 * u, a = 3.2f * u;

@@ -82,9 +82,11 @@ final class KeyPlan {
         boolean currency = false;
         for (String s : raw) if (s.length() == 1 && CUR_CHARS.indexOf(s.charAt(0)) >= 0) { currency = true; break; }
         if (!currency) return raw;
+        // The key's own symbol stays first, so a plain long press commits the currency the key shows.
         ArrayList<String> out = new ArrayList<>();
-        for (String s : CUR.split("\\|")) out.add(s);
-        for (String s : raw) if (s.length() != 1 || CUR_CHARS.indexOf(s.charAt(0)) < 0) out.add(s);
+        if (raw.length > 0 && raw[0].length() == 1 && CUR_CHARS.indexOf(raw[0].charAt(0)) >= 0) out.add(raw[0]);
+        for (String s : CUR.split("\\|")) if (!out.contains(s)) out.add(s);
+        for (String s : raw) if ((s.length() != 1 || CUR_CHARS.indexOf(s.charAt(0)) < 0) && !out.contains(s)) out.add(s);
         return out.toArray(new String[0]);
     }
 

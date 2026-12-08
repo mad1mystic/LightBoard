@@ -143,6 +143,9 @@ abstract class BoardView extends View implements Board {
 
     int menuSlot = -1, menuSel = -1;
 
+    /** False until the finger leaves the key after the menu opened, so the default item survives the long press. */
+    boolean menuArmed;
+
     final String[] sug = new String[3], sugDisp = new String[3];
     final float[] sugE = new float[4];
     boolean sugFit;
@@ -673,7 +676,15 @@ float offLetter, offMid, offSug, offPop;
     void move(int id, float x, float y) {
         int s = slotOf(id);
         if (s < 0) return;
-        if (menuOn && s == menuSlot) { int sel = menuSelAt(x, y); if (sel != menuSel) { menuSel = sel; invalidate(); } return; }
+        if (menuOn && s == menuSlot) {
+            // The default item stays selected while the finger rests on the key, so a plain long press
+            // commits the key's own symbol instead of whatever cell happens to sit under the finger.
+            if (!menuArmed) {
+                if (Math.abs(x - downX[s]) < d(10) && Math.abs(y - downY[s]) < d(10)) return;
+                menuArmed = true;
+            }
+            int sel = menuSelAt(x, y); if (sel != menuSel) { menuSel = sel; invalidate(); } return;
+        }
         if (cursorMode[s]) { cursorStep(s, x, y); return; }
         Key cur = pk[s];
         if (cur != null && cur.type == T_SPACE && spaceLang) { spaceLangMove(s, x, y); return; }
@@ -886,6 +897,16 @@ String clipDisp;
 
     boolean bb() { return bottomBar && numpad == 0 && !tablet; }
 
+    /** Vertical centre of the highest key of the given type, in the board's own coordinates, or -1. */
+    float topYOf(int type) {
+        float best = -1f;
+        for (Key k : keys) if (k.type == type) {
+            float cy = (k.t + k.b) / 2f;
+            if (best < 0f || cy < best) best = cy;
+        }
+        return best;
+    }
+
     /** Vertical centre of the lowest key of the given type, in the board's own coordinates, or -1. */
     float centerYOf(int type) {
         float best = -1f;
@@ -994,7 +1015,7 @@ String clipDisp;
         menuB = k.t - d(8); menuT = menuB - rows * menuCellH;
         if (menuT < 0f) { menuB -= menuT; menuT = 0f; }
         if (gSlot == s) { gSlot = -1; gn = 0; gesturing = false; gKey = null; }
-        menuSlot = s; menuSel = 0; menuOn = true;
+        menuSlot = s; menuSel = 0; menuArmed = false; menuOn = true;
         menuAx = (k.l + k.r) / 2f; fx.reset(); menuP = 0f;
         invalidate();
     }

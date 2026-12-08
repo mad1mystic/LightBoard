@@ -33,6 +33,7 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InlineSuggestionsRequest;
 import android.view.inputmethod.InlineSuggestionsResponse;
 import android.view.inputmethod.InputConnection;
+import android.view.inputmethod.InputMethodInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.view.inputmethod.InputMethodSubtype;
 import android.widget.FrameLayout;
@@ -1459,14 +1460,35 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     private void stepLang(int dir, boolean needTwo) {
         ArrayList<InputMethodSubtype> subs = new ArrayList<>();
         ArrayList<Layouts.L> el = SysLangs.enabled(this, subs);
-        if (el.isEmpty() || (needTwo && el.size() < 2)) return;
+        // A swipe only cycles this keyboard's own layouts; it never hands the field to another IME.
+        boolean other = !needTwo && SysLangs.otherIme(this);
+        if (el.isEmpty()) { if (other) switchIme(dir); return; }
+        if (el.size() < 2 && (needTwo || !other)) return;
         int n = el.size(), i = el.indexOf(lay);
-        if (i < 0) i = dir > 0 ? -1 : 0;
+        boolean known = i >= 0;
+        if (!known) i = dir > 0 ? -1 : 0;
         int j = ((i + dir) % n + n) % n;
+        // Moving past the last (or before the first) own layout hands over to the next installed keyboard.
+        if (other && known && ((dir > 0 && j == 0) || (dir < 0 && j == n - 1))) {
+            switchTo(el.get(dir > 0 ? 0 : n - 1)); // coming back starts at the end we just left
+            switchIme(dir);
+            return;
+        }
         switchTo(el.get(j));
         if (Build.VERSION.SDK_INT >= 28 && j < subs.size()) {
             try { switchInputMethod(new ComponentName(this, MysticLightIme.class).flattenToShortString(), subs.get(j)); } catch (RuntimeException ignored) { }
         }
+    }
+
+    /** Hands the field to the next keyboard IME the system has enabled. */
+    private void switchIme(int dir) {
+        try {
+            boolean ok = dir > 0 ? switchToNextInputMethod(false) : switchToPreviousInputMethod();
+            if (!ok) {
+                InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+                if (imm != null) imm.showInputMethodPicker();
+            }
+        } catch (RuntimeException ignored) { }
     }
 
     private void applyFlags() {
@@ -1517,7 +1539,31 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
 
     @Override public void onMic() {
         srRetry = 0;
-        if (listening) stopListening(); else startListening();
+        if (listening) { stopListening(); return; }
+        ComponentName voice = voiceIme();
+        // A voice keyboard takes over when one is installed. Without it, keep the built-in recogniser; with
+        // neither, the press is simply ignored.
+        if (voice != null && Build.VERSION.SDK_INT >= 28) {
+            try { switchInputMethod(voice.flattenToShortString()); return; } catch (RuntimeException ignored) { }
+        }
+        startListening();
+    }
+
+    /** The first enabled input method with a subtype in voice mode, or null when none is installed. */
+    private ComponentName voiceIme() {
+        try {
+            InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            if (imm == null) return null;
+            for (InputMethodInfo imi : imm.getEnabledInputMethodList()) {
+                if (imi.getPackageName().equals(getPackageName())) continue;
+                for (int i = 0; i < imi.getSubtypeCount(); i++) {
+                    if ("voice".equals(imi.getSubtypeAt(i).getMode())) {
+                        return new ComponentName(imi.getPackageName(), imi.getServiceName());
+                    }
+                }
+            }
+        } catch (RuntimeException ignored) { }
+        return null;
     }
 
     private void startListeningLater(final int mode, long delay) {
@@ -2006,14 +2052,9 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         resizeAnim.start();
     }
 
-    /** Back to the normal keyboard: leaves one-handed mode and resets height and width to default. */
+    /** Back to the normal keyboard: leaves one-handed mode and keeps the user's own height, width and padding. */
     private void restoreNormal() {
         closeResizer();
-        cfg.edit().putInt("height", 100).putInt("width", 100).putInt("padl0", 0).putInt("padr0", 0).apply();
-        if (kv != null) kv.setHeightScale(Ui.heightMul(this));
-        dragPctH = 100f;
-        dragL = 0f; dragR = 0f;
-        dragWidthChanged = dragHeightChanged = resizeDirty = false;
         setOneHandMode(0);
     }
 
