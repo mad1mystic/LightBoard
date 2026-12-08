@@ -1197,8 +1197,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         } else {
             // A letter right before the sentence punctuation is enough. The dictionary check used to
             // gate this, which made the space disappear whenever the lexicon was not loaded yet.
-            boolean longWord = b.length() >= 3 && Learner.wordChar(b.charAt(b.length() - 3));
-            doIt = Character.isLetter(before) && longWord;
+            doIt = Character.isLetter(before);
         }
         if (!doIt) return out;
         ic.commitText(" ", 1);
