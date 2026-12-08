@@ -345,8 +345,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         android.graphics.Insets nav = wi.getInsets(android.view.WindowInsets.Type.navigationBars());
         android.graphics.Insets tap = wi.getInsets(android.view.WindowInsets.Type.tappableElement());
         int nb = Math.max(nav.bottom, tap.bottom), nl = Math.max(nav.left, tap.left), nr = Math.max(nav.right, tap.right);
-        int minBottom = Math.round(1f * getResources().getDisplayMetrics().density);
-        if (nb == 0 && (nav.bottom > 0 || tap.bottom > 0)) nb = minBottom;
+        if (cfg.getInt("gesturegap", 8) == 0) nb = 0;
         if (tap.bottom == 0 && nav.bottom > 0) {
             // Gesture navigation: reserve only the gap the user chose under the keys.
             int gap = Math.round(Math.max(0, Math.min(32, cfg.getInt("gesturegap", 8))) * getResources().getDisplayMetrics().density);
