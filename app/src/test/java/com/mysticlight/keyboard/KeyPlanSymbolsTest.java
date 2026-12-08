@@ -40,4 +40,27 @@ public class KeyPlanSymbolsTest {
         String[] plain = KeyPlan.altItems("á|à");
         assertEquals(2, plain.length);
     }
+
+    private static int[] bottomKinds(KeyPlan p) {
+        java.util.List<KeyPlan.Spec> row = p.rows.get(p.rows.size() - 1);
+        int[] k = new int[row.size()];
+        for (int i = 0; i < k.length; i++) k[i] = row.get(i).kind;
+        return k;
+    }
+
+    @Test public void symbolBottomRowStartsWithTheCollapseKeyAndFollowsThePeriodSetting() {
+        boolean left = KeyPlan.punctLeft, before = KeyPlan.punctBeforeComma, hide = KeyPlan.hideKey;
+        try {
+            KeyPlan.punctLeft = false; KeyPlan.punctBeforeComma = false; KeyPlan.hideKey = true;
+            assertArrayEquals(new int[]{KeyPlan.HIDE, KeyPlan.PAGE, KeyPlan.PUNCT, KeyPlan.EMOJI, KeyPlan.SPACE, KeyPlan.PUNCT, KeyPlan.ENTER}, bottomKinds(KeyPlan.symbols(Layouts.EN, 1)));
+            KeyPlan.hideKey = false;
+            assertArrayEquals(new int[]{KeyPlan.PAGE, KeyPlan.PUNCT, KeyPlan.EMOJI, KeyPlan.SPACE, KeyPlan.PUNCT, KeyPlan.ENTER}, bottomKinds(KeyPlan.symbols(Layouts.EN, 1)));
+            KeyPlan.punctBeforeComma = true;
+            assertArrayEquals(new int[]{KeyPlan.PAGE, KeyPlan.PUNCT, KeyPlan.PUNCT, KeyPlan.EMOJI, KeyPlan.SPACE, KeyPlan.ENTER}, bottomKinds(KeyPlan.symbols(Layouts.EN, 1)));
+            KeyPlan.punctBeforeComma = false; KeyPlan.punctLeft = true;
+            assertArrayEquals(new int[]{KeyPlan.PAGE, KeyPlan.PUNCT, KeyPlan.PUNCT, KeyPlan.EMOJI, KeyPlan.SPACE, KeyPlan.ENTER}, bottomKinds(KeyPlan.symbols(Layouts.EN, 1)));
+        } finally {
+            KeyPlan.punctLeft = left; KeyPlan.punctBeforeComma = before; KeyPlan.hideKey = hide;
+        }
+    }
 }

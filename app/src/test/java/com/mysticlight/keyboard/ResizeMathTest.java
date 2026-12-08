@@ -49,4 +49,11 @@ public class ResizeMathTest {
         assertEquals(12f, ResizeMath.clampSide(1f, 12f, 10f), EPS);
         assertEquals(12f, ResizeMath.clampSide(60f, 12f, 45f), EPS);
     }
+
+    @Test public void solvedScaleGivesBackTheRequestedHeight() {
+        // height = 100 + 300 * scale
+        assertEquals(1.5f, ResizeMath.solveScale(550f, 400f, 700f), EPS);
+        assertEquals(0.8f, ResizeMath.solveScale(340f, 400f, 700f), EPS);
+        assertEquals(true, Float.isNaN(ResizeMath.solveScale(500f, 400f, 400f)));
+    }
 }

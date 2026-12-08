@@ -4,7 +4,7 @@ import java.util.ArrayList;
 
 final class KeyPlan {
     static final int CHAR = 0, SHIFT = 1, BACK = 2, PAGE = 3, SPACE = 4, ENTER = 5, EMOJI = 6, MIC = 7, PUNCT = 8, LANG = 9,
-            TAB = 10, CAPS = 11, LEFT = 12, RIGHT = 13;
+            TAB = 10, CAPS = 11, LEFT = 12, RIGHT = 13, HIDE = 14;
 
     static final class Spec {
         final int kind, target;
@@ -51,15 +51,23 @@ final class KeyPlan {
     /** Mirrors Board.setPunctLeft so the symbol page keeps the same key order. */
     static volatile boolean punctLeft;
 
+    /** Mirrors Board.setPunctBeforeComma: the period sits before the comma. */
+    static volatile boolean punctBeforeComma;
+
+    /** Whether the symbol page's bottom row starts with the collapse key. Set by the board before it builds. */
+    static volatile boolean hideKey = true;
+
     private static void bottomSym(KeyPlan p, Layouts.L lay, String l, String r) {
         ArrayList<Spec> b = p.row();
-        boolean pair = punctLeft && ",".equals(l);
+        boolean pair = punctLeft && ",".equals(l), before = punctBeforeComma && ",".equals(l);
+        if (hideKey) kind(b, HIDE, 0.55f);
         b.add(new Spec(PAGE, abc(lay), 1.5f, 0, false));
+        if (before) b.add(new Spec(PUNCT, r, 1f, 0, false));
         b.add(new Spec(PUNCT, l, 1f, 0, false));
         if (pair) b.add(new Spec(PUNCT, r, 1f, 0, false));
         kind(b, EMOJI, 1f);
-        kind(b, SPACE, pair ? 3f : 4f);
-        if (!pair) b.add(new Spec(PUNCT, r, 1f, 0, false));
+        kind(b, SPACE, pair || before ? 3f : 4f);
+        if (!pair && !before) b.add(new Spec(PUNCT, r, 1f, 0, false));
         kind(b, ENTER, 1.5f);
     }
 

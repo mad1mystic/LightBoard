@@ -18,6 +18,7 @@ final class KeyboardView extends BoardView {
         void onSpace();
         void onEnter();
         void onEmojiKey(boolean longPress);
+        void onHide();
         void onMic();
         void onSuggest(int i);
         void onSwipe(String[] words, int n);
@@ -110,7 +111,7 @@ private final Paint pPanel = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     @Override float chipTapX() { return sx1() - d(4) - d(46); }
 
-    @Override boolean blockSlide(Key nk, Key cur) { return (nk.type == T_BACK || nk.type == T_EMOJI || nk.type == T_MIC) && (cur == null || cur.type != nk.type); }
+    @Override boolean blockSlide(Key nk, Key cur) { return (nk.type == T_BACK || nk.type == T_EMOJI || nk.type == T_MIC || nk.type == T_HIDE) && (cur == null || cur.type != nk.type); }
 
     @Override boolean popKeyOk(Key k) { return k.row >= 0 || tablet; }
 
@@ -147,6 +148,7 @@ private final Paint pPanel = new Paint(Paint.ANTI_ALIAS_FLAG);
             return;
         }
         if (page != 0 && !tablet) {
+            KeyPlan.hideKey = !bb();
             KeyPlan sp = KeyPlan.symbols(lay, page, numRow);
             if (numRow) { sp.rows.remove(0); addDigits(L, m, full); }
             buildFromPlan(L, sp, m, full, gx, new float[]{y0, y1, y2, y3}, 0, rh, 0);
@@ -206,6 +208,7 @@ private final Paint pPanel = new Paint(Paint.ANTI_ALIAS_FLAG);
             boolean rowMic = micOn && !showWords;
             ArrayList<Integer> types = new ArrayList<>(8);
             ArrayList<Float> weights = new ArrayList<>(8);
+            if (!bb()) { types.add(T_HIDE); weights.add(38f); }
             types.add(T_PAGE); weights.add(100f);
             if (punctBeforeComma) {
                 if (commaKey) { types.add(T_PUNCT); weights.add(56f); }
@@ -241,17 +244,24 @@ private void addDigits(ArrayList<Key> L, float m, float full) {
         for (int i = 0; i < 10; i++) add(L, new Key(T_CHAR, String.valueOf((i + 1) % 10), null, 0, -1), m + i * (kwn + g5), (showWords ? d(SUG_ZONE) : 0f) + d(5), kwn, d(36) * hsEff());
     }
 
-private float topH() {
-        float z = d(SUG_ZONE), nb = z * hsEff();
+private float topH() { return topHFor(hsEff()); }
+
+    private float topHFor(float scale) {
+        float z = d(SUG_ZONE), nb = z * scale;
         if (showWords && numRow) return z + nb;
         if (showWords) return z;
         return numRow ? nb : d(8);
     }
 
+    /** Height of the board at a given key scale and bottom padding. Linear in the scale. */
+    @Override public int heightFor(float scale, int padDp) {
+        return Math.round(topHFor(scale) + d(4 * ROW_H * scale + 3 * GAP_Y) + d((bb() ? BOT_ZONE : 0) + padDp));
+    }
+
     @Override protected void onMeasure(int ws, int hSpec) {
         int w = MeasureSpec.getSize(ws);
         if (w == 0) w = getResources().getDisplayMetrics().widthPixels;
-        setMeasuredDimension(w, Math.round(topH() + d(4 * ROW_H * hsEff() + 3 * GAP_Y) + d((bb() ? BOT_ZONE : 0) + botPad)));
+        setMeasuredDimension(w, heightFor(hsEff(), botPad));
     }
 
 private float rowFactor(int row, long now) {
@@ -460,6 +470,7 @@ private float rowFactor(int row, long now) {
                 else if (globeMode) Icons.globe(c, pStroke, cx, cy, u, tc); else Icons.smiley(c, pFill, pStroke, rf, cx, cy, u, tc);
                 break;
             case T_LANG: Icons.globe(c, pStroke, cx, cy, u, tc); break;
+            case T_HIDE: Icons.chevronDown(c, path, pStroke, cx, cy, u * 0.85f, tc); break;
             case T_TAB: Icons.tab(c, pStroke, cx, cy, u, tc); break;
             case T_CAPS: Icons.caps(c, pStroke, cx, cy, u, shift == 2 ? th.accent : tc); break;
             case T_LEFT: Icons.triangle(c, path, pFill, cx, cy, u, true, tc); break;

@@ -65,6 +65,7 @@ void build() {
         }
 
         if (page != 0) {
+            KeyPlan.hideKey = !bb();
             buildFromPlan(L, KeyPlan.symbols(lay, page, numRow), pad, full, gx, numRow ? y : ys, 0, kh, 0);
             finishKeys(L, gx);
             letters = "";
@@ -109,23 +110,8 @@ void build() {
             for (int j = 0; j < t2.length; j++) if (t2[j] == T_SPACE) w2[j] += w[i];
             w = w2; types = t2; break;
         }
-        if (punctLeft) {
-            int n = types.length, punct = -1, space = -1;
-            for (int i = 0; i < n; i++) {
-                if (types[i] == T_PUNCT) punct = i;
-                else if (types[i] == T_SPACE) space = i;
-            }
-            if (punct >= 0 && space >= 0) {
-                float pw = w[punct];
-                float[] w2 = new float[n]; int[] t2 = new int[n]; int q = 0;
-                for (int i = 0; i < n; i++) {
-                    if (types[i] == T_PUNCT) continue;
-                    if (types[i] == T_SPACE) { w2[q] = pw; t2[q++] = T_PUNCT; }
-                    w2[q] = w[i]; t2[q++] = types[i];
-                }
-                w = w2; types = t2;
-            }
-        }
+        BottomRow br = BottomRow.arrange(types, w, punctBeforeComma ? BottomRow.LEFT_OF_COMMA : punctLeft ? BottomRow.RIGHT_OF_COMMA : BottomRow.NORMAL, commaKey, bb() ? 0f : 40f);
+        types = br.types; w = br.weights;
         float tot = 0, x = pad, c123 = 0, cEn = 0;
         for (float v : w) tot += v;
         float avail = full - (w.length - 1) * gx;
@@ -156,7 +142,12 @@ void build() {
 @Override protected void onMeasure(int ws, int hSpec) {
         int w = MeasureSpec.getSize(ws);
         if (w == 0) w = getResources().getDisplayMetrics().widthPixels;
-        setMeasuredDimension(w, Math.round(d(showWords ? STRIP : 6) + d((numRow ? PITCH : 0) + 4 * PITCH) * hs + d((bb() ? BAR : BOT) + botPad)));
+        setMeasuredDimension(w, heightFor(hs, botPad));
+    }
+
+    /** Height of the board at a given key scale and bottom padding. Linear in the scale. */
+    @Override public int heightFor(float scale, int padDp) {
+        return Math.round(d(showWords ? STRIP : 6) + d((numRow ? PITCH : 0) + 4 * PITCH) * scale + d((bb() ? BAR : BOT) + padDp));
     }
 
 void draw0(Canvas c) {
@@ -285,6 +276,7 @@ void draw0(Canvas c) {
                 else Icons.enter(c, path, pStroke, cx, cy, u, Theme.fade(nc != 0 ? onN : (accent ? th.onAccent : th.keyText), pe));
                 break;
             case T_LANG: Icons.globe(c, pStroke, cx, cy, u * 0.9f, tc); break;
+            case T_HIDE: Icons.chevronDown(c, path, pStroke, cx, cy, u * 0.8f, tc); break;
             case T_TAB: Icons.tab(c, pStroke, cx, cy, u, tc); break;
             case T_CAPS: Icons.caps(c, pStroke, cx, cy, u, shift == 2 ? th.accent : tc); break;
             case T_LEFT: Icons.triangle(c, path, pFill, cx, cy, u, true, tc); break;

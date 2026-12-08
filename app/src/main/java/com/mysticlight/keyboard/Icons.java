@@ -162,6 +162,14 @@ final class Icons {
         c.drawPath(p, stroke);
     }
 
+    /** A small downward chevron, the collapse-keyboard icon. */
+    static void chevronDown(Canvas c, Path p, Paint stroke, float cx, float cy, float u, int color) {
+        stroke.setColor(color);
+        p.reset();
+        p.moveTo(cx - 7.5f * u, cy - 3.5f * u); p.lineTo(cx, cy + 4f * u); p.lineTo(cx + 7.5f * u, cy - 3.5f * u);
+        c.drawPath(p, stroke);
+    }
+
     static void pin(Canvas c, Paint fill, Paint stroke, float cx, float cy, float u, boolean on, int color) {
         stroke.setColor(color); fill.setColor(color);
         if (on) c.drawCircle(cx, cy - 3.5f * u, 4.2f * u, fill); else c.drawCircle(cx, cy - 3.5f * u, 4.2f * u, stroke);

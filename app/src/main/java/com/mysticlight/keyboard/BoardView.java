@@ -506,7 +506,7 @@ float offLetter, offMid, offSug, offPop;
         if (micBoxOn) postInvalidateDelayed(45, micBox[0], micBox[1], micBox[2], micBox[3]); else postInvalidateDelayed(45);
     }
 
-    static final int T_EMOJI = 6, T_MIC = 7, T_PUNCT = 8;
+    static final int T_EMOJI = 6, T_MIC = 7, T_PUNCT = 8, T_HIDE = 14;
 
     final Runnable rep = new Runnable() {
         @Override public void run() {
@@ -605,7 +605,7 @@ float offLetter, offMid, offSug, offPop;
 
     @Override public void setOverlay(View v) { overlay = v; }
 
-    boolean blockSlide(Key nk, Key cur) { return nk.type == T_BACK && (cur == null || cur.type != T_BACK); }
+    boolean blockSlide(Key nk, Key cur) { return (nk.type == T_BACK || nk.type == T_HIDE) && (cur == null || cur.type != nk.type); }
 
     void down(int id, float x, float y) {
         if (gesturing) return;
@@ -770,6 +770,7 @@ float offLetter, offMid, offSug, offPop;
             case T_RIGHT: lis.onCursor(1); break;
             case T_MIC: lis.onMic(); break;
             case T_PUNCT: lis.onChar(k.label != null ? k.label : "."); break;
+            case T_HIDE: lis.onHide(); break;
             default: break;
         }
     }
@@ -785,6 +786,7 @@ float offLetter, offMid, offSug, offPop;
             case KeyPlan.MIC: return T_MIC;
             case KeyPlan.PUNCT: return T_PUNCT;
             case KeyPlan.LANG: return T_LANG;
+            case KeyPlan.HIDE: return T_HIDE;
             case KeyPlan.TAB: return T_TAB;
             case KeyPlan.CAPS: return T_CAPS;
             case KeyPlan.LEFT: return T_LEFT;

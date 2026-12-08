@@ -26,6 +26,9 @@ interface Board {
     void setCommaKey(boolean on);
     void setShowWords(boolean v);
     void setHeightScale(float s);
+
+    /** Board height in pixels at a given key scale and bottom padding in dp. */
+    int heightFor(float scale, int padDp);
     void setSpaceCursor(boolean on);
     void setSpaceLang(boolean on, boolean vertical, int distDp);
     void setClearAll(boolean on, int holdMs);

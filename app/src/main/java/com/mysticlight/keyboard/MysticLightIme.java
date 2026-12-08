@@ -140,7 +140,9 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         return Math.max(0.5f, 1f - RAIL_DP * getResources().getDisplayMetrics().density / total);
     }
     private ResizeOverlay resizer;
-    private float dragL, dragR, dragPctH, dragBaseH = 1f, dragTotalW = 1f, dragPad;
+    private float dragL, dragR, dragPctH, dragTotalW = 1f, dragPad;
+    /** The keyboard's total height in px while the resize tool is open. The top handle changes it, the bottom handle does not. */
+    private float dragH;
     private boolean dragWidthChanged, dragHeightChanged, dragPadChanged, resizeDirty, framePending, frameWidth;
     private android.animation.ValueAnimator resizeAnim;
     private boolean autoPair;
@@ -156,7 +158,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             if (frameWidth) { frameWidth = false; applyPads(dragL, dragR); }
             // The window is a fixed size now, so siblings are not re-measured on their own. Do it explicitly.
             if (side != null) side.requestLayout();
-            if (resizer != null) { resizer.requestLayout(); resizer.invalidate(); }
+            if (resizer != null) { resizer.setBottomInset(Math.round(dragPad) * getResources().getDisplayMetrics().density); resizer.requestLayout(); resizer.invalidate(); }
         }
     };
     private SharedPreferences cfg, state;
@@ -633,6 +635,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         }
         boolean punctLeftOn = "left".equals(cfg.getString(P() + "dotpos", "right"));
         KeyPlan.punctLeft = punctLeftOn;
+        KeyPlan.punctBeforeComma = "beforecomma".equals(cfg.getString(P() + "dotpos", "right"));
         kv.setPunctLeft(punctLeftOn);
         kv.setPunctBeforeComma("beforecomma".equals(cfg.getString(P() + "dotpos", "right")));
         boolean langKeyOn = cfg.getBoolean(P() + "langkey", false);
@@ -1497,6 +1500,9 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
 
     private boolean commaKeyOn;
 
+    /** The collapse key: hide the keyboard, like the system's own hide button. */
+    @Override public void onHide() { requestHideSelf(0); }
+
     @Override public void onEmojiKey(boolean longPress) {
         if (commaKeyOn) { if (longPress) showEmoji(); return; }
         boolean globe = cfg.getBoolean(P() + "globe", false);
@@ -1826,7 +1832,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         float[] pd0 = padsFor(curMode());
         dragL = pd0[0]; dragR = pd0[1];
         dragPad = Math.max(0, Math.min(40, cfg.getInt(P() + "botpad", 0)));
-        dragBaseH = Math.max(1f, kvView.getHeight() / (dragPctH / 100f * mul));
+        dragH = Math.max(1, kvView.getHeight());
         dragWidthChanged = dragHeightChanged = dragPadChanged = resizeDirty = false;
         // Reserve the room the keyboard can grow into, once. The window then stays one size for the whole
         // session and the app behind it is not laid out again on every frame of the drag.
@@ -1838,6 +1844,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         root.setMinimumHeight(entryH + resizeHeadroomPx);
         resizer = new ResizeOverlay(this, activeTheme(), kvView);
         resizer.setBadge(resizeBadge());
+        resizer.setBottomInset(Math.round(dragPad) * den);
         resizer.setListener(new ResizeOverlay.Listener() {
             @Override public boolean onResize(int handle, float dx, float dy) { return resizeBy(handle, dx, dy); }
             @Override public void onResizeEnd() { commitResize(); }
@@ -1879,24 +1886,35 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         if (resizeAnim != null && resizeAnim.isRunning()) resizeAnim.cancel();
         boolean ok = true;
 
+        float den = getResources().getDisplayMetrics().density, mul = Ui.heightMul(this);
         if (handle == ResizeOverlay.TOP) {
-            float pct = dragPctH - dy / dragBaseH * 100f;
+            // The top edge follows the finger exactly: the bottom edge and the padding stay where they are.
+            int padI = Math.round(dragPad);
+            float want = dragH - dy;
+            float sc = scaleForHeight(want, padI), pct = sc / mul * 100f;
             float cp = Math.max(80f, Math.min(160f, pct));
             if (cp != pct) ok = false;
             if (Float.compare(cp, dragPctH) != 0) {
                 dragPctH = cp;
+                dragH = kv.heightFor(cp / 100f * mul, padI);
                 dragHeightChanged = resizeDirty = true;
                 requestFrame(false);
             }
         } else if (handle == ResizeOverlay.BOTTOM) {
-            // The bottom edge sets the padding under the keys; the keys grow by what the padding gives up.
-            float den = getResources().getDisplayMetrics().density;
+            // The keys' bottom edge follows the finger exactly: the top edge stays put, the padding gives or takes the room.
             float pad = dragPad - dy / den;
             float cl = Math.max(0f, Math.min(40f, pad));
             if (cl != pad) ok = false;
-            float pct = dragPctH + (dragPad - cl) * den / dragBaseH * 100f;
+            int padI = Math.round(cl);
+            float sc = scaleForHeight(dragH, padI), pct = sc / mul * 100f;
             float cp = Math.max(80f, Math.min(160f, pct));
-            if (cp != pct) { ok = false; cl = dragPad - (cp - dragPctH) * dragBaseH / 100f / den; }
+            if (cp != pct) {
+                ok = false;
+                // The keys cannot grow or shrink any further, so the padding stops here as well.
+                float keysOnly = kv.heightFor(cp / 100f * mul, 0);
+                cl = Math.max(0f, Math.min(40f, (dragH - keysOnly) / den));
+                padI = Math.round(cl);
+            }
             if (cl != dragPad || cp != dragPctH) {
                 dragPad = cl; dragPctH = cp;
                 dragHeightChanged = dragPadChanged = resizeDirty = true;
@@ -1922,6 +1940,12 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         }
         if (resizer != null) resizer.setBadge(resizeBadge());
         return ok;
+    }
+
+    /** The key scale that makes the board exactly targetPx tall with the given bottom padding. */
+    private float scaleForHeight(float targetPx, int padDp) {
+        float s = ResizeMath.solveScale(targetPx, kv.heightFor(1f, padDp), kv.heightFor(2f, padDp));
+        return Float.isNaN(s) ? dragPctH / 100f * Ui.heightMul(this) : s;
     }
 
     /** Applies pending size changes once per display frame instead of once per touch event. */
@@ -1967,6 +1991,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
                 dragL = l0 + (l1 - l0) * t;
                 dragR = r0 + (r1 - r0) * t;
                 dragPad = p0 + (p1 - p0) * t;
+                dragH = kv.heightFor(dragPctH / 100f * Ui.heightMul(MysticLightIme.this), Math.round(dragPad));
                 requestFrame(true);
                 if (resizer != null) resizer.setBadge(resizeBadge());
             }

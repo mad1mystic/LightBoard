@@ -28,6 +28,17 @@ final class ResizeMath {
         return new float[]{Math.max(0f, l), Math.max(0f, r)};
     }
 
+    /**
+     * The keyboard's height is linear in its scale: height = a + b * scale. Given the height at scale 1 and scale 2,
+     * returns the scale that gives targetPx, or NaN when the height does not depend on the scale.
+     */
+    static float solveScale(float targetPx, float heightAt1, float heightAt2) {
+        float b = heightAt2 - heightAt1;
+        if (b <= 0f) return Float.NaN;
+        float a = heightAt1 - b;
+        return (targetPx - a) / b;
+    }
+
     /** Clamps one side's padding to [min, 50 - otherSide], so the sides stay independent but the board stays wide enough. */
     static float clampSide(float want, float min, float otherSide) {
         float hi = Math.max(min, (100f - MIN_WIDTH) - otherSide);
