@@ -61,11 +61,6 @@ final class ResizeOverlay extends View {
         setClickable(true);
     }
 
-    private float bottomInset;
-
-    /** Space below the keys that belongs to the bottom padding, not to the board. The frame and bottom handle stop above it. */
-    void setBottomInset(float px) { bottomInset = Math.max(0f, px); }
-
     void setListener(Listener l) { lis = l; }
 
     void setBadge(String s) { badge = s; invalidate(); }
@@ -85,7 +80,7 @@ final class ResizeOverlay extends View {
     private void computeFrame() {
         // The keyboard's bounds in this layer's own coordinates. The layer is bottom-anchored and may be shorter
         // than the window, so the two views' offsets must be subtracted.
-        if (target != null) frame.set(target.getLeft() - getLeft(), target.getTop() - getTop(), target.getRight() - getLeft(), target.getBottom() - getTop() - bottomInset);
+        if (target != null) frame.set(target.getLeft() - getLeft(), target.getTop() - getTop(), target.getRight() - getLeft(), target.getBottom() - getTop());
         else frame.set(0, 0, getWidth(), getHeight());
     }
 
@@ -100,7 +95,7 @@ final class ResizeOverlay extends View {
     private float hy(int i) {
         switch (i) {
             case TOP: return frame.top + 18 * den;
-            case BOTTOM: return frame.bottom - 18 * den;
+            case BOTTOM: return frame.bottom - 15 * den;
             default: return frame.centerY();
         }
     }

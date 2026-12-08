@@ -10,7 +10,7 @@ import java.util.ArrayList;
 final class MaterialView extends BoardView {
 
     { numRow = true; }
-    private static final float PITCH = 46, STRIP = 48, PAD = 4, GAP = 4, BOT = 2, BAR = 46;
+    private static final float PITCH = 46, STRIP = 48, PAD = 4, GAP = 4, BAR = 46;
 
 private boolean logoOn;
 
@@ -146,7 +146,12 @@ void build() {
 
     /** Height of the board at a given key scale and bottom padding. Linear in the scale. */
     @Override public int heightFor(float scale, int padDp) {
-        return Math.round(d(showWords ? STRIP : 6) + d((numRow ? PITCH : 0) + 4 * PITCH) * scale + d((bb() ? BAR : BOT) + padDp));
+        float content = d(showWords ? STRIP : 6) + d((numRow ? PITCH : 0) + 4 * PITCH) * scale;
+        // The bottom key row ends d(4.5) above the content height. Without the bottom icon bar the
+        // panel edge sits 1dp under that row, so the keys are flush with the keyboard instead of
+        // floating 6.5dp above it. With the bar the icons own the space below the keys.
+        float tail = bb() ? d(BAR) : -d(3.5f);
+        return Math.round(content + tail + d(padDp));
     }
 
 void draw0(Canvas c) {

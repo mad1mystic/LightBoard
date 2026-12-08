@@ -56,14 +56,15 @@ final class KeyPlan {
 
     private static void bottomSym(KeyPlan p, Layouts.L lay, String l, String r) {
         ArrayList<Spec> b = p.row();
-        boolean pair = punctLeft && ",".equals(l), before = punctBeforeComma && ",".equals(l);
+        // The comma key is not repeated on the symbol page; only the period stays. The page-2
+        // comparison keys (< and >) are kept. Every row still totals 10 units so it fills the
+        // board instead of being left-aligned with a gap on the right.
+        boolean comma = ",".equals(l);
         b.add(new Spec(PAGE, abc(lay), 1.5f, 0, false));
-        if (before) b.add(new Spec(PUNCT, r, 1f, 0, false));
-        b.add(new Spec(PUNCT, l, 1f, 0, false));
-        if (pair) b.add(new Spec(PUNCT, r, 1f, 0, false));
+        if (!comma) b.add(new Spec(PUNCT, l, 1f, 0, false));
         kind(b, EMOJI, 1f);
-        kind(b, SPACE, pair || before ? 3f : 4f);
-        if (!pair && !before) b.add(new Spec(PUNCT, r, 1f, 0, false));
+        kind(b, SPACE, comma ? 5f : 4f);
+        b.add(new Spec(PUNCT, r, 1f, 0, false));
         kind(b, ENTER, 1.5f);
     }
 

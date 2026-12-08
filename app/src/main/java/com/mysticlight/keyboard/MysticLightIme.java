@@ -154,11 +154,11 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             framePending = false;
             if (kv == null) return;
             kv.setHeightScale(dragPctH / 100f * Ui.heightMul(MysticLightIme.this));
-            kv.setBottomPad(Math.round(dragPad));
+            kv.setBottomPad(0);
             if (frameWidth) { frameWidth = false; applyPads(dragL, dragR); }
             // The window is a fixed size now, so siblings are not re-measured on their own. Do it explicitly.
             if (side != null) side.requestLayout();
-            if (resizer != null) { resizer.setBottomInset(Math.round(dragPad) * getResources().getDisplayMetrics().density); resizer.requestLayout(); resizer.invalidate(); }
+            if (resizer != null) { resizer.requestLayout(); resizer.invalidate(); }
         }
     };
     private SharedPreferences cfg, state;
@@ -660,7 +660,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         kv.setHeightScale(cfg.getInt("height", cfg.getInt(P() + "height", 100)) / 100f * Ui.heightMul(this));
         Layouts.curOverride = cfg.getString("currency", "");
         kv.setTextScale(Ui.textMul(this));
-        kv.setBottomPad(cfg.getInt(P() + "botpad", 0));
+        kv.setBottomPad(0);
         kv.setFontScale(cfg.getInt(P() + "font", 100) / 100f);
         kv.setBold(cfg.getBoolean(P() + "bold", false));
 
@@ -1195,27 +1195,16 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         if (p == ',') {
             doIt = !Character.isDigit(before) && before != ' ';
         } else {
-
+            // A letter right before the sentence punctuation is enough. The dictionary check used to
+            // gate this, which made the space disappear whenever the lexicon was not loaded yet.
             boolean longWord = b.length() >= 3 && Learner.wordChar(b.charAt(b.length() - 3));
-            doIt = Character.isLetter(before) && longWord && wordBeforeIsKnown(ic);
+            doIt = Character.isLetter(before) && longWord;
         }
         if (!doIt) return out;
         ic.commitText(" ", 1);
         if (autoCaps && SENTENCE_END.indexOf(p) >= 0 && ei != null && (ei.inputType & InputType.TYPE_TEXT_FLAG_CAP_SENTENCES) != 0)
             out = out.toUpperCase(Locale.ROOT);
         return out;
-    }
-
-    private boolean wordBeforeIsKnown(InputConnection ic) {
-        Lexicon lex = Lexicon.peek(lay.id);
-        if (lex == null || lex.n < 15000) return false;
-        CharSequence b = tb(ic, 34);
-        if (b == null) return false;
-        int e = b.length() - 1, s = e;
-        while (s > 0 && Learner.wordChar(b.charAt(s - 1))) s--;
-        if (e - s < 2) return false;
-        String w = b.subSequence(s, e).toString().toLowerCase(Locale.ROOT);
-        return lex.contains(w) || learner.isUser(w);
     }
 
     @Override public void onBack() { try { onBackImpl(); } catch (RuntimeException e) { Diag.save(this, e); } }
@@ -1481,7 +1470,9 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     private void applyFlags() {
         suggestOn = fieldOk && lay.own();
         acOn = suggestOn && cfg.getBoolean("autocorrect", true);
-        autoSpace = suggestOn && !addrField && cfg.getBoolean("autospace", true);
+        // Auto-space after . and , is a plain typing aid: it must not depend on the dictionary
+        // being loaded, otherwise it silently stops working when suggestions are unavailable.
+        autoSpace = fieldOk && !addrField && cfg.getBoolean("autospace", true);
         autoPair = !pwdField && !addrField && cfg.getBoolean("autopair", true);
         pairClose.setLength(0);
         if (kv != null) kv.setSwipeEnabled(suggestOn && cfg.getBoolean("swipe", true));
@@ -1836,7 +1827,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         dragPctH = heightPct();
         float[] pd0 = padsFor(curMode());
         dragL = pd0[0]; dragR = pd0[1];
-        dragPad = Math.max(0, Math.min(40, cfg.getInt(P() + "botpad", 0)));
+        dragPad = 0f;
         dragH = Math.max(1, kvView.getHeight());
         dragWidthChanged = dragHeightChanged = dragPadChanged = resizeDirty = false;
         // Reserve the room the keyboard can grow into, once. The window then stays one size for the whole
@@ -1849,7 +1840,6 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         root.setMinimumHeight(entryH + resizeHeadroomPx);
         resizer = new ResizeOverlay(this, activeTheme(), kvView);
         resizer.setBadge(resizeBadge());
-        resizer.setBottomInset(Math.round(dragPad) * den);
         resizer.setListener(new ResizeOverlay.Listener() {
             @Override public boolean onResize(int handle, float dx, float dy) { return resizeBy(handle, dx, dy); }
             @Override public void onResizeEnd() { commitResize(); }
@@ -1891,38 +1881,30 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         if (resizeAnim != null && resizeAnim.isRunning()) resizeAnim.cancel();
         boolean ok = true;
 
-        float den = getResources().getDisplayMetrics().density, mul = Ui.heightMul(this);
+        float mul = Ui.heightMul(this);
         if (handle == ResizeOverlay.TOP) {
-            // The top edge follows the finger exactly: the bottom edge and the padding stay where they are.
-            int padI = Math.round(dragPad);
+            // The top edge follows the finger exactly: the bottom edge stays where it is.
             float want = dragH - dy;
-            float sc = scaleForHeight(want, padI), pct = sc / mul * 100f;
+            float sc = scaleForHeight(want, 0), pct = sc / mul * 100f;
             float cp = Math.max(80f, Math.min(160f, pct));
             if (cp != pct) ok = false;
             if (Float.compare(cp, dragPctH) != 0) {
                 dragPctH = cp;
-                dragH = kv.heightFor(cp / 100f * mul, padI);
+                dragH = kv.heightFor(cp / 100f * mul, 0);
                 dragHeightChanged = resizeDirty = true;
                 requestFrame(false);
             }
         } else if (handle == ResizeOverlay.BOTTOM) {
-            // The keys' bottom edge follows the finger exactly: the top edge stays put, the padding gives or takes the room.
-            float pad = dragPad - dy / den;
-            float cl = Math.max(0f, Math.min(40f, pad));
-            if (cl != pad) ok = false;
-            int padI = Math.round(cl);
-            float sc = scaleForHeight(dragH, padI), pct = sc / mul * 100f;
+            // The bottom edge resizes the keyboard height. There is no bottom padding any more, so the
+            // keys stay flush with the panel and the resize frame matches the visible keyboard.
+            float want = dragH + dy;
+            float sc = scaleForHeight(want, 0), pct = sc / mul * 100f;
             float cp = Math.max(80f, Math.min(160f, pct));
-            if (cp != pct) {
-                ok = false;
-                // The keys cannot grow or shrink any further, so the padding stops here as well.
-                float keysOnly = kv.heightFor(cp / 100f * mul, 0);
-                cl = Math.max(0f, Math.min(40f, (dragH - keysOnly) / den));
-                padI = Math.round(cl);
-            }
-            if (cl != dragPad || cp != dragPctH) {
-                dragPad = cl; dragPctH = cp;
-                dragHeightChanged = dragPadChanged = resizeDirty = true;
+            if (cp != pct) ok = false;
+            if (Float.compare(cp, dragPctH) != 0) {
+                dragPctH = cp;
+                dragH = kv.heightFor(cp / 100f * mul, 0);
+                dragHeightChanged = resizeDirty = true;
                 requestFrame(false);
             }
         }
@@ -1970,10 +1952,9 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
                 ed.putInt("padl" + mode, Math.round(dragL * 10f)).putInt("padr" + mode, Math.round(dragR * 10f));
                 ed.putInt("width", Math.max(50, Math.min(100, Math.round(100f - dragL - dragR))));
             }
-            if (dragPadChanged) ed.putInt(P() + "botpad", Math.round(dragPad));
             ed.apply();
             if (dragHeightChanged && kv != null) kv.setHeightScale(dragPctH / 100f * Ui.heightMul(this));
-            if (dragPadChanged && kv != null) kv.setBottomPad(Math.round(dragPad));
+            if (kv != null) kv.setBottomPad(0);
             if (dragWidthChanged) { ohApplied = -1; applyOneHand(false); }
             dragWidthChanged = dragHeightChanged = dragPadChanged = false;
             resizeDirty = false;
@@ -2068,6 +2049,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
                     @Override public void onResizeOpen() { openResizer(); }
                     @Override public void onCollapse() { onHide(); }
                     @Override public void onNormal() { restoreNormal(); }
+                    @Override public void onLang() { MysticLightIme.this.onLang(); }
                 });
                 root.addView(side, new FrameLayout.LayoutParams(free, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.BOTTOM));
             }

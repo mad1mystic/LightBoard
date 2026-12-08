@@ -48,17 +48,27 @@ public class KeyPlanSymbolsTest {
         return k;
     }
 
-    @Test public void symbolBottomRowFollowsThePeriodSetting() {
+    @Test public void symbolBottomRowHasNoCommaAndStillFillsTheWidth() {
         boolean left = KeyPlan.punctLeft, before = KeyPlan.punctBeforeComma;
         try {
-            KeyPlan.punctLeft = false; KeyPlan.punctBeforeComma = false;
-            assertArrayEquals(new int[]{KeyPlan.PAGE, KeyPlan.PUNCT, KeyPlan.EMOJI, KeyPlan.SPACE, KeyPlan.PUNCT, KeyPlan.ENTER}, bottomKinds(KeyPlan.symbols(Layouts.EN, 1)));
-            KeyPlan.punctBeforeComma = true;
-            assertArrayEquals(new int[]{KeyPlan.PAGE, KeyPlan.PUNCT, KeyPlan.PUNCT, KeyPlan.EMOJI, KeyPlan.SPACE, KeyPlan.ENTER}, bottomKinds(KeyPlan.symbols(Layouts.EN, 1)));
-            KeyPlan.punctBeforeComma = false; KeyPlan.punctLeft = true;
-            assertArrayEquals(new int[]{KeyPlan.PAGE, KeyPlan.PUNCT, KeyPlan.PUNCT, KeyPlan.EMOJI, KeyPlan.SPACE, KeyPlan.ENTER}, bottomKinds(KeyPlan.symbols(Layouts.EN, 1)));
+            for (int dot = 0; dot < 3; dot++) {
+                KeyPlan.punctLeft = dot == 1; KeyPlan.punctBeforeComma = dot == 2;
+                KeyPlan one = KeyPlan.symbols(Layouts.EN, 1);
+                assertArrayEquals(new int[]{KeyPlan.PAGE, KeyPlan.EMOJI, KeyPlan.SPACE, KeyPlan.PUNCT, KeyPlan.ENTER}, bottomKinds(one));
+                assertTotal(one, 10f);
+                KeyPlan two = KeyPlan.symbols(Layouts.EN, 2);
+                assertArrayEquals(new int[]{KeyPlan.PAGE, KeyPlan.PUNCT, KeyPlan.EMOJI, KeyPlan.SPACE, KeyPlan.PUNCT, KeyPlan.ENTER}, bottomKinds(two));
+                assertTotal(two, 10f);
+            }
         } finally {
             KeyPlan.punctLeft = left; KeyPlan.punctBeforeComma = before;
         }
+    }
+
+    private static void assertTotal(KeyPlan p, float expected) {
+        java.util.List<KeyPlan.Spec> row = p.rows.get(p.rows.size() - 1);
+        float total = 0f;
+        for (KeyPlan.Spec s : row) total += s.w;
+        assertEquals(expected, total, 0.0001f);
     }
 }

@@ -886,6 +886,16 @@ String clipDisp;
 
     boolean bb() { return bottomBar && numpad == 0 && !tablet; }
 
+    /** Vertical centre of the lowest key of the given type, in the board's own coordinates, or -1. */
+    float centerYOf(int type) {
+        float best = -1f;
+        for (Key k : keys) if (k.type == type) {
+            float cy = (k.t + k.b) / 2f;
+            if (cy > best) best = cy;
+        }
+        return best;
+    }
+
     void buzz(int c) { if (haptic) Haptic.tap(this, c); }
 
     public void cancelTouches() {
