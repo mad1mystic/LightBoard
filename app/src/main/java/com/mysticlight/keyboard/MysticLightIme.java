@@ -141,6 +141,9 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     }
     private ResizeOverlay resizer;
     private float dragL, dragR, dragPctH, dragTotalW = 1f, dragPad;
+    private final ResizeMath.HeightFn heightFn = new ResizeMath.HeightFn() {
+        @Override public float at(float scale, int padDp) { return kv == null ? 0f : kv.heightFor(scale, padDp); }
+    };
     /** The keyboard's total height in px while the resize tool is open. The top handle changes it, the bottom handle does not. */
     private float dragH;
     private boolean dragWidthChanged, dragHeightChanged, dragPadChanged, resizeDirty, framePending, frameWidth;
@@ -154,11 +157,11 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             framePending = false;
             if (kv == null) return;
             kv.setHeightScale(dragPctH / 100f * Ui.heightMul(MysticLightIme.this));
-            kv.setBottomPad(0);
+            kv.setBottomPad(Math.round(dragPad));
             if (frameWidth) { frameWidth = false; applyPads(dragL, dragR); }
             // The window is a fixed size now, so siblings are not re-measured on their own. Do it explicitly.
             if (side != null) side.requestLayout();
-            if (resizer != null) { resizer.requestLayout(); resizer.invalidate(); }
+            if (resizer != null) { resizer.setBottomInset(Math.round(dragPad) * getResources().getDisplayMetrics().density); resizer.requestLayout(); resizer.invalidate(); }
         }
     };
     private SharedPreferences cfg, state;
@@ -660,7 +663,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         kv.setHeightScale(cfg.getInt("height", cfg.getInt(P() + "height", 100)) / 100f * Ui.heightMul(this));
         Layouts.curOverride = cfg.getString("currency", "");
         kv.setTextScale(Ui.textMul(this));
-        kv.setBottomPad(0);
+        kv.setBottomPad(Math.max(0, Math.min(40, cfg.getInt(P() + "botpad", 0))));
         kv.setFontScale(cfg.getInt(P() + "font", 100) / 100f);
         kv.setBold(cfg.getBoolean(P() + "bold", false));
 
@@ -1826,7 +1829,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         dragPctH = heightPct();
         float[] pd0 = padsFor(curMode());
         dragL = pd0[0]; dragR = pd0[1];
-        dragPad = 0f;
+        dragPad = Math.max(0, Math.min(40, cfg.getInt(P() + "botpad", 0)));
         dragH = Math.max(1, kvView.getHeight());
         dragWidthChanged = dragHeightChanged = dragPadChanged = resizeDirty = false;
         // Reserve the room the keyboard can grow into, once. The window then stays one size for the whole
@@ -1839,6 +1842,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         root.setMinimumHeight(entryH + resizeHeadroomPx);
         resizer = new ResizeOverlay(this, activeTheme(), kvView);
         resizer.setBadge(resizeBadge());
+        resizer.setBottomInset(Math.round(dragPad) * den);
         resizer.setListener(new ResizeOverlay.Listener() {
             @Override public boolean onResize(int handle, float dx, float dy) { return resizeBy(handle, dx, dy); }
             @Override public void onResizeEnd() { commitResize(); }
@@ -1881,30 +1885,31 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         boolean ok = true;
 
         float mul = Ui.heightMul(this);
+        float den = getResources().getDisplayMetrics().density;
         if (handle == ResizeOverlay.TOP) {
-            // The top edge follows the finger exactly: the bottom edge stays where it is.
-            float want = dragH - dy;
-            float sc = scaleForHeight(want, 0), pct = sc / mul * 100f;
-            float cp = Math.max(80f, Math.min(160f, pct));
-            if (cp != pct) ok = false;
-            if (Float.compare(cp, dragPctH) != 0) {
-                dragPctH = cp;
-                dragH = kv.heightFor(cp / 100f * mul, 0);
-                dragHeightChanged = resizeDirty = true;
-                requestFrame(false);
+            // The top edge follows the finger. The bottom edge and the bottom padding stay where they are.
+            float[] t = ResizeMath.topDrag(heightFn, dragH, Math.round(dragPad), dy, mul, 80f, 160f);
+            if (!Float.isNaN(t[0])) {
+                if (t[2] != 0f) ok = false;
+                if (Float.compare(t[0], dragPctH) != 0) {
+                    dragPctH = t[0];
+                    dragH = t[1];
+                    dragHeightChanged = resizeDirty = true;
+                    requestFrame(false);
+                }
             }
         } else if (handle == ResizeOverlay.BOTTOM) {
-            // The bottom edge resizes the keyboard height. There is no bottom padding any more, so the
-            // keys stay flush with the panel and the resize frame matches the visible keyboard.
-            float want = dragH + dy;
-            float sc = scaleForHeight(want, 0), pct = sc / mul * 100f;
-            float cp = Math.max(80f, Math.min(160f, pct));
-            if (cp != pct) ok = false;
-            if (Float.compare(cp, dragPctH) != 0) {
-                dragPctH = cp;
-                dragH = kv.heightFor(cp / 100f * mul, 0);
-                dragHeightChanged = resizeDirty = true;
-                requestFrame(false);
+            // The bottom edge follows the finger. The top edge stays: the padding under the keys takes or gives the
+            // room, and the keys rescale to fit, so this is a bottom resize and not a second top handle.
+            float[] bd = ResizeMath.bottomDrag(heightFn, dragH, dragPad, dy, den, mul, 80f, 160f, 40f);
+            if (!Float.isNaN(bd[1])) {
+                if (bd[2] != 0f) ok = false;
+                if (bd[0] != dragPad || bd[1] != dragPctH) {
+                    dragPad = bd[0];
+                    dragPctH = bd[1];
+                    dragHeightChanged = dragPadChanged = resizeDirty = true;
+                    requestFrame(false);
+                }
             }
         }
 
@@ -1951,9 +1956,10 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
                 ed.putInt("padl" + mode, Math.round(dragL * 10f)).putInt("padr" + mode, Math.round(dragR * 10f));
                 ed.putInt("width", Math.max(50, Math.min(100, Math.round(100f - dragL - dragR))));
             }
+            if (dragPadChanged) ed.putInt(P() + "botpad", Math.round(dragPad));
             ed.apply();
             if (dragHeightChanged && kv != null) kv.setHeightScale(dragPctH / 100f * Ui.heightMul(this));
-            if (kv != null) kv.setBottomPad(0);
+            if (dragPadChanged && kv != null) kv.setBottomPad(Math.round(dragPad));
             if (dragWidthChanged) { ohApplied = -1; applyOneHand(false); }
             dragWidthChanged = dragHeightChanged = dragPadChanged = false;
             resizeDirty = false;

@@ -406,6 +406,7 @@ public final class SettingsActivity extends Activity {
         row(c2, segment(t("Клавиша точки"), p + "dotpos", "right", null, "right", t("Обычная"), "beforecomma", t("Слева от запятой"), "left", t("Справа от запятой")));
         row(c2, slider(t("Закругление клавиш"), p + "round", Ui.defRound(this, !material), 0, 100, " %"));
         row(c2, slider(t("Закругление клавиатуры"), p + "panelround", material ? 18 : 16, 0, 32, " dp"));
+        row(c2, slider(t("Нижний отступ"), p + "botpad", 0, 0, 40, " dp"));
         row(c2, slider(t("Нижний зазор (жесты)"), "gesturegap", 8, 0, 32, " dp"));
         row(c2, toggle(t("Скрыть системную панель клавиатуры"), null, "hidesysbar", false, null));
         row(c2, slider(t("Размер шрифта"), p + "font", 100, 70, 140, " %"));

@@ -39,6 +39,40 @@ final class ResizeMath {
         return (targetPx - a) / b;
     }
 
+    /** The board's height in px for a key scale and a bottom padding in dp. */
+    interface HeightFn { float at(float scale, int padDp); }
+
+    private static float clamp(float v, float lo, float hi) { return Math.max(lo, Math.min(hi, v)); }
+
+    /**
+     * Dragging the bottom edge. The bottom padding takes or gives the room and the keys rescale so the total
+     * height, and with it the top edge, stays where it is. Returns {padDp, scalePercent, pinned (1 or 0)}.
+     */
+    static float[] bottomDrag(HeightFn f, float totalPx, float padDp, float dyPx, float den, float mul,
+                              float minPct, float maxPct, float maxPad) {
+        float want = padDp - dyPx / den;
+        float cl = clamp(want, 0f, maxPad);
+        boolean pinned = cl != want;
+        int padI = Math.round(cl);
+        float pct = solveScale(totalPx, f.at(1f, padI), f.at(2f, padI)) / mul * 100f;
+        if (Float.isNaN(pct)) return new float[]{padDp, Float.NaN, 1f};
+        float cp = clamp(pct, minPct, maxPct);
+        if (cp != pct) {
+            // The keys cannot grow or shrink any further, so the padding stops here as well.
+            pinned = true;
+            cl = clamp((totalPx - f.at(cp / 100f * mul, 0)) / den, 0f, maxPad);
+        }
+        return new float[]{cl, cp, pinned ? 1f : 0f};
+    }
+
+    /** Dragging the top edge up (dy < 0) or down. The bottom edge and the padding stay. Returns {scalePercent, totalPx, pinned}. */
+    static float[] topDrag(HeightFn f, float totalPx, int padDp, float dyPx, float mul, float minPct, float maxPct) {
+        float pct = solveScale(totalPx - dyPx, f.at(1f, padDp), f.at(2f, padDp)) / mul * 100f;
+        if (Float.isNaN(pct)) return new float[]{Float.NaN, totalPx, 1f};
+        float cp = clamp(pct, minPct, maxPct);
+        return new float[]{cp, f.at(cp / 100f * mul, padDp), cp != pct ? 1f : 0f};
+    }
+
     /** Clamps one side's padding to [min, 50 - otherSide], so the sides stay independent but the board stays wide enough. */
     static float clampSide(float want, float min, float otherSide) {
         float hi = Math.max(min, (100f - MIN_WIDTH) - otherSide);

@@ -56,4 +56,46 @@ public class ResizeMathTest {
         assertEquals(0.8f, ResizeMath.solveScale(340f, 400f, 700f), EPS);
         assertEquals(true, Float.isNaN(ResizeMath.solveScale(500f, 400f, 400f)));
     }
+
+    // height = 100 + 300 * scale + pad * 3 (a density of 3 px per dp), so 400 px at scale 1 with no padding
+    private static final ResizeMath.HeightFn F = new ResizeMath.HeightFn() {
+        @Override public float at(float scale, int padDp) { return 100f + 300f * scale + padDp * 3f; }
+    };
+
+    @Test public void bottomEdgeDragKeepsTheTopEdgeFixed() {
+        // Finger moves up 30 px: the padding grows 10 dp and the keys shrink by exactly that room.
+        float[] r = ResizeMath.bottomDrag(F, 400f, 0f, -30f, 3f, 1f, 80f, 160f, 40f);
+        assertEquals(10f, r[0], 0.01f);
+        assertEquals(90f, r[1], 0.05f);
+        assertEquals(0f, r[2], 0f);
+        float scale = r[1] / 100f;
+        assertEquals(400f, F.at(scale, Math.round(r[0])), 1.5f);
+    }
+
+    @Test public void bottomEdgeStopsAtZeroPaddingWhenDraggedDown() {
+        float[] r = ResizeMath.bottomDrag(F, 400f, 0f, 30f, 3f, 1f, 80f, 160f, 40f);
+        assertEquals(0f, r[0], 0f);
+        assertEquals(100f, r[1], 0.05f);
+        assertEquals(1f, r[2], 0f);
+    }
+
+    @Test public void bottomEdgeStopsWhereTheKeysCannotShrinkAnyMore() {
+        float[] r = ResizeMath.bottomDrag(F, 400f, 0f, -120f, 3f, 1f, 80f, 160f, 40f);
+        assertEquals(80f, r[1], 0.05f);
+        assertEquals(20f, r[0], 0.05f);
+        assertEquals(1f, r[2], 0f);
+    }
+
+    @Test public void topEdgeDragChangesTheHeightAndLeavesThePaddingAlone() {
+        float[] r = ResizeMath.topDrag(F, 400f, 0, -30f, 1f, 80f, 160f);
+        assertEquals(110f, r[0], 0.05f);
+        assertEquals(430f, r[1], 0.5f);
+        assertEquals(0f, r[2], 0f);
+    }
+
+    @Test public void topEdgeStopsAtTheLimits() {
+        float[] r = ResizeMath.topDrag(F, 400f, 0, 300f, 1f, 80f, 160f);
+        assertEquals(80f, r[0], 0.05f);
+        assertEquals(1f, r[2], 0f);
+    }
 }
