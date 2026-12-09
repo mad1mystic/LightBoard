@@ -570,6 +570,8 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             neon |= Theme.setBorder(i, cfg.getInt(P() + "bd_" + Ui.NEON_IDS[i], 0));
         }
         neon |= Theme.setBorder(Theme.BORDER_OTHER, cfg.getInt(P() + "bd_other", 0));
+        neon |= Theme.setBorder(Theme.BORDER_ALL, cfg.getInt(P() + "bd_all", 0));
+        neon |= Theme.setSym(Theme.SYM_ALL, cfg.getInt(P() + "sym_all", 0));
         neon |= Theme.setSym(Theme.SYM_HINT, cfg.getInt(P() + "sym_hint", 0));
         neon |= Theme.setSym(Theme.SYM_PAGE, cfg.getInt(P() + "sym_page", 0));
         neon |= Theme.setFx(cfg.getInt(P() + "neon_glow", 60), cfg.getInt(P() + "neon_bw", 2) * 2, cfg.getBoolean(P() + "neon_sign", false));
@@ -654,6 +656,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         syncModes();
         kv.setHaptic(cfg.getBoolean("haptic", true));
         Haptic.pct = Math.max(10, Math.min(100, cfg.getInt("hapticpct", 60)));
+        kv.setClipRight(cfg.getBoolean("clipright", false));
         kv.setLongPressMs(cfg.getInt("lpms", 350));
         soundOn = cfg.getBoolean("sound", false);
         soundVol = cfg.getInt("soundvol2", 30) / 100f * KeySounds.MAX_GAIN;

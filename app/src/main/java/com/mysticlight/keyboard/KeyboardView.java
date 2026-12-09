@@ -368,9 +368,12 @@ private float rowFactor(int row, long now) {
         if (toolsP < 1f) Icons.apps(c, pFill, rf, bx, by, den * 0.85f, Theme.fade(th.muted, 1f - toolsP));
         if (toolsP > 0f) {
             Icons.chevron(c, path, pStroke, bx, by, den, Theme.fade(th.muted, toolsP));
-            MenuBar.draw(c, pStroke, pFill, rf, sx0(), sx1() - d(6), by, den, th.text, th.accent, onP, spP, toolsP, menuPressed());
+            MenuBar.draw(c, pStroke, pFill, rf, sx0(), sx1() - d(6), by, den, th.text, th.accent, onP, spP, toolsP, menuPressed(), clipSwap(), listening);
         }
-        if (micTop()) {
+        if (micTop() && clipSwap()) {
+            float mx = menuSwap ? d(MARGIN) + d(17) : W - d(MARGIN) - d(17);
+            Icons.clip(c, pStroke, rf, mx, by, den * 0.95f, th.muted);
+        } else if (micTop()) {
             float mx = menuSwap ? d(MARGIN) + d(17) : W - d(MARGIN) - d(17);
             if (listening) {
                 float ph = (SystemClock.uptimeMillis() % 1100) / 1100f;

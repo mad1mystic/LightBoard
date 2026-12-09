@@ -280,6 +280,10 @@ final class L10n {
         {"Обычная", "Normal", "Звичайно", "Normal", "Normal", "Normal", "Normal", "Normale", "Normal", "Normalnie", "Normal", "Bình thường"},
         {"Слева от запятой", "Left of Comma", "Ліворуч від коми", "Links vom Komma", "A la izquierda de la coma", "À esquerda da vírgula", "À gauche de la virgule", "A sinistra della virgola", "Virgülün solunda", "Na lewo od przecinka", "Kiri koma", "Bên trái dấu phẩy"},
         {"Справа от запятой", "Right of Comma", "Праворуч від коми", "Rechts vom Komma", "A la derecha de la coma", "À direita da vírgula", "À droite de la virgule", "A destra della virgola", "Virgülün sağında", "Na prawo od przecinka", "Kanan koma", "Bên phải dấu phẩy"},
+        {"Рамки клавиш", "Key borders", "Рамки клавіш", "Tastenrahmen", "Bordes de teclas", "Bordas das teclas", "Bordures des touches", "Bordi dei tasti", "Tuş kenarlıkları", "Obramowania klawiszy", "Bingkai tombol", "Viền phím"},
+        {"Все клавиши", "All keys", "Усі клавіші", "Alle Tasten", "Todas las teclas", "Todas as teclas", "Toutes les touches", "Tutti i tasti", "Tüm tuşlar", "Wszystkie klawisze", "Semua tombol", "Tất cả phím"},
+        {"Все символы", "All symbols", "Усі символи", "Alle Symbole", "Todos los símbolos", "Todos os símbolos", "Tous les symboles", "Tutti i simboli", "Tüm semboller", "Wszystkie symbole", "Semua simbol", "Tất cả ký hiệu"},
+        {"Буфер справа от микрофона", "Clipboard right of mic", "Буфер праворуч від мікрофона", "Zwischenablage rechts vom Mikrofon", "Portapapeles a la derecha del micrófono", "Área de transferência à direita do microfone", "Presse-papiers à droite du micro", "Appunti a destra del microfono", "Pano mikrofonun sağında", "Schowek po prawej od mikrofonu", "Papan klip di kanan mikrofon", "Bộ nhớ tạm bên phải micrô"},
     };
 
     private static HashMap<String, String> map;

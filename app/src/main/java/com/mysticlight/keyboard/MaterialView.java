@@ -183,7 +183,11 @@ void draw0(Canvas c) {
         if (toolsP > 0f) Icons.chevron(c, path, pStroke, bx, cy, u, Theme.fade(th.text, toolsP));
 
         float mx = menuSwap ? d(34) : W - d(34);
-        if (micTop()) {
+        if (micTop() && clipSwap()) {
+            pFill.setColor(th.key);
+            c.drawCircle(mx, cy, d(19), pFill);
+            Icons.clip(c, pStroke, rf, mx, cy, u * 1.05f, th.text);
+        } else if (micTop()) {
         if (listening) {
             float ph = (SystemClock.uptimeMillis() % 1100) / 1100f;
             pFill.setColor(Theme.fade(th.accent, 0.35f * (1f - ph))); c.drawCircle(mx, cy, d(19) + d(9) * ph, pFill);
@@ -197,7 +201,7 @@ void draw0(Canvas c) {
         }
 
         float x0 = sx0(), x1 = sx1();
-        if (toolsP > 0f) MenuBar.draw(c, pStroke, pFill, rf, x0, x1, cy, u, th.text, th.accent, onP, spP, toolsP, menuPressed());
+        if (toolsP > 0f) MenuBar.draw(c, pStroke, pFill, rf, x0, x1, cy, u, th.text, th.accent, onP, spP, toolsP, menuPressed(), clipSwap(), listening);
         if (toolsP >= 1f || stripHidden) return;
         sp *= 1f - toolsP;
         if (clipText != null) {

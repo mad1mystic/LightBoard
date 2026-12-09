@@ -19,7 +19,7 @@ final class MenuBar {
         return Math.min(N - 1, (int) ((x - x0) / ((x1 - x0) / N)));
     }
 
-    static void draw(Canvas c, Paint stroke, Paint fill, RectF rf, float x0, float x1, float cy, float u, int color, int active, float onP, float spP, float prog, int pressed) {
+    static void draw(Canvas c, Paint stroke, Paint fill, RectF rf, float x0, float x1, float cy, float u, int color, int active, float onP, float spP, float prog, int pressed, boolean micHere, boolean listening) {
         float cell = (x1 - x0) / N;
         for (int i = 0; i < N; i++) {
             float q = Anim.clamp((prog - i * 0.1f) / (1f - (N - 1) * 0.1f), 0f, 1f);
@@ -37,7 +37,10 @@ final class MenuBar {
             c.save();
             c.scale(sc, sc, cx, yy);
             switch (id) {
-                case Board.MENU_CLIP: Icons.clip(c, stroke, rf, cx, yy, u * 1.1f, col); break;
+                case Board.MENU_CLIP:
+                    if (micHere) Icons.mic(c, stroke, rf, cx, yy, u, listening ? Theme.fade(active, q) : col);
+                    else Icons.clip(c, stroke, rf, cx, yy, u * 1.1f, col);
+                    break;
                 case Board.MENU_ONEHAND: Icons.oneHand(c, stroke, rf, cx, yy, u, col); break;
                 case Board.MENU_SPLIT: Icons.split(c, stroke, rf, cx, yy, u, col); break;
                 default: Icons.gear(c, stroke, cx, yy, u, col); break;

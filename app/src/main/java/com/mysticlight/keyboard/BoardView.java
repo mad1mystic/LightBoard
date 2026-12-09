@@ -314,8 +314,10 @@ float offLetter, offMid, offSug, offPop;
 
     /** Border colour for a key: its own setting, the neon-sign edge, or the 'other keys' border. */
     int borderOf(int nk, int nc) {
-        if (nk >= 0) { int b = Theme.border(nk); return b != 0 ? b : (Theme.sign ? nc : 0); }
-        return Theme.border(Theme.BORDER_OTHER);
+        int own = nk >= 0 ? Theme.border(nk) : Theme.border(Theme.BORDER_OTHER);
+        if (own == 0) own = Theme.border(Theme.BORDER_ALL);
+        if (own == 0 && nk >= 0 && Theme.sign) own = nc;
+        return own;
     }
 
     /** Neon-sign key body: a dark tint of the neon colour. */
@@ -747,8 +749,12 @@ float offLetter, offMid, offSug, offPop;
             if (y < stripBottomY() && lis != null && stripZoneAt(x) == psug[s]) {
                 int z = psug[s];
                 if (z == 10) setTools(!toolsOpen);
-                else if (z == 11) { if (micTop()) lis.onMic(); }
-                else if (z >= 20) { setTools(false); lis.onMenu(MenuBar.id(z - 20)); }
+                else if (z == 11) { if (micTop()) { if (clipSwap()) lis.onMenu(Board.MENU_CLIP); else lis.onMic(); } }
+                else if (z >= 20) {
+                    setTools(false);
+                    int item = MenuBar.id(z - 20);
+                    if (item == Board.MENU_CLIP && clipSwap()) lis.onMic(); else lis.onMenu(item);
+                }
                 else if (clipText != null) lis.onClipTap(x > chipTapX());
                 else if (undoLabel != null) lis.onUndo();
                 else lis.onSuggest(z);
@@ -989,6 +995,13 @@ String clipDisp;
         int j = r * menuCols + c;
         return j < menuItems.length ? j : -1;
     }
+
+    /** The clipboard icon sits right of the mic: the two swap places, each keeps its own action. */
+    boolean clipRight;
+
+    boolean clipSwap() { return clipRight && micTop(); }
+
+    @Override public void setClipRight(boolean on) { if (clipRight != on) { clipRight = on; invalidate(); } }
 
     boolean micTop() { return micOn && showWords && (!bb() || micPos != 1); }
 

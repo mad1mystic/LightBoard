@@ -47,10 +47,10 @@ final class Theme {
             NEON_PAGE = 4, NEON_COMMA = 5, NEON_PERIOD = 6, NEON_BACK = 7, NEON_KINDS = 8;
 
     /** Border colour kinds: one per neon key kind plus every other key. */
-    static final int BORDER_OTHER = NEON_KINDS, BORDER_KINDS = NEON_KINDS + 1;
+    static final int BORDER_OTHER = NEON_KINDS, BORDER_ALL = NEON_KINDS + 1, BORDER_KINDS = NEON_KINDS + 2;
 
     /** Symbol text colour kinds: the small hint characters, and the ?123 page keys. */
-    static final int SYM_HINT = 0, SYM_PAGE = 1, SYM_KINDS = 2;
+    static final int SYM_HINT = 0, SYM_PAGE = 1, SYM_ALL = 2, SYM_KINDS = 3;
 
     private static final int[] neonIdx = new int[NEON_KINDS];
     private static final int[] borderIdx = new int[BORDER_KINDS];
@@ -81,9 +81,11 @@ final class Theme {
         return true;
     }
 
+    /** A symbol colour: its own setting, or the "all symbols" preset when it has none. */
     static int sym(int kind) {
         if (kind < 0 || kind >= SYM_KINDS) return 0;
-        return NEON_COLORS[symIdx[kind]];
+        int own = NEON_COLORS[symIdx[kind]];
+        return own != 0 || kind == SYM_ALL ? own : NEON_COLORS[symIdx[SYM_ALL]];
     }
 
     static boolean setFx(int glowPct, int borderHalf, boolean signStyle) {

@@ -67,6 +67,9 @@ interface Board {
     void setLine(boolean on);
     void setLogo(boolean on);
     void setMicPos(int p);
+
+    /** Puts the clipboard icon to the right of the mic icon instead of the left. */
+    void setClipRight(boolean on);
     void setSplit(boolean on);
     void setOneHand(int mode);
     void playEntrance();

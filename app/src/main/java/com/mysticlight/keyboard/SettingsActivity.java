@@ -250,7 +250,7 @@ public final class SettingsActivity extends Activity {
         nav.select(tab);
         nav.setListener(new NavBarView.Listener() { @Override public void onTab(int i) {
             if (i == tab) { sv.smoothScrollTo(0, 0); return; }
-            tab = i; neonOpen = false; showTab(true);
+            tab = i; neonOpen = bordersOpen = symbolsOpen = false; showTab(true);
         } });
         final FrameLayout navWrap = new FrameLayout(this);
         navWrap.setBackgroundColor(card);
@@ -413,8 +413,12 @@ public final class SettingsActivity extends Activity {
         row(c2, toggle(t("Жирный шрифт"), null, p + "bold", false, null));
         content.addView(c2);
 
-        if (pendingScroll != null && pendingScroll.equals(t("Неоновые клавиши"))) neonOpen = true;
-        content.addView(neonHeader(again));
+        if (pendingScroll != null) {
+            if (pendingScroll.equals(t("Неоновые клавиши"))) neonOpen = true;
+            else if (pendingScroll.equals(t("Рамки клавиш"))) bordersOpen = true;
+            else if (pendingScroll.equals(t("Цвета символов"))) symbolsOpen = true;
+        }
+        content.addView(foldHeader(t("Неоновые клавиши"), 0, again));
         if (neonOpen) {
             LinearLayout cn = card();
             row(cn, neonRow("Shift", p + "neon_shift", again));
@@ -431,13 +435,23 @@ public final class SettingsActivity extends Activity {
             LinearLayout cg = card();
             row(cg, slider(t("Свечение"), p + "neon_glow", 60, 0, 100, " %"));
             row(cg, toggle(t("Неоновая вывеска"), null, p + "neon_sign", false, null));
-            row(cg, slider(t("Толщина рамки"), p + "neon_bw", 2, 1, 4, " dp"));
-            for (int i = 0; i < Theme.NEON_KINDS; i++) row(cg, neonRow(t("Рамка") + ": " + NEON_TITLES[i], p + "bd_" + Ui.NEON_IDS[i], again));
-            row(cg, neonRow(t("Рамка") + ": " + t("Все остальные клавиши"), p + "bd_other", again));
             content.addView(cg);
+        }
 
-            content.addView(section(t("Цвета символов")));
+        content.addView(foldHeader(t("Рамки клавиш"), 1, again));
+        if (bordersOpen) {
+            LinearLayout cb = card();
+            row(cb, slider(t("Толщина рамки"), p + "neon_bw", 2, 1, 4, " dp"));
+            row(cb, neonRow(t("Все клавиши"), p + "bd_all", again));
+            for (int i = 0; i < Theme.NEON_KINDS; i++) row(cb, neonRow(NEON_TITLES[i], p + "bd_" + Ui.NEON_IDS[i], again));
+            row(cb, neonRow(t("Все остальные клавиши"), p + "bd_other", again));
+            content.addView(cb);
+        }
+
+        content.addView(foldHeader(t("Цвета символов"), 2, again));
+        if (symbolsOpen) {
             LinearLayout cs = card();
+            row(cs, neonRow(t("Все символы"), p + "sym_all", again));
             row(cs, neonRow(t("Подсказки на клавишах"), p + "sym_hint", again));
             row(cs, neonRow(t("Клавиши страницы ?123"), p + "sym_page", again));
             content.addView(cs);
@@ -473,6 +487,7 @@ public final class SettingsActivity extends Activity {
             row(c3, toggle(t("Поменять местами значки"), null, p + "swapicons", false, null));
         }
         row(c3, toggle(t("Поменять местами меню и микрофон"), null, p + "menuswap", false, null));
+        row(c3, toggle(t("Буфер справа от микрофона"), null, "clipright", false, null));
         row(c3, toggle(t("Открывать меню перед набором"), t("Значки видны, пока ничего не набрано"), p + "toolsauto", true, null));
         row(c3, action(t("Порядок кнопок меню"), null, new View.OnClickListener() { @Override public void onClick(View v) { askMenuOrder(); } }));
         content.addView(c3);
@@ -1266,7 +1281,7 @@ public final class SettingsActivity extends Activity {
             case "menu_order": if (s && x.getString("v").matches("[0-3]{4}")) ed.putString(k, x.getString("v")); return;
             case "clip_days": if (i) ed.putInt(k, clampInt(x, 1, 30)); return;
             case "clip_swipedir": if (s && in(x.getString("v"), "l", "r")) ed.putString(k, x.getString("v")); return;
-            case "swipe": case "trail": case "autocorrect": case "autocaps": case "autoperiod": case "autospace": case "clip": case "spacecursor": case "langswipe": case "clearall": case "haptic": case "slidervib": case "autopair": case "hidesysbar": case "sound": case "delslide":
+            case "swipe": case "trail": case "autocorrect": case "autocaps": case "autoperiod": case "autospace": case "clip": case "spacecursor": case "langswipe": case "clearall": case "haptic": case "slidervib": case "clipright": case "autopair": case "hidesysbar": case "sound": case "delslide":
                 if (b) ed.putBoolean(k, x.getBoolean("v")); return;
             case "soundvol2": if (i) ed.putInt(k, clampInt(x, 0, 100)); return;
             case "hapticpct": if (i) ed.putInt(k, clampInt(x, 10, 100)); return;
@@ -1305,6 +1320,7 @@ public final class SettingsActivity extends Activity {
             case "dotpos": if (s && in(x.getString("v"), "right", "left", "beforecomma")) ed.putString(k, x.getString("v")); break;
             case "neon_shift": case "neon_tab": case "neon_enter": case "neon_space": case "neon_page": case "neon_comma": case "neon_period": case "neon_back":
             case "bd_shift": case "bd_tab": case "bd_enter": case "bd_space": case "bd_page": case "bd_comma": case "bd_period": case "bd_back": case "bd_other":
+            case "bd_all": case "sym_all":
             case "sym_hint": case "sym_page":
                 if (i) ed.putInt(k, clampInt(x, 0, Theme.NEON_COLORS.length - 1)); break;
             case "neon_glow": if (i) ed.putInt(k, clampInt(x, 0, 100)); break;
@@ -1608,18 +1624,25 @@ public final class SettingsActivity extends Activity {
         return col;
     }
 
-    private boolean neonOpen;
+    private boolean neonOpen, bordersOpen, symbolsOpen;
 
     private static final String[] NEON_TITLES = {"Shift", "Tab", "Enter", "Space", "123", ",", ".", "Backspace"};
 
-    /** Collapsible header for the neon section; the section stays shut until tapped and stays open while its settings change. */
-    private View neonHeader(final Runnable again) {
-        TextView tv = section(t("Неоновые клавиши") + (neonOpen ? "   \u25B4" : "   \u25BE"));
+    private boolean folded(int which) { return which == 0 ? neonOpen : which == 1 ? bordersOpen : symbolsOpen; }
+
+    /** Collapsible section header; a section stays shut until tapped and stays open while its settings change. */
+    private View foldHeader(final String title, final int which, final Runnable again) {
+        TextView tv = section(title + (folded(which) ? "   \u25B4" : "   \u25BE"));
         tv.setPadding(px(20), px(22), px(20), px(8));
         tv.setMinHeight(px(48));
-        tv.setTag(t("Неоновые клавиши"));
+        tv.setTag(title);
         tv.setClickable(true);
-        tv.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { neonOpen = !neonOpen; again.run(); } });
+        tv.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (which == 0) neonOpen = !neonOpen; else if (which == 1) bordersOpen = !bordersOpen; else symbolsOpen = !symbolsOpen;
+                again.run();
+            }
+        });
         return tv;
     }
 
@@ -1997,7 +2020,7 @@ public final class SettingsActivity extends Activity {
         {"Вибрация", "2"}, {"Сила вибрации", "2"}, {"Вибрация на ползунках", "2"}, {"Задержка долгого нажатия", "2"}, {"Звук нажатий", "2"}, {"Громкость звука нажатий", "2"},
         {"Словари", "3"}, {"Загрузить словарь", "3"}, {"Импортировать словарь", "3"}, {"Личные слова (самообучение)", "3"},
         {"Буфер обмена", "3"}, {"История буфера обмена", "3"}, {"Резервная копия", "3"},
-        {"Настройки приложения", "4"}, {"Клавиша точки", "1"}, {"Неоновые клавиши", "1"}, {"Язык приложения", "4"}, {"Цвета приложения", "4"}, {"Значок", "4"},
+        {"Настройки приложения", "4"}, {"Клавиша точки", "1"}, {"Неоновые клавиши", "1"}, {"Рамки клавиш", "1"}, {"Цвета символов", "1"}, {"Буфер справа от микрофона", "2"}, {"Язык приложения", "4"}, {"Цвета приложения", "4"}, {"Значок", "4"},
         {"Поддержать проект", "4"}, {"Правовая информация", "4"}
     };
 
