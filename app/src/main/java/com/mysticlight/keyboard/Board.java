@@ -70,6 +70,9 @@ interface Board {
 
     /** Puts the clipboard icon to the right of the mic icon instead of the left. */
     void setClipRight(boolean on);
+
+    /** Pins the clipboard icon to the suggestion bar next to the mic; both then stay visible and swap places with setClipRight. */
+    void setClipPin(boolean on);
     void setSplit(boolean on);
     void setOneHand(int mode);
     void playEntrance();

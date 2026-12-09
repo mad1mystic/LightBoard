@@ -488,6 +488,7 @@ public final class SettingsActivity extends Activity {
         }
         row(c3, toggle(t("Поменять местами меню и микрофон"), null, p + "menuswap", false, null));
         row(c3, toggle(t("Буфер справа от микрофона"), null, "clipright", false, null));
+        row(c3, toggle(t("Закреплять буфер в подсказках"), null, "clippin", false, null));
         row(c3, toggle(t("Открывать меню перед набором"), t("Значки видны, пока ничего не набрано"), p + "toolsauto", true, null));
         row(c3, action(t("Порядок кнопок меню"), null, new View.OnClickListener() { @Override public void onClick(View v) { askMenuOrder(); } }));
         content.addView(c3);
@@ -1281,7 +1282,7 @@ public final class SettingsActivity extends Activity {
             case "menu_order": if (s && x.getString("v").matches("[0-3]{4}")) ed.putString(k, x.getString("v")); return;
             case "clip_days": if (i) ed.putInt(k, clampInt(x, 1, 30)); return;
             case "clip_swipedir": if (s && in(x.getString("v"), "l", "r")) ed.putString(k, x.getString("v")); return;
-            case "swipe": case "trail": case "autocorrect": case "autocaps": case "autoperiod": case "autospace": case "clip": case "spacecursor": case "langswipe": case "clearall": case "haptic": case "slidervib": case "clipright": case "autopair": case "hidesysbar": case "sound": case "delslide":
+            case "swipe": case "trail": case "autocorrect": case "autocaps": case "autoperiod": case "autospace": case "clip": case "spacecursor": case "langswipe": case "clearall": case "haptic": case "slidervib": case "clipright": case "clippin": case "autopair": case "hidesysbar": case "sound": case "delslide":
                 if (b) ed.putBoolean(k, x.getBoolean("v")); return;
             case "soundvol2": if (i) ed.putInt(k, clampInt(x, 0, 100)); return;
             case "hapticpct": if (i) ed.putInt(k, clampInt(x, 10, 100)); return;

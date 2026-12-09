@@ -749,11 +749,11 @@ float offLetter, offMid, offSug, offPop;
             if (y < stripBottomY() && lis != null && stripZoneAt(x) == psug[s]) {
                 int z = psug[s];
                 if (z == 10) setTools(!toolsOpen);
-                else if (z == 11) { if (micTop()) { if (clipSwap()) lis.onMenu(Board.MENU_CLIP); else lis.onMic(); } }
+                else if (z == 11 || z == 12) stripIcon(z);
                 else if (z >= 20) {
                     setTools(false);
                     int item = MenuBar.id(z - 20);
-                    if (item == Board.MENU_CLIP && clipSwap()) lis.onMic(); else lis.onMenu(item);
+                    if (item == Board.MENU_CLIP && micInMenu()) lis.onMic(); else lis.onMenu(item);
                 }
                 else if (clipText != null) lis.onClipTap(x > chipTapX());
                 else if (undoLabel != null) lis.onUndo();
@@ -987,23 +987,51 @@ String clipDisp;
     }
 
     int menuSelAt(float x, float y) {
+        // Clamp to the nearest cell instead of returning -1 off the edge: a release that
+        // drifts a few dp past the menu must still commit the nearest item (the key's own
+        // symbol for a plain long press), not nothing or a neighbouring bracket.
         int c = (int) Math.floor((menuR - x) / menuCell);
         if (c < 0) c = 0;
-        if (c >= menuCols) return -1;
+        else if (c >= menuCols) c = menuCols - 1;
         int r = (int) Math.floor((menuB - y) / menuCellH);
         if (r < 0) r = 0;
+        int rows = (menuItems.length + menuCols - 1) / Math.max(1, menuCols);
+        if (r >= rows) r = rows - 1;
         int j = r * menuCols + c;
-        return j < menuItems.length ? j : -1;
+        return j < menuItems.length ? j : menuItems.length - 1;
     }
 
     /** The clipboard icon sits right of the mic: the two swap places, each keeps its own action. */
     boolean clipRight;
 
+    /** Clipboard pinned to the suggestion bar next to the mic, so both icons stay visible there. */
+    boolean clipPin;
+
     boolean clipSwap() { return clipRight && micTop(); }
+
+    boolean clipTop() { return clipPin && showWords; }
+
+    boolean bothPinned() { return clipTop() && micTop(); }
+
+    /** The mic is demoted into the tools menu only when the clipboard took its strip slot on its own. */
+    boolean micInMenu() { return micTop() && clipSwap() && !clipPin; }
 
     @Override public void setClipRight(boolean on) { if (clipRight != on) { clipRight = on; invalidate(); } }
 
+    @Override public void setClipPin(boolean on) { if (clipPin != on) { clipPin = on; invalidate(); } }
+
     boolean micTop() { return micOn && showWords && (!bb() || micPos != 1); }
+
+    /** Fires the icon drawn in a strip slot (11 = edge, 12 = inner): clipboard or mic. */
+    void stripIcon(int z) {
+        if (lis == null) return;
+        boolean clip;
+        if (bothPinned()) clip = (z == 11) == clipSwap();
+        else if (clipTop()) clip = true;
+        else clip = z == 11 && micInMenu();
+        if (clip) lis.onMenu(Board.MENU_CLIP);
+        else if (micTop()) lis.onMic();
+    }
 
     @Override protected void onDraw(Canvas c) {
         try { draw0(c); failN = 0; if (overlay != null) overlay.postInvalidateOnAnimation(); }

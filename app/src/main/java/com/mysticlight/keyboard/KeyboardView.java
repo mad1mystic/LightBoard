@@ -115,7 +115,10 @@ private final Paint pPanel = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     @Override boolean popKeyOk(Key k) { return k.row >= 0 || tablet; }
 
-    float sx1() { return W - d(MARGIN) - (menuSwap ? d(34) : (micTop() ? d(34) : 0f)); }
+    float sx1() { return W - d(MARGIN) - (menuSwap ? d(34) : stripSide()); }
+
+    /** Width reserved on the mic/clip side of the strip: one 34dp slot per pinned icon. */
+    private float stripSide() { return (micTop() ? d(34) : 0f) + (clipTop() ? d(34) : 0f); }
     public void setRound(int v) { if (round != v) { round = v; invalidate(); } }
     public int[] strip() { return new int[]{(int) sx0(), (int) (W - sx1()), (int) (d(SUG_ZONE) - d(GAP_Y) / 2f)}; }
     private float keyR(Key k) {
@@ -361,26 +364,31 @@ private float rowFactor(int row, long now) {
         c.restore();
     }
 
-    private float sx0() { return d(MARGIN) + (menuSwap ? (micTop() ? d(34) : 0f) : d(34)); }
+    private float sx0() { return d(MARGIN) + (menuSwap ? stripSide() : d(34)); }
 
     private void drawSuggestions(Canvas c) {
         float bx = menuSwap ? W - d(MARGIN) - d(17) : d(MARGIN) + d(17), by = d(22);
         if (toolsP < 1f) Icons.apps(c, pFill, rf, bx, by, den * 0.85f, Theme.fade(th.muted, 1f - toolsP));
         if (toolsP > 0f) {
             Icons.chevron(c, path, pStroke, bx, by, den, Theme.fade(th.muted, toolsP));
-            MenuBar.draw(c, pStroke, pFill, rf, sx0(), sx1() - d(6), by, den, th.text, th.accent, onP, spP, toolsP, menuPressed(), clipSwap(), listening);
+            MenuBar.draw(c, pStroke, pFill, rf, sx0(), sx1() - d(6), by, den, th.text, th.accent, onP, spP, toolsP, menuPressed(), micInMenu(), listening);
         }
-        if (micTop() && clipSwap()) {
-            float mx = menuSwap ? d(MARGIN) + d(17) : W - d(MARGIN) - d(17);
-            Icons.clip(c, pStroke, rf, mx, by, den * 0.95f, th.muted);
-        } else if (micTop()) {
-            float mx = menuSwap ? d(MARGIN) + d(17) : W - d(MARGIN) - d(17);
+        // Edge slot first, inner slot one step towards the suggestions; clipright decides
+        // which of the two pinned icons takes the edge.
+        float ex = menuSwap ? d(MARGIN) + d(17) : W - d(MARGIN) - d(17);
+        float in = ex + (menuSwap ? d(34) : -d(34));
+        float micCx = ex, clipCx = ex;
+        if (bothPinned()) { if (clipSwap()) { clipCx = ex; micCx = in; } else { micCx = ex; clipCx = in; } }
+        if (clipTop() || micInMenu()) {
+            Icons.clip(c, pStroke, rf, clipCx, by, den * 0.95f, th.muted);
+        }
+        if (micTop() && !micInMenu()) {
             if (listening) {
                 float ph = (SystemClock.uptimeMillis() % 1100) / 1100f;
-                pFill.setColor(Theme.fade(th.accent, 0.30f * (1f - ph))); c.drawCircle(mx, by, d(15) + d(8) * ph, pFill);
-                setMicBox(mx, by, d(24));
+                pFill.setColor(Theme.fade(th.accent, 0.30f * (1f - ph))); c.drawCircle(micCx, by, d(15) + d(8) * ph, pFill);
+                setMicBox(micCx, by, d(24));
             }
-            Icons.mic(c, pStroke, rf, mx, by, den * 0.9f, listening ? th.accent : th.muted);
+            Icons.mic(c, pStroke, rf, micCx, by, den * 0.9f, listening ? th.accent : th.muted);
         }
         if (toolsP >= 1f || stripHidden) return;
         if (clipText != null) { drawChip(c); return; }
@@ -548,8 +556,17 @@ private float rowFactor(int row, long now) {
 
     private int sugIndex(float x) {
         float x0 = sx0();
-        if (x < x0) { if (!menuSwap) return 10; if (micTop()) return 11; }
-        if (x > sx1()) { if (menuSwap) return 10; if (micTop()) return 11; }
+        if (bothPinned()) {
+            if (menuSwap) {
+                if (x < d(MARGIN) + d(34)) return 11;
+                if (x < x0) return 12;
+            } else {
+                if (x > W - d(MARGIN) - d(34)) return 11;
+                if (x > sx1()) return 12;
+            }
+        }
+        if (x < x0) { if (!menuSwap) return 10; if (micTop() || clipTop()) return 11; }
+        if (x > sx1()) { if (menuSwap) return 10; if (micTop() || clipTop()) return 11; }
         if (toolsOpen) { int h = MenuBar.hit(x, x0, sx1() - d(6)); return h < 0 ? -1 : 20 + h; }
         return sugAt(x, x0, sx1());
     }

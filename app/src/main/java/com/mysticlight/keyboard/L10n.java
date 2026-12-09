@@ -284,6 +284,7 @@ final class L10n {
         {"Все клавиши", "All keys", "Усі клавіші", "Alle Tasten", "Todas las teclas", "Todas as teclas", "Toutes les touches", "Tutti i tasti", "Tüm tuşlar", "Wszystkie klawisze", "Semua tombol", "Tất cả phím"},
         {"Все символы", "All symbols", "Усі символи", "Alle Symbole", "Todos los símbolos", "Todos os símbolos", "Tous les symboles", "Tutti i simboli", "Tüm semboller", "Wszystkie symbole", "Semua simbol", "Tất cả ký hiệu"},
         {"Буфер справа от микрофона", "Clipboard right of mic", "Буфер праворуч від мікрофона", "Zwischenablage rechts vom Mikrofon", "Portapapeles a la derecha del micrófono", "Área de transferência à direita do microfone", "Presse-papiers à droite du micro", "Appunti a destra del microfono", "Pano mikrofonun sağında", "Schowek po prawej od mikrofonu", "Papan klip di kanan mikrofon", "Bộ nhớ tạm bên phải micrô"},
+        {"Закреплять буфер в подсказках", "Pin clipboard in suggestions", "Закріплювати буфер у підказках", "Zwischenablage in Vorschlägen anheften", "Fijar el portapapeles en las sugerencias", "Fixar a área de transferência nas sugestões", "Épingler le presse-papiers aux suggestions", "Fissa gli appunti nei suggerimenti", "Panoyu önerilere sabitle", "Przypnij schowek do podpowiedzi", "Sematkan papan klip di saran", "Ghim bảng tạm vào gợi ý"},
     };
 
     private static HashMap<String, String> map;

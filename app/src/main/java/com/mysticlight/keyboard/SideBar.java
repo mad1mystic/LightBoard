@@ -10,20 +10,18 @@ import android.view.MotionEvent;
 import android.view.View;
 
 /**
- * The slim rail beside a one-handed keyboard: opens the resize surface, resets the width,
- * switches the keyboard language, or collapses the keyboard. The collapse button is placed on
- * the same row as the {@code 123} key and the globe sits directly above it.
+ * The slim rail beside a one-handed keyboard: opens the resize surface or resets the width
+ * back to the full board. Language switching and collapsing live on the board itself
+ * (the bottom-bar language key), not on this rail.
  */
 final class SideBar extends View {
 
     interface Listener {
         void onResizeOpen();
-        void onCollapse();
         void onNormal();
-        void onLang();
     }
 
-    static final int HANDLE_FREE = 0, HANDLE_NORMAL = 1, HANDLE_LANG = 2, HANDLE_COLLAPSE = 3;
+    static final int HANDLE_FREE = 0, HANDLE_NORMAL = 1;
 
     private Theme th;
     private final float den;
@@ -32,7 +30,7 @@ final class SideBar extends View {
     private final Paint pPanel = new Paint(Paint.ANTI_ALIAS_FLAG), pFill = new Paint(Paint.ANTI_ALIAS_FLAG),
             pStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
-    private final float[] at = new float[4];
+    private final float[] at = new float[2];
     private int active = -1;
     private float downX, downY;
     private boolean moved;
@@ -73,7 +71,7 @@ final class SideBar extends View {
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) { W = w; H = h; makeShader(); }
 
-    /** Recompute the four button centres: evenly spread from the number row down to the bottom of the board. */
+    /** Recompute the two button centres: evenly spread from the number row down to the bottom of the board. */
     private void layoutHandles() {
         float r = radius();
         float pad = r + 3 * den;
@@ -84,7 +82,7 @@ final class SideBar extends View {
             if (numY > 0f) top = Math.max(pad, numY);
         }
         float bottom = Math.max(top + 2 * r, H - pad);
-        float step = (bottom - top) / 3f;
+        float step = at.length > 1 ? (bottom - top) / (at.length - 1) : 0f;
         for (int i = 0; i < at.length; i++) at[i] = top + i * step;
     }
 
@@ -121,12 +119,8 @@ final class SideBar extends View {
                 c.drawLine(cx + q, cy - q, cx + q, cy - q + a * 1.6f, pStroke);
                 c.drawLine(cx - q, cy + q, cx - q + a * 1.6f, cy + q, pStroke);
                 c.drawLine(cx - q, cy + q, cx - q, cy + q - a * 1.6f, pStroke);
-            } else if (i == HANDLE_NORMAL) {
-                Icons.width(c, path, pStroke, cx, cy, u * 0.9f, th.keyText);
-            } else if (i == HANDLE_LANG) {
-                Icons.globe(c, pStroke, cx, cy, u * 0.9f, th.keyText);
             } else {
-                Icons.chevronDown(c, path, pStroke, cx, cy, u * 0.9f, th.keyText);
+                Icons.width(c, path, pStroke, cx, cy, u * 0.9f, th.keyText);
             }
         }
     }
@@ -151,9 +145,7 @@ final class SideBar extends View {
                 active = -1; invalidate();
                 if (was >= 0 && !moved && e.getActionMasked() == MotionEvent.ACTION_UP && lis != null) {
                     if (was == HANDLE_FREE) lis.onResizeOpen();
-                    else if (was == HANDLE_NORMAL) lis.onNormal();
-                    else if (was == HANDLE_LANG) lis.onLang();
-                    else lis.onCollapse();
+                    else lis.onNormal();
                 }
                 return true;
             }

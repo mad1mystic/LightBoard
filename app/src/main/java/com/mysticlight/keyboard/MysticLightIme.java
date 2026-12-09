@@ -657,6 +657,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         kv.setHaptic(cfg.getBoolean("haptic", true));
         Haptic.pct = Math.max(10, Math.min(100, cfg.getInt("hapticpct", 60)));
         kv.setClipRight(cfg.getBoolean("clipright", false));
+        kv.setClipPin(cfg.getBoolean("clippin", false));
         kv.setLongPressMs(cfg.getInt("lpms", 350));
         soundOn = cfg.getBoolean("sound", false);
         soundVol = cfg.getInt("soundvol2", 30) / 100f * KeySounds.MAX_GAIN;
@@ -699,6 +700,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         capsNeed = true;
         applyFlags();
         clipOk = !password && cfg.getBoolean("clip", true);
+        kv.setClipPin(cfg.getBoolean("clippin", false) && clipOk);
         showDigits = cfg.getBoolean(P() + "digits", false);
         showWords = cfg.getBoolean(P() + "words", true);
         clearWord();
@@ -1170,8 +1172,9 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         CharSequence sel = selected(ic);
         if (sel != null && sel.length() > 0) return false;
         CharSequence nx = after(ic, 1);
-        if (nx == null) return false;
-        char n = nx.length() == 1 ? nx.charAt(0) : 0;
+        // A null read (slow editor) must not kill pairing: it is the common case at the end
+        // of the field, where there is nothing after the cursor anyway.
+        char n = nx != null && nx.length() == 1 ? nx.charAt(0) : 0;
         if (pairClose.length() > 0 && n != pairClose.charAt(0)) pairClose.setLength(0);
         if (pairClose.length() > 0 && n == c && pairClose.charAt(0) == c) {
             pairClose.deleteCharAt(0);
@@ -1179,10 +1182,10 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             return true;
         }
         if (!opener) return false;
-        if (c == '"') {
-            CharSequence pb = tb(ic, 1);
-            if (pb != null && pb.length() == 1 && Character.isLetterOrDigit(pb.charAt(0))) return false;
-        }
+        // No guard on the preceding character: a quote typed right after a word is exactly
+        // where the cursor-inside-quotes pairing is wanted (say "hi"). Closing an already
+        // open auto-quote is handled by the step-over above, and a quote in front of a
+        // letter is rejected by the next-character guard below.
         if (n != 0 && !Character.isWhitespace(n) && ")]}\",.;:!?".indexOf(n) < 0) return false;
         char close = c == '(' ? ')' : c == '[' ? ']' : c == '{' ? '}' : '"';
         ic.beginBatchEdit();
@@ -1197,15 +1200,22 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         char p = afterPunct;
         afterPunct = 0;
         CharSequence b = tb(ic, 3);
-        if (b == null || b.length() < 2 || b.charAt(b.length() - 1) != p) return out;
-        char before = b.charAt(b.length() - 2);
         boolean doIt;
-        if (p == ',') {
-            doIt = !Character.isDigit(before) && before != ' ';
+        if (b == null) {
+            // The editor was too slow to answer, which used to silently drop the space.
+            // afterPunct is only set by the punctuation just committed into this field,
+            // so the cursor is known to sit right after it.
+            doIt = true;
         } else {
-            // A letter right before the sentence punctuation is enough. The dictionary check used to
-            // gate this, which made the space disappear whenever the lexicon was not loaded yet.
-            doIt = Character.isLetter(before);
+            if (b.length() < 2 || b.charAt(b.length() - 1) != p) return out;
+            char before = b.charAt(b.length() - 2);
+            if (p == ',') {
+                doIt = !Character.isDigit(before) && before != ' ';
+            } else {
+                // A letter right before the sentence punctuation is enough. The dictionary check used to
+                // gate this, which made the space disappear whenever the lexicon was not loaded yet.
+                doIt = Character.isLetter(before);
+            }
         }
         if (!doIt) return out;
         ic.commitText(" ", 1);
@@ -2023,8 +2033,9 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         final float[] def = defaultPads(curMode());
         final float h1 = 100f, l1 = def[0], r1 = def[1], p1 = 0f;
         resizeAnim = android.animation.ValueAnimator.ofFloat(0f, 1f);
-        resizeAnim.setDuration(180);
-        resizeAnim.setInterpolator(new android.view.animation.DecelerateInterpolator());
+        // Same glide timing family as the one-hand transitions, instead of a quick 180 ms snap.
+        resizeAnim.setDuration(320);
+        resizeAnim.setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f));
         resizeAnim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
             @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
                 float t = (Float) a.getAnimatedValue();
@@ -2097,9 +2108,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
                 side.setMate(kvView);
                 side.setListener(new SideBar.Listener() {
                     @Override public void onResizeOpen() { openResizer(); }
-                    @Override public void onCollapse() { onHide(); }
                     @Override public void onNormal() { restoreNormal(); }
-                    @Override public void onLang() { MysticLightIme.this.onLang(); }
                 });
                 root.addView(side, new FrameLayout.LayoutParams(free, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.BOTTOM));
             }
@@ -2127,17 +2136,19 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             kvView.setPivotX(mode == 2 ? kw : 0f);
             kvView.setScaleX(1f / kf);
             kvView.animate().scaleX(1f).setDuration(340).setInterpolator(new OvershootInterpolator(0.8f)).start();
-            side.setAlpha(0f); side.setTranslationX(mode == 2 ? -dist * 0.6f : dist * 0.6f);
-            side.animate().alpha(1f).translationX(0f).setStartDelay(60).setDuration(300).setInterpolator(dec).start();
+            // Glide only, no fade: the rail slides in from its own side like the board itself.
+            side.setTranslationX(mode == 2 ? -dist * 0.6f : dist * 0.6f);
+            side.animate().translationX(0f).setStartDelay(60).setDuration(300).setInterpolator(dec).start();
         } else if (mode == 0) {
             kvView.setPivotX(prev == 2 ? total : 0f);
             kvView.setScaleX(oneHandFrac());
-            // Leaving one-handed mode mirrors the entrance: same overshoot glide and the same fade the
-            // rail uses when it slides in, so Reset feels like the reverse of the toggle.
+            // Leaving one-handed mode mirrors the entrance: the board overshoot-glides back to
+            // full width and the rail glides out on its own side, so Reset feels like the
+            // exact reverse of the toggle, with no fade anywhere.
             kvView.animate().scaleX(1f).setDuration(340).setInterpolator(new OvershootInterpolator(0.8f)).start();
             if (side != null) {
                 side.setVisibility(View.VISIBLE);
-                side.animate().alpha(0f).translationX(prev == 2 ? -dist * 0.6f : dist * 0.6f).setDuration(300).setInterpolator(dec).withEndAction(new Runnable() {
+                side.animate().translationX(prev == 2 ? -dist * 0.6f : dist * 0.6f).setDuration(300).setInterpolator(dec).withEndAction(new Runnable() {
                     @Override public void run() { if (ohMode == 0 && side != null) { side.setVisibility(View.GONE); side.setAlpha(1f); side.setTranslationX(0f); } }
                 }).start();
             }
