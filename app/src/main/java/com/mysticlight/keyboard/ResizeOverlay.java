@@ -85,7 +85,13 @@ final class ResizeOverlay extends View {
     private void computeFrame() {
         // The keyboard's bounds in this layer's own coordinates. The layer is bottom-anchored and may be shorter
         // than the window, so the two views' offsets must be subtracted.
-        if (target != null) frame.set(target.getLeft() - getLeft(), target.getTop() - getTop(), target.getRight() - getLeft(), target.getBottom() - getTop() - bottomInset);
+        if (target != null) {
+            // Include the board's own transform, so the frame glides with it during a reset.
+            RectF r = new RectF(0f, 0f, target.getWidth(), target.getHeight());
+            target.getMatrix().mapRect(r);
+            float ox = target.getLeft() - getLeft(), oy = target.getTop() - getTop();
+            frame.set(r.left + ox, r.top + oy, r.right + ox, r.bottom + oy - bottomInset);
+        }
         else frame.set(0, 0, getWidth(), getHeight());
     }
 

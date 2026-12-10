@@ -153,18 +153,51 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     /** Extra height reserved above the keyboard while the resize tool is open, so the window never resizes under the drag. */
     private int resizeHeadroomPx;
     private final StringBuilder pairClose = new StringBuilder();
+    /** What the board shows while a handle is dragged: it chases the finger's target with a spring, so it glides. */
+    private final float[] dragShow = new float[4], dragVel = new float[4];
+    private long lastFrameMs;
+    /** A width change was saved while the board was still gliding; the layout is fixed up once it arrives. */
+    private boolean commitPending;
+
     private final Runnable frameRun = new Runnable() {
         @Override public void run() {
             framePending = false;
             if (kv == null) return;
-            kv.setHeightScale(dragPctH / 100f * Ui.heightMul(MysticLightIme.this));
-            kv.setBottomPad(Math.round(dragPad));
-            if (frameWidth) { frameWidth = false; applyPads(dragL, dragR); }
-            // The window is a fixed size now, so siblings are not re-measured on their own. Do it explicitly.
-            if (side != null) side.requestLayout();
-            if (resizer != null) { resizer.setBottomInset(Math.round(dragPad) * getResources().getDisplayMetrics().density); resizer.requestLayout(); resizer.invalidate(); }
+            long now = SystemClock.uptimeMillis();
+            float dt = lastFrameMs == 0L ? 16f : now - lastFrameMs;
+            lastFrameMs = now;
+            float[] tgt = {dragPctH, dragPad, dragL, dragR};
+            boolean settled = true;
+            for (int i = 0; i < 4; i++) if (!Glide.chase(dragShow, dragVel, i, tgt[i], dt)) settled = false;
+            applyShown();
+            if (settled) {
+                lastFrameMs = 0L;
+                if (commitPending) { commitPending = false; ohApplied = -1; applyOneHand(false); }
+            } else requestFrame(false);
         }
     };
+
+    private void snapShown() {
+        dragShow[0] = dragPctH; dragShow[1] = dragPad; dragShow[2] = dragL; dragShow[3] = dragR;
+        dragVel[0] = dragVel[1] = dragVel[2] = dragVel[3] = 0f;
+        lastFrameMs = 0L;
+    }
+
+    /** Puts the displayed size on the board, the rail and the resize layer. */
+    private void applyShown() {
+        if (kv == null) return;
+        kv.setHeightScale(dragShow[0] / 100f * Ui.heightMul(this));
+        kv.setBottomPad(Math.round(dragShow[1]));
+        applyPads(dragShow[2], dragShow[3]);
+        // The window is a fixed size now, so siblings are not re-measured on their own. Do it explicitly.
+        if (side != null) side.requestLayout();
+        if (resizer != null) {
+            resizer.setBottomInset(Math.round(dragShow[1]) * getResources().getDisplayMetrics().density);
+            resizer.requestLayout();
+            resizer.invalidate();
+        }
+    }
+
     private SharedPreferences cfg, state;
     private final Runnable trimR = new Runnable() { @Override public void run() { trimMemory(); } };
     private SwipeDecoder swipe;
@@ -1909,9 +1942,12 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             @Override public void onReset() { resetResize(); }
             @Override public void onApply() { commitResize(); closeResizer(); }
         });
+        snapShown();
         resizer.setAlpha(0f);
+        resizer.setScaleX(0.97f);
+        resizer.setScaleY(0.97f);
         root.addView(resizer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.BOTTOM));
-        resizer.animate().alpha(1f).setDuration(120).start();
+        resizer.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(Glide.IN_MS).setInterpolator(Glide.overshoot()).withLayer().start();
     }
 
     /** Writes where the keyboard sits to the log: kv top, bottom, root and window heights, fill under the keys. */
@@ -1935,7 +1971,8 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         if (root != null) { root.setMinimumHeight(0); root.requestLayout(); }
         if (r == null || root == null) return;
         final FrameLayout rt = root;
-        r.animate().alpha(0f).setDuration(90).withEndAction(new Runnable() { @Override public void run() { rt.removeView(r); } }).start();
+        r.animate().alpha(0f).scaleX(0.98f).scaleY(0.98f).setDuration(Glide.FADE_OUT_MS).setInterpolator(Glide.decel()).withLayer()
+                .withEndAction(new Runnable() { @Override public void run() { rt.removeView(r); } }).start();
     }
 
     /** Applies one edge drag. Returns false when a limit clamped the requested delta. */
@@ -2020,7 +2057,10 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             ed.apply();
             if (dragHeightChanged && kv != null) kv.setHeightScale(dragPctH / 100f * Ui.heightMul(this));
             if (dragPadChanged && kv != null) kv.setBottomPad(Math.round(dragPad));
-            if (dragWidthChanged) { ohApplied = -1; applyOneHand(false); }
+            if (dragWidthChanged) {
+                boolean arrived = dragShow[0] == dragPctH && dragShow[1] == dragPad && dragShow[2] == dragL && dragShow[3] == dragR;
+                if (arrived) { ohApplied = -1; applyOneHand(false); } else commitPending = true;
+            }
             dragWidthChanged = dragHeightChanged = dragPadChanged = false;
             resizeDirty = false;
         }
@@ -2028,43 +2068,28 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     }
 
     private void resetResize() {
-        if (resizeAnim != null) resizeAnim.cancel();
-        final float h0 = dragPctH, l0 = dragL, r0 = dragR, p0 = dragPad;
-        final float[] def = defaultPads(curMode());
-        final float h1 = 100f, l1 = def[0], r1 = def[1], p1 = 0f;
-        resizeAnim = android.animation.ValueAnimator.ofFloat(0f, 1f);
-        // Same glide timing family as the one-hand transitions, instead of a quick 180 ms snap.
-        resizeAnim.setDuration(320);
-        resizeAnim.setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f));
-        resizeAnim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
-            @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
-                float t = (Float) a.getAnimatedValue();
-                dragPctH = h0 + (h1 - h0) * t;
-                dragL = l0 + (l1 - l0) * t;
-                dragR = r0 + (r1 - r0) * t;
-                dragPad = p0 + (p1 - p0) * t;
-                dragH = kv.heightFor(dragPctH / 100f * Ui.heightMul(MysticLightIme.this), Math.round(dragPad));
-                requestFrame(true);
-                if (resizer != null) resizer.setBadge(resizeBadge());
-            }
-        });
-        resizeAnim.addListener(new android.animation.AnimatorListenerAdapter() {
-            private boolean cancelled;
-            @Override public void onAnimationCancel(android.animation.Animator a) { cancelled = true; }
-            @Override public void onAnimationEnd(android.animation.Animator a) {
-                if (cancelled) return;
-                dragPctH = h1; dragL = l1; dragR = r1; dragPad = p1;
-                int mode = curMode();
-                cfg.edit().putInt("height", 100).putInt("padl" + mode, Math.round(l1 * 10f)).putInt("padr" + mode, Math.round(r1 * 10f))
-                        .putInt("width", Math.max(50, Math.min(100, Math.round(100f - l1 - r1)))).putInt(P() + "botpad", 0).apply();
-                if (kv != null) { kv.setHeightScale(Ui.heightMul(MysticLightIme.this)); kv.setBottomPad(0); }
-                ohApplied = -1;
-                applyOneHand(false);
-                dragWidthChanged = dragHeightChanged = dragPadChanged = resizeDirty = false;
-                if (resizer != null) { resizer.setBadge(resizeBadge()); resizer.invalidate(); }
-            }
-        });
-        resizeAnim.start();
+        if (resizeAnim != null) { resizeAnim.cancel(); resizeAnim = null; }
+        if (kv == null || kvView == null) return;
+        final int ol = kvView.getLeft(), ot = kvView.getTop(), ow = kvView.getWidth(), oh = kvView.getHeight();
+        final int sl = side != null ? side.getLeft() : 0, st = side != null ? side.getTop() : 0;
+        final int sw = side != null ? side.getWidth() : 0, sh = side != null ? side.getHeight() : 0;
+        float[] def = defaultPads(curMode());
+        dragPctH = 100f; dragL = def[0]; dragR = def[1]; dragPad = 0f;
+        dragH = kv.heightFor(Ui.heightMul(this), 0);
+        int mode = curMode();
+        cfg.edit().putInt("height", 100).putInt("padl" + mode, Math.round(dragL * 10f)).putInt("padr" + mode, Math.round(dragR * 10f))
+                .putInt("width", Math.max(50, Math.min(100, Math.round(100f - dragL - dragR)))).putInt(P() + "botpad", 0).apply();
+        snapShown();
+        applyShown();
+        ohApplied = -1;
+        applyOneHand(false);
+        dragWidthChanged = dragHeightChanged = dragPadChanged = resizeDirty = false;
+        // The final layout is in place; the old look glides away like the one-hand transition does.
+        ohAnimEnd = SystemClock.uptimeMillis() + 500L;
+        final Runnable tick = new Runnable() { @Override public void run() { if (resizer != null) resizer.invalidate(); } };
+        Glide.flip(kvView, ol, ot, ow, oh, tick);
+        if (side != null) Glide.flip(side, sl, st, sw, sh, null);
+        if (resizer != null) resizer.setBadge(resizeBadge());
     }
 
     /** Back to the normal keyboard: leaves one-handed mode and keeps the user's own height, width and padding. */
@@ -2240,13 +2265,12 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         clipPanel.setSwipe(cfg.getBoolean("clip_swipe", true), !"r".equals(cfg.getString("clip_swipedir", "l")));
         clipPanel.open(clipStore, cfg.getBoolean("clip_hist", true));
         float dy = 20 * getResources().getDisplayMetrics().density;
-        clipPanel.animate().cancel(); kvView.animate().cancel();
-        clipPanel.setVisibility(View.VISIBLE); clipPanel.setAlpha(0f); clipPanel.setTranslationY(dy);
-        clipPanel.animate().alpha(1f).translationY(0f).setDuration(220).setInterpolator(new DecelerateInterpolator()).start();
+        kvView.animate().cancel();
+        Glide.in(clipPanel, dy);
         kv.cancelTouches();
-        kvView.animate().alpha(0f).setDuration(150).withEndAction(new Runnable() {
+        Glide.fade(kvView, 0f, Glide.FADE_OUT_MS, new Runnable() {
             @Override public void run() { if (clipShown) kvView.setVisibility(View.INVISIBLE); }
-        }).start();
+        });
         clipShown = true;
     }
 
@@ -2258,10 +2282,10 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         if (!animate) { clipPanel.setVisibility(View.GONE); kvView.setAlpha(1f); return; }
         float dy = 20 * getResources().getDisplayMetrics().density;
         kvView.setAlpha(0f);
-        kvView.animate().alpha(1f).setDuration(200).start();
-        clipPanel.animate().alpha(0f).translationY(dy).setDuration(170).withEndAction(new Runnable() {
+        Glide.fade(kvView, 1f, Glide.FOLLOW_MS, null);
+        Glide.out(clipPanel, dy, new Runnable() {
             @Override public void run() { if (!clipShown && clipPanel != null) clipPanel.setVisibility(View.GONE); }
-        }).start();
+        });
     }
 
     private void observe(CharSequence before, String low) {
@@ -2451,13 +2475,12 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         }
         emoji.open(state.getString("recent", ""));
         float dy = 20 * getResources().getDisplayMetrics().density;
-        emoji.animate().cancel(); kvView.animate().cancel();
-        emoji.setVisibility(View.VISIBLE); emoji.setAlpha(0f); emoji.setTranslationY(dy);
-        emoji.animate().alpha(1f).translationY(0f).setDuration(220).setInterpolator(new DecelerateInterpolator()).start();
+        kvView.animate().cancel();
+        Glide.in(emoji, dy);
         kv.cancelTouches();
-        kvView.animate().alpha(0f).setDuration(150).withEndAction(new Runnable() {
+        Glide.fade(kvView, 0f, Glide.FADE_OUT_MS, new Runnable() {
             @Override public void run() { if (emojiShown) kvView.setVisibility(View.INVISIBLE); }
-        }).start();
+        });
         emojiShown = true;
     }
 
@@ -2469,10 +2492,10 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         if (!animate) { emoji.setVisibility(View.GONE); kvView.setAlpha(1f); return; }
         float dy = 20 * getResources().getDisplayMetrics().density;
         kvView.setAlpha(0f);
-        kvView.animate().alpha(1f).setDuration(200).start();
-        emoji.animate().alpha(0f).translationY(dy).setDuration(170).withEndAction(new Runnable() {
+        Glide.fade(kvView, 1f, Glide.FOLLOW_MS, null);
+        Glide.out(emoji, dy, new Runnable() {
             @Override public void run() { if (!emojiShown) emoji.setVisibility(View.GONE); }
-        }).start();
+        });
     }
 
     private void pickEmoji(String e) {
