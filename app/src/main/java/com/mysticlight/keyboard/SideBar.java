@@ -108,8 +108,7 @@ final class SideBar extends View {
 
     @Override protected void onDraw(Canvas c) {
         layoutHandles();
-        float rad = 16 * den;
-        c.drawRoundRect(0, 0, W, H + rad, rad, rad, pPanel);
+        c.drawRect(0, 0, W, H, pPanel);
         float cx = W / 2f, u = den;
         for (int i = 0; i < at.length; i++) {
             float cy = by(i);
