@@ -24,7 +24,7 @@ final class SideBar extends View {
     static final int HANDLE_FREE = 0, HANDLE_NORMAL = 1;
 
     /** Empty space between the resize handle and the reset handle below it. */
-    private static final float STACK_GAP_DP = 9f;
+    private static final float STACK_GAP_DP = 15f;
 
     private Theme th;
     private final float den;
