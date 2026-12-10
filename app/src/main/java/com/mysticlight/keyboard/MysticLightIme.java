@@ -2125,6 +2125,9 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         ohApplied = key; ohMode = mode;
         final int kw = total - lm - rm, free = mode == 2 ? lm : mode == 1 ? rm : 0;
         final float kf = kw / (float) total;
+        // The bounds the board has right now, before the new layout is applied. The exit glide starts
+        // from exactly these, so the first frame of the animation matches the last frame before it.
+        final int ol = kvView.getLeft(), ot = kvView.getTop(), ow = kvView.getWidth(), oh = kvView.getHeight();
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) kvView.getLayoutParams();
         lp.width = ViewGroup.LayoutParams.MATCH_PARENT; lp.leftMargin = lm; lp.rightMargin = rm; lp.gravity = Gravity.BOTTOM;
         if (mode != 0) {
@@ -2165,15 +2168,15 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             side.setTranslationX(mode == 2 ? -dist * 0.6f : dist * 0.6f);
             side.animate().translationX(0f).setStartDelay(60).setDuration(300).setInterpolator(dec).start();
         } else if (mode == 0) {
-            kvView.setPivotX(prev == 2 ? total : 0f);
-            kvView.setScaleX(oneHandFrac());
-            // Leaving one-handed mode mirrors the entrance: the board overshoot-glides back to
-            // full width and the rail glides out on its own side, so Reset feels like the
-            // exact reverse of the toggle, with no fade anywhere.
-            kvView.animate().scaleX(1f).setDuration(340).setInterpolator(new OvershootInterpolator(0.8f)).start();
+            // Leaving one-handed mode: the layout is already the normal one, so glide the board from the
+            // bounds it had a frame ago into the new ones. Scaling the re-laid-out board instead (the old
+            // code) drew its first frame smaller and shifted, which read as a jitter before the glide.
+            Glide.flip(kvView, ol, ot, ow, oh, null);
             if (side != null) {
                 side.setVisibility(View.VISIBLE);
-                side.animate().translationX(prev == 2 ? -dist * 0.6f : dist * 0.6f).setDuration(300).setInterpolator(dec).withEndAction(new Runnable() {
+                // The rail slides fully out of its own side with the same decelerating curve the
+                // entrance uses, no fade, and is hidden only once it is off screen.
+                side.animate().translationX(prev == 2 ? -dist : dist).setDuration(Glide.OUT_MS).setInterpolator(dec).withEndAction(new Runnable() {
                     @Override public void run() { if (ohMode == 0 && side != null) { side.setVisibility(View.GONE); side.setAlpha(1f); side.setTranslationX(0f); } }
                 }).start();
             }
