@@ -23,6 +23,9 @@ final class SideBar extends View {
 
     static final int HANDLE_FREE = 0, HANDLE_NORMAL = 1;
 
+    /** Empty space between the resize handle and the reset handle below it. */
+    private static final float STACK_GAP_DP = 3f;
+
     private Theme th;
     private final float den;
     private Listener lis;
@@ -71,19 +74,21 @@ final class SideBar extends View {
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) { W = w; H = h; makeShader(); }
 
-    /** Recompute the two button centres: evenly spread from the number row down to the bottom of the board. */
+    /** Recompute the two button centres: the resize handle level with the number row, the reset handle a 3 dp gap under it. */
     private void layoutHandles() {
         float r = radius();
         float pad = r + 3 * den;
-        // Top of the stack sits level with the number row; the bottom one sits on the board's bottom edge.
+        // The resize handle sits level with the number row.
         float top = pad;
         if (mate instanceof BoardView) {
             float numY = ((BoardView) mate).topYOf(BoardView.T_CHAR);
             if (numY > 0f) top = Math.max(pad, numY);
         }
-        float bottom = Math.max(top + 2 * r, H - pad);
-        float step = at.length > 1 ? (bottom - top) / (at.length - 1) : 0f;
+        // The reset handle hangs a 3 dp gap below the resize handle instead of sitting on the board's bottom edge.
+        float step = 2 * r + STACK_GAP_DP * den;
         for (int i = 0; i < at.length; i++) at[i] = top + i * step;
+        // Only on a board too short for the stack: pull the reset handle up so it stays inside the rail.
+        if (at.length > 1 && at[1] > H - pad) at[1] = Math.max(top, H - pad);
     }
 
     private float by(int i) { return at[i]; }
