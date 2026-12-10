@@ -55,6 +55,16 @@ final class Glide {
      * the old look away, anchored at its bottom-left corner, so nothing is laid out again during the glide.
      */
     static void flip(final View v, final int ol, final int ot, final int ow, final int oh, final Runnable perFrame) {
+        flip(v, ol, ot, ow, oh, IN_MS, overshoot(), perFrame);
+    }
+
+    /**
+     * The same glide with an explicit duration and curve. Leaving one-handed mode must not overshoot: the board
+     * is already full width, and any value over 1 draws it past the screen edge (clipped and blurred), which
+     * looks like a wash-out rather than a glide. Arrivals can overshoot because they end below their start.
+     */
+    static void flip(final View v, final int ol, final int ot, final int ow, final int oh,
+                     final int ms, final android.animation.TimeInterpolator curve, final Runnable perFrame) {
         if (v == null || ow <= 0 || oh <= 0) return;
         v.animate().cancel();
         v.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
@@ -69,7 +79,7 @@ final class Glide {
                 v.setTranslationX(ol - v.getLeft());
                 v.setTranslationY((ot + oh) - (v.getTop() + nh));
                 android.view.ViewPropertyAnimator a = v.animate().scaleX(1f).scaleY(1f).translationX(0f).translationY(0f)
-                        .setDuration(IN_MS).setInterpolator(overshoot()).withLayer();
+                        .setDuration(ms).setInterpolator(curve).withLayer();
                 if (perFrame != null) a.setUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
                     @Override public void onAnimationUpdate(ValueAnimator animation) { perFrame.run(); }
                 });

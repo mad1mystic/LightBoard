@@ -2171,7 +2171,10 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             // Leaving one-handed mode: the layout is already the normal one, so glide the board from the
             // bounds it had a frame ago into the new ones. Scaling the re-laid-out board instead (the old
             // code) drew its first frame smaller and shifted, which read as a jitter before the glide.
-            Glide.flip(kvView, ol, ot, ow, oh, null);
+            // Decelerate, never overshoot: the board ends at full width, so a value over 1 would draw it
+            // past the screen edge and read as a blurry wash-out instead of a glide. Same curve the
+            // original keyboard uses for this exit.
+            Glide.flip(kvView, ol, ot, ow, oh, Glide.OUT_MS, Glide.decel(), null);
             if (side != null) {
                 side.setVisibility(View.VISIBLE);
                 // The rail slides fully out of its own side with the same decelerating curve the
