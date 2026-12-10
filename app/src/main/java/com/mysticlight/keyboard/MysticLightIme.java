@@ -2124,6 +2124,13 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         int prev = ohMode;
         ohApplied = key; ohMode = mode;
         final int kw = total - lm - rm, free = mode == 2 ? lm : mode == 1 ? rm : 0;
+        // Where the board and the rail are drawn right now, transforms included, so an exit can start from exactly
+        // that look, even when Reset is tapped in the middle of another glide.
+        final float osx = kvView.getScaleX();
+        final float oldL = kvView.getLeft() + kvView.getTranslationX() + kvView.getPivotX() * (1f - osx);
+        final float oldW = kvView.getWidth() * osx;
+        final float oldRail = side != null ? side.getWidth() : 0f;
+        final float oldRailTx = side != null ? side.getTranslationX() : 0f;
         final float kf = kw / (float) total;
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) kvView.getLayoutParams();
         lp.width = ViewGroup.LayoutParams.MATCH_PARENT; lp.leftMargin = lm; lp.rightMargin = rm; lp.gravity = Gravity.BOTTOM;
@@ -2165,15 +2172,24 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             side.setTranslationX(mode == 2 ? -dist * 0.6f : dist * 0.6f);
             side.animate().translationX(0f).setStartDelay(60).setDuration(300).setInterpolator(dec).start();
         } else if (mode == 0) {
-            kvView.setPivotX(prev == 2 ? total : 0f);
-            kvView.setScaleX(oneHandFrac());
-            // Leaving one-handed mode mirrors the entrance: the board overshoot-glides back to
-            // full width and the rail glides out on its own side, so Reset feels like the
-            // exact reverse of the toggle, with no fade anywhere.
-            kvView.animate().scaleX(1f).setDuration(340).setInterpolator(new OvershootInterpolator(0.8f)).start();
+            // Leaving one-handed mode. The normal layout is already applied, so the board starts from the exact
+            // rectangle it was drawn in a moment ago and glides out to its normal bounds, and the rail glides
+            // fully off its own side at the same time. Same duration and layers as the entrance, with a plain
+            // decelerate: an overshoot here would push the board past the screen edge, where it is clipped and
+            // reads as a jitter.
+            final float nw = Math.max(1, kw);
+            final boolean known = oldW > 0f;
+            final float fromW = known ? oldW : total * oneHandFrac();
+            final float fromL = known ? oldL : (prev == 2 ? total - fromW : 0f);
+            kvView.setPivotX(0f);
+            kvView.setScaleX(fromW / nw);
+            kvView.setTranslationX(fromL - lm);
+            kvView.animate().scaleX(1f).translationX(0f).setDuration(Glide.IN_MS).setInterpolator(Glide.decel()).start();
             if (side != null) {
+                final float rail = oldRail > 0f ? oldRail : total * (1f - oneHandFrac());
                 side.setVisibility(View.VISIBLE);
-                side.animate().translationX(prev == 2 ? -dist * 0.6f : dist * 0.6f).setDuration(300).setInterpolator(dec).withEndAction(new Runnable() {
+                side.setTranslationX(oldRailTx);
+                side.animate().translationX(prev == 2 ? -rail : rail).setDuration(Glide.IN_MS).setInterpolator(Glide.decel()).withEndAction(new Runnable() {
                     @Override public void run() { if (ohMode == 0 && side != null) { side.setVisibility(View.GONE); side.setAlpha(1f); side.setTranslationX(0f); } }
                 }).start();
             }
