@@ -2071,6 +2071,9 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         if (resizeAnim != null) { resizeAnim.cancel(); resizeAnim = null; }
         if (kv == null || kvView == null) return;
         final int ol = kvView.getLeft(), ot = kvView.getTop(), ow = kvView.getWidth(), oh = kvView.getHeight();
+        android.util.Log.i("MLB_OH", "applyOneHand mode=" + mode + " prev=" + prev + " animate=" + animate
+                + " old=[" + ol + "," + ot + "," + ow + "," + oh + "] lm=" + lm + " rm=" + rm
+                + " total=" + total + " key=" + key + " applied=" + ohApplied);
         final int sl = side != null ? side.getLeft() : 0, st = side != null ? side.getTop() : 0;
         final int sw = side != null ? side.getWidth() : 0, sh = side != null ? side.getHeight() : 0;
         float[] def = defaultPads(curMode());
@@ -2128,6 +2131,9 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         // The bounds the board has right now, before the new layout is applied. The exit glide starts
         // from exactly these, so the first frame of the animation matches the last frame before it.
         final int ol = kvView.getLeft(), ot = kvView.getTop(), ow = kvView.getWidth(), oh = kvView.getHeight();
+        android.util.Log.i("MLB_OH", "applyOneHand mode=" + mode + " prev=" + prev + " animate=" + animate
+                + " old=[" + ol + "," + ot + "," + ow + "," + oh + "] lm=" + lm + " rm=" + rm
+                + " total=" + total + " key=" + key + " applied=" + ohApplied);
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) kvView.getLayoutParams();
         lp.width = ViewGroup.LayoutParams.MATCH_PARENT; lp.leftMargin = lm; lp.rightMargin = rm; lp.gravity = Gravity.BOTTOM;
         if (mode != 0) {

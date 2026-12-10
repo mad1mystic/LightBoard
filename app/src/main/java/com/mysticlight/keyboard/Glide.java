@@ -71,6 +71,8 @@ final class Glide {
             @Override public boolean onPreDraw() {
                 v.getViewTreeObserver().removeOnPreDrawListener(this);
                 int nw = v.getWidth(), nh = v.getHeight();
+                android.util.Log.i("MLB_OH", "flip new=[" + v.getLeft() + "," + v.getTop() + "," + nw + "," + nh
+                        + "] old=[" + ol + "," + ot + "," + ow + "," + oh + "] ms=" + ms);
                 if (nw <= 0 || nh <= 0 || (nw == ow && nh == oh && v.getLeft() == ol && v.getTop() == ot)) return true;
                 v.setPivotX(0f);
                 v.setPivotY(nh);
