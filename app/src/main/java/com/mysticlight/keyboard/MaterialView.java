@@ -417,6 +417,10 @@ void draw0(Canvas c) {
 
     float sx0() { return menuSwap ? (bothPinned() ? d(PIN_EDGE_BOTH) : (micTop() || clipTop() ? d(58) : d(8))) : d(56); }
 
+    /** Slot 1 sits just right of the menu glyph ink, not a full radius past the touch
+     *  zone — the old offset left a visible dead gap before the first app icon. */
+    @Override float rowStartCx() { return menuSwap ? sx0() + d(17) : d(62); }
+
     float sx1() { return menuSwap ? W - d(56) : (bothPinned() ? W - d(PIN_EDGE_BOTH) : (micTop() || clipTop() ? W - d(58) : W - d(8))); }
 
     private float stripBottom() { return showWords ? d(STRIP) : 0f; }
