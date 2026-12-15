@@ -1017,57 +1017,30 @@ public final class SettingsActivity extends Activity {
         return r;
     }
 
-    /** The Mystify lotus: three petals over a bowl, with sparkles at the sides. */
+    /** The Mystify lotus exactly as in the Mystify app: neon-yellow filled lotus with its glow, on dark. */
+    private android.graphics.Bitmap lotusBmp;
     private View logo(int sizeDp) {
+        if (lotusBmp == null) lotusBmp = android.graphics.BitmapFactory.decodeResource(getResources(), R.drawable.mystify_lotus);
+        final android.graphics.Bitmap bmp = lotusBmp;
         View v = new View(this) {
-            private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-            private final Path path = new Path();
+            private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+            private final android.graphics.RectF rf = new android.graphics.RectF();
+            private final android.graphics.Path clip = new android.graphics.Path();
             @Override protected void onDraw(Canvas c) {
                 float s = getWidth();
-                p.setStyle(Paint.Style.FILL); p.setColor(accent);
-                c.drawRoundRect(0, 0, s, s, s * 0.26f, s * 0.26f, p);
-                p.setColor(onAccent);
-                path.reset();
-                // Side petals first, then the bowl, then the tall centre petal on top.
-                path.moveTo(0.26f * s, 0.36f * s);
-                path.cubicTo(0.35f * s, 0.42f * s, 0.41f * s, 0.51f * s, 0.42f * s, 0.62f * s);
-                path.cubicTo(0.43f * s, 0.72f * s, 0.37f * s, 0.78f * s, 0.29f * s, 0.78f * s);
-                path.cubicTo(0.21f * s, 0.78f * s, 0.16f * s, 0.71f * s, 0.17f * s, 0.60f * s);
-                path.cubicTo(0.18f * s, 0.50f * s, 0.21f * s, 0.42f * s, 0.26f * s, 0.36f * s);
-                path.close();
-                path.moveTo(0.74f * s, 0.36f * s);
-                path.cubicTo(0.65f * s, 0.42f * s, 0.59f * s, 0.51f * s, 0.58f * s, 0.62f * s);
-                path.cubicTo(0.57f * s, 0.72f * s, 0.63f * s, 0.78f * s, 0.71f * s, 0.78f * s);
-                path.cubicTo(0.79f * s, 0.78f * s, 0.84f * s, 0.71f * s, 0.83f * s, 0.60f * s);
-                path.cubicTo(0.82f * s, 0.50f * s, 0.79f * s, 0.42f * s, 0.74f * s, 0.36f * s);
-                path.close();
-                path.moveTo(0.18f * s, 0.60f * s);
-                path.cubicTo(0.30f * s, 0.68f * s, 0.40f * s, 0.71f * s, 0.50f * s, 0.71f * s);
-                path.cubicTo(0.60f * s, 0.71f * s, 0.70f * s, 0.68f * s, 0.82f * s, 0.60f * s);
-                path.cubicTo(0.78f * s, 0.78f * s, 0.66f * s, 0.87f * s, 0.50f * s, 0.87f * s);
-                path.cubicTo(0.34f * s, 0.87f * s, 0.22f * s, 0.78f * s, 0.18f * s, 0.60f * s);
-                path.close();
-                path.moveTo(0.50f * s, 0.20f * s);
-                path.cubicTo(0.59f * s, 0.34f * s, 0.64f * s, 0.47f * s, 0.64f * s, 0.60f * s);
-                path.cubicTo(0.64f * s, 0.71f * s, 0.58f * s, 0.77f * s, 0.50f * s, 0.77f * s);
-                path.cubicTo(0.42f * s, 0.77f * s, 0.36f * s, 0.71f * s, 0.36f * s, 0.60f * s);
-                path.cubicTo(0.36f * s, 0.47f * s, 0.41f * s, 0.34f * s, 0.50f * s, 0.20f * s);
-                path.close();
-                c.drawPath(path, p);
-                // Four-point sparkles, as on the Mystify icon.
-                sparkle(c, 0.15f * s, 0.30f * s, 0.045f * s);
-                sparkle(c, 0.85f * s, 0.34f * s, 0.038f * s);
-                sparkle(c, 0.20f * s, 0.47f * s, 0.028f * s);
-            }
-            private void sparkle(Canvas c, float x, float y, float r) {
-                path.reset();
-                path.moveTo(x, y - r);
-                path.lineTo(x + r * 0.28f, y - r * 0.28f); path.lineTo(x + r, y);
-                path.lineTo(x + r * 0.28f, y + r * 0.28f); path.lineTo(x, y + r);
-                path.lineTo(x - r * 0.28f, y + r * 0.28f); path.lineTo(x - r, y);
-                path.lineTo(x - r * 0.28f, y - r * 0.28f);
-                path.close();
-                c.drawPath(path, p);
+                p.setColor(Color.rgb(14, 14, 19));
+                rf.set(0, 0, s, s);
+                c.drawRoundRect(rf, s * 0.22f, s * 0.22f, p);
+                if (bmp != null) {
+                    float inset = s * 0.07f;
+                    rf.set(inset, inset, s - inset, s - inset);
+                    clip.reset();
+                    clip.addRoundRect(rf, s * 0.18f, s * 0.18f, android.graphics.Path.Direction.CW);
+                    c.save();
+                    c.clipPath(clip);
+                    c.drawBitmap(bmp, null, rf, p);
+                    c.restore();
+                }
             }
         };
         v.setLayoutParams(new LinearLayout.LayoutParams(px(sizeDp), px(sizeDp)));
@@ -2234,20 +2207,17 @@ public final class SettingsActivity extends Activity {
     }
 
     private final class SearchFabView extends View {
-        private final Paint sp = new Paint(Paint.ANTI_ALIAS_FLAG), sf = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint sp = new Paint(Paint.ANTI_ALIAS_FLAG);
         SearchFabView(Context c) { super(c); }
         @Override protected void onDraw(Canvas cv) {
-            // One soft disc and one lens — drawing a ring around the lens as well made
-            // two competing circles overlap, which is what looked broken at small size.
-            float w = getWidth(), h = getHeight(), cx = w / 2f, cy = h / 2f, r = Math.min(w, h) / 2f - d;
-            sf.setStyle(Paint.Style.FILL);
-            sf.setColor(Theme.fade(accent, 0.14f));
-            cv.drawCircle(cx, cy, r, sf);
+            // Just the magnifier, nothing behind it: any filled disc or ring behind the
+            // lens reads as a second circle overlapping the glyph, which looked broken.
+            float w = getWidth(), h = getHeight(), cx = w / 2f, cy = h / 2f, r = Math.min(w, h) / 2f;
             sp.setStyle(Paint.Style.STROKE);
-            sp.setStrokeWidth(1.9f * d);
+            sp.setStrokeWidth(2f * d);
             sp.setStrokeCap(Paint.Cap.ROUND);
             sp.setStrokeJoin(Paint.Join.ROUND);
-            Icons.search(cv, sp, cx, cy, r / 8.2f, accent);
+            Icons.search(cv, sp, cx, cy, r / 8.4f, accent);
         }
     }
 }
