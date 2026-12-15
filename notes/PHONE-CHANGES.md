@@ -23,6 +23,21 @@ will be made without permission.
   Visual verification was dropped when the phone reached its lock
   screen; no further taps were issued after that point.
 
+## Permitted install + file — 2026-12-15 (user-directed fixes)
+
+- Installed CI debug **1.7.9-63** (includes 59 stacked search layout,
+  60 reversed-scroll fix, 62 stuck-search typing fix, square
+  clipboard cards) after fresh backup `backup63.tar`; verified
+  versionName and user pins intact.
+- At the user's explicit request that entinGram's **drawer** icon
+  become magenta-red neon: generated `entinygram-neon.png` from the
+  app's own 432px icon artwork (read-only APK pull; recoloured to a
+  magenta-red neon ramp with glow and sparkles, transparent bg) and
+  pushed it to `/sdcard/Download/entinygram-neon.png` for the user
+  to apply via Supernova's Edit flow. The in-keyboard strip icon was
+  **reverted to the original** in the same release. No launcher
+  settings were touched by the agent.
+
 ## MysticLight app itself (intended, reinstall cycle)
 
 The phone went through repeated CI debug installs (fresh signing key
