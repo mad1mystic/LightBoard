@@ -1274,11 +1274,49 @@ String clipDisp;
         return appsVisible() && toolsP <= 0f && !toolsOpen && !stripHidden && clipText == null && undoLabel == null;
     }
 
-    /** Centre of the i-th app icon, at its 0..1 fraction of the five-slot span. */
-    float appCx(int i, int n) {
+    // Adjusted icon centres for the current frame, reused across draws (no allocation).
+    private final float[] adjC = new float[MAX_APPS];
+    private final int[] adjO = new int[MAX_APPS];
+    private int adjN = -1;
+
+    /**
+     * Centres with a guaranteed minimum separation: a stale saved drag position must
+     * never park one icon on top of another (that read as scrambled). Order is kept,
+     * positions are nudged apart within the span. Recomputed per draw/touch, O(n^2)
+     * over at most five icons, no allocation.
+     */
+    void computeAdjusted(int n) {
         float l = rowStartCx(), r = rowEndCx();
-        float f = i < appFrac.length ? appFrac[i] : (n <= 1 ? 1f : i / (float) (n - 1));
-        return Math.max(l, Math.min(r, l + (r - l) * f));
+        float minD = (r - l) / 4f;
+        for (int i = 0; i < n; i++) {
+            float f = i < appFrac.length ? appFrac[i] : (n <= 1 ? 1f : i / (float) (n - 1));
+            adjC[i] = Math.max(l, Math.min(r, l + (r - l) * f));
+            adjO[i] = i;
+        }
+        for (int a = 1; a < n; a++) {
+            int idx = adjO[a];
+            float v = adjC[idx];
+            int b = a - 1;
+            while (b >= 0 && adjC[adjO[b]] > v) { adjO[b + 1] = adjO[b]; b--; }
+            adjO[b + 1] = idx;
+        }
+        for (int k = 1; k < n; k++) {
+            int idx = adjO[k];
+            float lo = adjC[adjO[k - 1]] + minD;
+            if (adjC[idx] < lo) adjC[idx] = Math.min(r, lo);
+        }
+        for (int k = n - 2; k >= 0; k--) {
+            int idx = adjO[k];
+            float hi = adjC[adjO[k + 1]] - minD;
+            if (adjC[idx] > hi) adjC[idx] = Math.max(l, hi);
+        }
+        adjN = n;
+    }
+
+    /** Centre of the i-th app icon after separation enforcement. */
+    float appCx(int i, int n) {
+        if (adjN != n) computeAdjusted(n);
+        return adjC[i];
     }
 
     /**
@@ -1288,6 +1326,7 @@ String clipDisp;
      */
     boolean drawApps(Canvas c, float cy) {
         if (!appsVisible()) return false;
+        computeAdjusted(appPkg.length);
         float p = Anim.ease(Math.min(1f, Math.max(0f, appP)));
         float dy = (1f - p) * d(6);
         int alpha = Math.round(255f * Math.min(1f, Math.max(0f, appP)));
@@ -1296,9 +1335,11 @@ String clipDisp;
             float cx = appCx(i, n);
             Bitmap b = i < appIco.length ? appIco[i] : null;
             if (b != null && !b.isRecycled()) {
-                // Full original artwork in its own colours, untinted and shadowless,
-                // centred in its 44 dp slot with a clear gap to its neighbours.
-                float ir = d(17.5f) * (0.85f + 0.15f * p);
+                // Full original artwork in its own colours, untinted and shadowless.
+                // Size follows the slot step (which compresses in one-hand) so icons
+                // always keep a clear gap and never touch their neighbours.
+                float stepD = (rowEndCx() - rowStartCx()) / 4f;
+                float ir = Math.max(d(9), Math.min(d(17.5f), stepD / 2 - d(3))) * (0.85f + 0.15f * p);
                 rf.set(cx - ir, cy + dy - ir, cx + ir, cy + dy + ir);
                 pFill.setColor(Color.argb(alpha, 255, 255, 255));
                 c.drawBitmap(b, null, rf, pFill);
@@ -1315,6 +1356,7 @@ String clipDisp;
     /** Zone of the app icon under x, or -1 when none is being shown. */
     int appZoneAt(float x) {
         if (!appOn || appP < 0.6f || !idleRow()) return -1;
+        computeAdjusted(appPkg.length);
         float r = d(19) + d(4), bd = Float.MAX_VALUE;
         int best = -1, n = appPkg.length;
         for (int i = 0; i < n; i++) {
