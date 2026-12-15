@@ -193,32 +193,6 @@ void draw0(Canvas c) {
         float in = ex + (menuSwap ? d(PIN_STEP) : -d(PIN_STEP));
         float micCx = ex, clipCx = ex;
         if (bothPinned()) { if (clipSwap()) { clipCx = ex; micCx = in; } else { micCx = ex; clipCx = in; } }
-        if (idleRow()) {
-            // Idle row: mic, app circles, clipboard on the shared 44 dp grid. The mic and
-            // clipboard glide in from their usual pinned slots as the apps arrive.
-            float gp = appEase();
-            if (micSlot()) {
-                float mcx = micCx + (slotCx(0) - micCx) * gp;
-                if (listening) {
-                    float ph = (SystemClock.uptimeMillis() % 1100) / 1100f;
-                    pFill.setColor(Theme.fade(th.accent, 0.35f * (1f - ph))); c.drawCircle(mcx, cy, d(PIN_R) + d(9) * ph, pFill);
-                    setMicBox(mcx, cy, d(30));
-                }
-                pFill.setColor(listening ? th.accent : th.key);
-                c.drawCircle(mcx, cy, d(PIN_R), pFill);
-                int mc = listening ? th.onAccent : th.text;
-                Icons.mic(c, pStroke, rf, mcx - d(1.5f), cy + d(1), u * 0.9f, mc);
-                Icons.sparkle(c, path, pFill, mcx + d(9), cy - d(8), d(4.2f), mc);
-            }
-            drawApps(c, cy);
-            if (clipSlot()) {
-                float ccx = clipCx + (slotCx(slotCount() - 1) - clipCx) * gp;
-                pFill.setColor(th.key);
-                c.drawCircle(ccx, cy, d(PIN_R), pFill);
-                Icons.clip(c, pStroke, rf, ccx, cy, u * 1.05f, th.text);
-            }
-            return;
-        }
         if (clipTop() || micInMenu()) {
             pFill.setColor(th.key);
             c.drawCircle(clipCx, cy, d(PIN_R), pFill);
@@ -264,6 +238,7 @@ void draw0(Canvas c) {
             txt(c, undoLabel, pl + d(41) + tw / 2f, cy, pSug, offSug, Theme.fade(th.text, sp));
             return;
         }
+        if (toolsP <= 0f && drawApps(c, cy)) return;
         fitSug(pSug, x0, x1, d(14));
         for (int i = 0; i < 3; i++) {
             String s = sug[i];
@@ -441,9 +416,6 @@ void draw0(Canvas c) {
     @Override float popOutMs() { return 1f; }
 
     float sx0() { return menuSwap ? (bothPinned() ? d(PIN_EDGE_BOTH) : (micTop() || clipTop() ? d(58) : d(8))) : d(56); }
-
-    /** First idle-row slot: next to the menu button, or the old pinned edge slot when swapped. */
-    @Override float rowStartCx() { return menuSwap ? d(34) : d(54) + d(6) + d(PIN_R); }
 
     float sx1() { return menuSwap ? W - d(56) : (bothPinned() ? W - d(PIN_EDGE_BOTH) : (micTop() || clipTop() ? W - d(58) : W - d(8))); }
 

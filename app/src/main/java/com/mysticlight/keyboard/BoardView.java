@@ -726,7 +726,7 @@ float offLetter, offMid, offSug, offPop;
             if (Math.abs(x - downX[s]) < d(4) && Math.abs(y - downY[s]) < d(4)) return;
             appDrag = ai;
             if (ai < appFrac.length) {
-                float l = slotCx(appSlot0()), rt = slotCx(appSlot0() + Math.max(0, appPkg.length - 1));
+                float l = rowStartCx(), rt = rowEndCx();
                 float f = rt > l ? Math.max(0f, Math.min(1f, (x - l) / (rt - l))) : 0.5f;
                 appFrac[ai] = f;
                 invalidate();
@@ -1234,15 +1234,21 @@ String clipDisp;
         if (appOn == on) return;
         appOn = on && appPkg.length > 0;
         if (appAnim != null) { appAnim.cancel(); appAnim = null; }
-        final float to = appOn ? 1f : 0f;
-        if (!isShown() || Math.abs(appP - to) < 0.01f) { appP = to; invalidate(); return; }
-        appAnim = android.animation.ValueAnimator.ofFloat(appP, to);
-        appAnim.setDuration(appOn ? Glide.IN_MS : Glide.OUT_MS);
-        appAnim.setInterpolator(appOn ? Glide.overshoot() : Glide.decel());
+        if (!appOn) {
+            // Hiding is instant: the first keypress must show the word suggestions on that
+            // same frame, not after an exit glide. Appearing still glides in (see below).
+            appP = 0f;
+            invalidate();
+            return;
+        }
+        if (!isShown() || Math.abs(appP - 1f) < 0.01f) { appP = 1f; invalidate(); return; }
+        appAnim = android.animation.ValueAnimator.ofFloat(appP, 1f);
+        appAnim.setDuration(Glide.IN_MS);
+        appAnim.setInterpolator(Glide.overshoot());
         appAnim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
             @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
                 Object v = a.getAnimatedValue();
-                appP = v instanceof Float ? (Float) v : to;
+                appP = v instanceof Float ? (Float) v : 1f;
                 invalidate();
             }
         });
@@ -1251,33 +1257,27 @@ String clipDisp;
 
     boolean appsVisible() { return appPkg.length > 0 && (appOn || appP > 0.01f); }
 
-    // ---- Idle pinned row ------------------------------------------------------------------
-    // While the app shortcuts are showing (the untouched strip), the pinned row reads:
-    // mic, the app circles, clipboard — every item on the 19 dp radius / 44 dp step grid,
-    // so the mic and clipboard keep their BUG-2 size and spacing, just in this order.
-    // The mic and clipboard glide from their usual slots into the row as the apps arrive
-    // and back again when typing starts, instead of jumping.
+    // ---- App shortcuts in the suggestion strip ------------------------------------------
+    // Five fixed slots on the 19 dp radius / 44 dp step grid between the menu button and
+    // the pinned mic/clipboard, which keep their usual places untouched: slot 1-3 are the
+    // user's pinned apps, slot 4 is the second most recently used app and slot 5 is the
+    // most recently used one, next to the clipboard. A dragged icon keeps its fraction
+    // of the five-slot span instead of its slot.
 
-    /** Centre of the first slot of the idle row; supplied by each board design. */
-    abstract float rowStartCx();
+    /** Centre of app slot 1: the first circle after the menu button / pinned edge zone. */
+    float rowStartCx() { return sx0() + d(19); }
 
-    boolean micSlot() { return micTop() && !micInMenu(); }
-    boolean clipSlot() { return clipTop() || micInMenu(); }
-    int appSlot0() { return micSlot() ? 1 : 0; }
-    int slotCount() { return appSlot0() + appPkg.length + (clipSlot() ? 1 : 0); }
-    float slotCx(int slot) { return rowStartCx() + slot * d(44); }
+    /** Rightmost centre of the five-slot app span. */
+    float rowEndCx() { return rowStartCx() + 4 * d(44); }
 
     boolean idleRow() {
         return appsVisible() && toolsP <= 0f && !toolsOpen && !stripHidden && clipText == null && undoLabel == null;
     }
 
-    float appEase() { return Anim.ease(Math.min(1f, Math.max(0f, appP))); }
-
-    /** Centre of the i-th app icon: between the first and last app slots, fraction per icon. */
+    /** Centre of the i-th app icon, at its 0..1 fraction of the five-slot span. */
     float appCx(int i, int n) {
-        float l = slotCx(appSlot0()), r = slotCx(appSlot0() + Math.max(0, n - 1));
-        if (r <= l) return l;
-        float f = i < appFrac.length ? appFrac[i] : (n <= 1 ? 0.5f : i / (float) (n - 1));
+        float l = rowStartCx(), r = rowEndCx();
+        float f = i < appFrac.length ? appFrac[i] : (n <= 1 ? 1f : i / (float) (n - 1));
         return Math.max(l, Math.min(r, l + (r - l) * f));
     }
 
@@ -1313,23 +1313,12 @@ String clipDisp;
     int appZoneAt(float x) {
         if (!appOn || appP < 0.6f || !idleRow()) return -1;
         float r = d(19) + d(4), bd = Float.MAX_VALUE;
-        int best = -1;
-        for (int s = 0; s < slotCount(); s++) {
-            float dd = Math.abs(x - slotCx(s));
-            if (dd < r && dd < bd) { bd = dd; best = s; }
+        int best = -1, n = appPkg.length;
+        for (int i = 0; i < n; i++) {
+            float dd = Math.abs(x - appCx(i, n));
+            if (dd < r && dd < bd) { bd = dd; best = i; }
         }
-        if (best < 0) {
-            // A dragged icon may sit between slots; the nearest app circle still owns the touch.
-            int n = appPkg.length;
-            for (int i = 0; i < n; i++) {
-                float dd = Math.abs(x - appCx(i, n));
-                if (dd < r && dd < bd) { bd = dd; best = appSlot0() + i; }
-            }
-            if (best < 0) return -1;
-        }
-        if (best < appSlot0()) return 11;
-        if (best >= appSlot0() + appPkg.length) return 12;
-        return APP_ZONE + (best - appSlot0());
+        return best < 0 ? -1 : APP_ZONE + best;
     }
 
     public void setSwapIcons(boolean on) { if (swapIcons != on) { swapIcons = on; build(); invalidate(); } }

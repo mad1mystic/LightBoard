@@ -1153,14 +1153,16 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         if (!appStripOn || appsTyped || kv == null || !isInputViewShown()) return;
         PackageManager pm = getPackageManager();
         ArrayList<String> out = new ArrayList<>();
-        // Idle row order: the user's own pinned apps first (up to three), then the
-        // second most recent app, then the most recently used app next to the clipboard.
+        ArrayList<Float> slot = new ArrayList<>();
+        // Five slots between the menu button and the pinned mic/clipboard (which never
+        // move): slots 1-3 are the user's pinned apps, slot 4 is the second most recently
+        // used app, slot 5 is the most recently used app, next to the clipboard.
         for (String p : cfg.getString("apppins", "").split(";"))
-            if (!p.isEmpty() && !out.contains(p) && out.size() < 3) out.add(p);
+            if (!p.isEmpty() && !out.contains(p) && out.size() < 3) { slot.add(out.size() / 4f); out.add(p); }
         ArrayList<String> rec = new ArrayList<>();
         for (String p : cfg.getString("apprec", "").split(";")) if (!p.isEmpty() && !rec.contains(p)) rec.add(p);
-        if (rec.size() > 1 && !out.contains(rec.get(1))) out.add(rec.get(1));
-        if (!rec.isEmpty() && !out.contains(rec.get(0))) out.add(rec.get(0));
+        if (rec.size() > 1 && !out.contains(rec.get(1))) { slot.add(0.75f); out.add(rec.get(1)); }
+        if (!rec.isEmpty() && !out.contains(rec.get(0))) { slot.add(1f); out.add(rec.get(0)); }
         int n = out.size();
         if (n == 0) return;
         String[] pkg = new String[n];
@@ -1172,7 +1174,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             String p = out.get(i);
             pkg[i] = p;
             Float f = pos.get(p);
-            frac[i] = f != null ? f : (n <= 1 ? 0.5f : i / (float) (n - 1));
+            frac[i] = f != null ? f : slot.get(i);
             try {
                 android.content.pm.ApplicationInfo ai = pm.getApplicationInfo(p, 0);
                 lbl[i] = String.valueOf(pm.getApplicationLabel(ai));
