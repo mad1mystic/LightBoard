@@ -1327,7 +1327,10 @@ String clipDisp;
                 float ir = Math.max(d(9), Math.min(d(17f), stepD / 2 - d(3))) * (0.85f + 0.15f * p);
                 rf.set(cx - ir, cy + dy - ir, cx + ir, cy + dy + ir);
                 pFill.setColor(Color.argb(alpha, 255, 255, 255));
+                boolean neon = i < appPkg.length && "ua.entaytion.entinygram".equals(appPkg[i]);
+                if (neon) pFill.setShadowLayer(d(6), 0, 0, Color.argb(alpha * 2 / 3, 255, 0, 120));
                 c.drawBitmap(b, null, rf, pFill);
+                if (neon) pFill.clearShadowLayer();
             } else {
                 String s = appLbl.length > i && appLbl[i] != null && !appLbl[i].isEmpty() ? appLbl[i].substring(0, 1) : "?";
                 txt(c, s, cx, cy + dy, pMid, offMid, Theme.fade(th.text, p));
