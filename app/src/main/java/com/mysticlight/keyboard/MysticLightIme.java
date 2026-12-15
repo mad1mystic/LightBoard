@@ -1173,11 +1173,13 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         // used app, slot 5 is the most recently used app, next to the clipboard. Recents
         // are chosen skipping pins, so slots 4-5 stay filled even when the most recent
         // apps also happen to be pinned (otherwise they vanish on return from them).
+        // The foreground app itself is never a recent slot: inside WhatsApp typing a
+        // message, WhatsApp must not appear as slot 4 or 5 of its own strip.
         for (String p : cfg.getString("apppins", "").split(";"))
             if (!p.isEmpty() && !out.contains(p) && out.size() < 3) { slot.add(out.size() / 4f); out.add(p); }
         ArrayList<String> rec = new ArrayList<>();
         for (String p : cfg.getString("apprec", "").split(";"))
-            if (!p.isEmpty() && !rec.contains(p) && !out.contains(p)) rec.add(p);
+            if (!p.isEmpty() && !rec.contains(p) && !out.contains(p) && !p.equals(curPkg)) rec.add(p);
         if (rec.size() > 1) { slot.add(0.75f); out.add(rec.get(1)); }
         if (!rec.isEmpty()) { slot.add(1f); out.add(rec.get(0)); }
         int n = out.size();
