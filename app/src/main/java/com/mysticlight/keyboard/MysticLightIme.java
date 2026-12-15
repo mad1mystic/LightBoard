@@ -1218,8 +1218,8 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             // Original artwork only: for adaptive icons draw just the foreground layer,
             // so the system background colour (e.g. ChatGPT's white square) never shows
             // in the strip. Legacy icons are a single layer and draw as-is.
-            if (Build.VERSION.SDK_INT >= 26 && d instanceof android.content.pm.AdaptiveIconDrawable)
-                d = ((android.content.pm.AdaptiveIconDrawable) d).getForeground();
+            if (Build.VERSION.SDK_INT >= 26 && d instanceof android.graphics.drawable.AdaptiveIconDrawable)
+                d = ((android.graphics.drawable.AdaptiveIconDrawable) d).getForeground();
             int px = Math.round(48 * getResources().getDisplayMetrics().density);
             android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888);
             d.setBounds(0, 0, px, px);
