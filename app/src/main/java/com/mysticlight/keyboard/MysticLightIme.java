@@ -62,6 +62,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     private FrameLayout root;
     private EmojiView emoji;
     private ClipView clipPanel;
+    private android.widget.LinearLayout clipWrap;
     private boolean clipShown;
     private int clipH;
     private long ohApplied = -1;
@@ -552,6 +553,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
 
     private void swapBoard(boolean toMaterial) {
         if (root == null) return;
+        exitSearchLayout();
         if (emoji != null) { root.removeView(emoji); emoji = null; }
         if (clipPanel != null) { root.removeView(clipPanel); clipPanel = null; }
         emojiShown = false; clipShown = false;
@@ -593,6 +595,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         if (isInputViewShown()) return;
         if (spell != null) { spell.close(); spell = null; }
         if (emoji != null && root != null) { root.removeView(emoji); emoji = null; emojiShown = false; }
+        exitSearchLayout();
         if (clipPanel != null && root != null) { root.removeView(clipPanel); clipPanel = null; clipShown = false; }
         if (sounds != null) { sounds.release(); sounds = null; }
         Lexicon.invalidate();
@@ -2457,6 +2460,32 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         }
     }
 
+    /** Search mode: panel shrinks to the top of a vertical stack with the live keyboard
+     *  below it, so typed keys reach the query while the list stays populated. */
+    private void enterSearchLayout() {
+        if (clipWrap != null || clipPanel == null || root == null || kvView == null || clipH <= 0) return;
+        clipWrap = new android.widget.LinearLayout(this);
+        clipWrap.setOrientation(android.widget.LinearLayout.VERTICAL);
+        if (kvView.getParent() == root) root.removeView(kvView);
+        if (clipPanel.getParent() == root) root.removeView(clipPanel);
+        kvView.animate().cancel();
+        kvView.setAlpha(1f);
+        kvView.setVisibility(View.VISIBLE);
+        clipWrap.addView(clipPanel, new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.round(clipH * 0.55f)));
+        clipWrap.addView(kvView, new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(clipWrap, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+    }
+
+    private void exitSearchLayout() {
+        if (clipWrap == null || root == null || kvView == null) return;
+        clipWrap.removeView(clipPanel);
+        clipWrap.removeView(kvView);
+        root.removeView(clipWrap);
+        clipWrap = null;
+        root.addView(kvView, 0, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+        if (clipPanel != null) root.addView(clipPanel, panelParams());
+    }
+
     private void showClips() {
         if (clipShown || root == null || kv == null) return;
         if (emojiShown) hideEmoji(false);
@@ -2476,6 +2505,9 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
                     cfg.edit().putBoolean("clip_hist", true).apply();
                     if (clipPanel != null) clipPanel.open(cs(), true);
                 }
+                @Override public void onSearchToggle(boolean on) {
+                    if (on) enterSearchLayout(); else exitSearchLayout();
+                }
             });
             root.addView(clipPanel, panelParams());
         }
@@ -2489,13 +2521,14 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         Glide.in(clipPanel, dy);
         kv.cancelTouches();
         Glide.fade(kvView, 0f, Glide.FADE_OUT_MS, new Runnable() {
-            @Override public void run() { if (clipShown) kvView.setVisibility(View.INVISIBLE); }
+            @Override public void run() { if (clipShown && clipWrap == null) kvView.setVisibility(View.INVISIBLE); }
         });
         clipShown = true;
     }
 
     private void hideClips(boolean animate) {
         if (!clipShown || clipPanel == null) return;
+        clipPanel.resetSearch();
         clipShown = false;
         clipPanel.animate().cancel(); kvView.animate().cancel();
         kvView.setVisibility(View.VISIBLE);
@@ -2682,6 +2715,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
 
     private void showEmoji() {
         if (emojiShown || root == null || kv == null) return;
+        if (clipShown) hideClips(false);
         if (emoji != null && emojiH != kvView.getHeight()) { root.removeView(emoji); emoji = null; }
         if (emoji == null) {
             emojiH = kvView.getHeight();
