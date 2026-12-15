@@ -327,7 +327,7 @@ final class ClipView extends View {
             float sp2 = pressBtn == B_SEARCH ? pressP : 0f;
             if (sp2 > 0.01f) {
                 pFill.setColor(fade(th.key, sp2));
-                c.drawRoundRect(srchR, srchR.height() / 2f, srchR.height() / 2f, pFill);
+                c.drawRoundRect(srchR, 0f, 0f, pFill);
             }
             float sw0 = pStroke.getStrokeWidth();
             pStroke.setStrokeWidth(2.3f * den);
@@ -351,8 +351,8 @@ final class ClipView extends View {
             c.save();
             c.scale(sc, sc, btn.centerX(), btn.centerY());
             pFill.setColor(th.accent);
-            c.drawRoundRect(btn, bh / 2f, bh / 2f, pFill);
-            if (pressBtn == B_ENABLE && pressP > 0.01f) { pFill.setColor(fade(0x33000000, pressP)); c.drawRoundRect(btn, bh / 2f, bh / 2f, pFill); }
+            c.drawRoundRect(btn, 0f, 0f, pFill);
+            if (pressBtn == B_ENABLE && pressP > 0.01f) { pFill.setColor(fade(0x33000000, pressP)); c.drawRoundRect(btn, 0f, 0f, pFill); }
             pHead.setColor(th.onAccent);
             c.drawText(label, W / 2f, top0 + bh / 2f + offHead, pHead);
             c.restore();
@@ -376,7 +376,7 @@ final class ClipView extends View {
         c.save();
         c.clipRect(0, HEAD_H * den, W, H);
         c.translate(0, -scrollDisp);
-        float x0 = PAD * den, x1 = W - PAD * den, cr = 12 * den;
+        float x0 = PAD * den, x1 = W - PAD * den, cr = 0f;
         for (int i = 0; i < lines.length; i++) {
             float t = cy[i], b = t + hgt[i];
             if (b - scrollDisp < HEAD_H * den || t - scrollDisp > H) continue;
@@ -424,13 +424,13 @@ final class ClipView extends View {
         c.save();
         c.scale(s, s, cardR.centerX(), cardR.centerY());
         pFill.setColor(fade(th.panelBot, confP));
-        c.drawRoundRect(cardR, 18 * den, 18 * den, pFill);
+        c.drawRoundRect(cardR, 0f, 0f, pFill);
         pHead.setTextAlign(Paint.Align.CENTER); pHead.setColor(fade(th.text, confP));
         c.drawText(KbText.t("Очистить историю?"), cardR.centerX(), cardR.top + 30 * den + offHead, pHead);
         pText.setTextAlign(Paint.Align.CENTER); pText.setColor(fade(th.muted, confP));
         c.drawText(KbText.t("Закреплённые записи останутся"), cardR.centerX(), cardR.top + 58 * den + offText, pText);
         pText.setTextAlign(Paint.Align.LEFT);
-        float rr = 22 * den;
+        float rr = 0f;
         float pc = pressBtn == B_CANCEL ? pressP : 0f, po = pressBtn == B_OK ? pressP : 0f;
         pFill.setColor(fade(pc > 0.01f ? th.keyDown : th.key, confP));
         c.drawRoundRect(cancelR, rr, rr, pFill);
@@ -461,9 +461,9 @@ final class ClipView extends View {
         rf.set(fx0, srchR.top, fx0 + fw, srchR.bottom);
         float rr = rf.height() / 2f;
         pFill.setColor(fade(th.key, a));
-        c.drawRoundRect(rf, rr, rr, pFill);
+        c.drawRoundRect(rf, 0f, 0f, pFill);
         pStroke.setColor(fade(th.accent, a * 0.7f));
-        c.drawRoundRect(rf, rr, rr, pStroke);
+        c.drawRoundRect(rf, 0f, 0f, pStroke);
         if (fw > 24 * den) {
             c.save();
             c.clipRect(rf);
