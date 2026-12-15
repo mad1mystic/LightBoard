@@ -771,14 +771,14 @@ float offLetter, offMid, offSug, offPop;
                 int z = psug[s];
                 if (z == 10) setTools(!toolsOpen);
                 else if (z == 11 || z == 12) stripIcon(z);
+                else if (z >= APP_ZONE && z < APP_ZONE + MAX_APPS) {
+                    int ai = z - APP_ZONE;
+                    if (ai < appPkg.length) lis.onApp(ai);
+                }
                 else if (z >= 20) {
                     setTools(false);
                     int item = MenuBar.id(z - 20);
                     if (item == Board.MENU_CLIP && micInMenu()) lis.onMic(); else lis.onMenu(item);
-                }
-                else if (z >= APP_ZONE && z < APP_ZONE + MAX_APPS) {
-                    int ai = z - APP_ZONE;
-                    if (ai < appPkg.length) lis.onApp(ai);
                 }
                 else if (clipText != null) lis.onClipTap(x > chipTapX());
                 else if (undoLabel != null) lis.onUndo();

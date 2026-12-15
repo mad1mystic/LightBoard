@@ -2201,16 +2201,23 @@ public final class SettingsActivity extends Activity {
 
     private final class SearchFabView extends View {
         private final Paint sp = new Paint(Paint.ANTI_ALIAS_FLAG), sf = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private android.graphics.Shader glass;
         SearchFabView(Context c) { super(c); }
+        @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
+            super.onSizeChanged(w, h, ow, oh);
+            float discR = Math.min(w, h) / 2f - px(2);
+            glass = new android.graphics.LinearGradient(w / 2f, h / 2f - discR, w / 2f, h / 2f + discR,
+                    Color.argb(64, 255, 255, 255), Theme.fade(accent, 0.16f), android.graphics.Shader.TileMode.CLAMP);
+        }
         @Override protected void onDraw(Canvas cv) {
             // Glass disc with a short-handled magnifier: a translucent vertical sheen over
             // the accent tint, a hairline rim, and a compact lens — the shared search glyph
             // had a handle nearly as long as the lens diameter, which looked straggly here.
+            // The gradient is built once per size (onSizeChanged), never per frame.
             float w = getWidth(), h = getHeight(), cx = w / 2f, cy = h / 2f;
             float discR = Math.min(w, h) / 2f - px(2);
             sf.setStyle(Paint.Style.FILL);
-            sf.setShader(new android.graphics.LinearGradient(cx, cy - discR, cx, cy + discR,
-                    Color.argb(64, 255, 255, 255), Theme.fade(accent, 0.16f), android.graphics.Shader.TileMode.CLAMP));
+            sf.setShader(glass);
             cv.drawCircle(cx, cy, discR, sf);
             sf.setShader(null);
             sp.setStyle(Paint.Style.STROKE);
