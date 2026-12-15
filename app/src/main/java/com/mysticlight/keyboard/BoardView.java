@@ -1339,7 +1339,7 @@ String clipDisp;
                 // Size follows the slot step (which compresses in one-hand) so icons
                 // always keep a clear gap and never touch their neighbours.
                 float stepD = (rowEndCx() - rowStartCx()) / 4f;
-                float ir = Math.max(d(9), Math.min(d(17.5f), stepD / 2 - d(3))) * (0.85f + 0.15f * p);
+                float ir = Math.max(d(9), Math.min(d(16.5f), stepD / 2 - d(3))) * (0.85f + 0.15f * p);
                 rf.set(cx - ir, cy + dy - ir, cx + ir, cy + dy + ir);
                 pFill.setColor(Color.argb(alpha, 255, 255, 255));
                 c.drawBitmap(b, null, rf, pFill);
