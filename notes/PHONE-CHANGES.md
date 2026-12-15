@@ -14,6 +14,15 @@ will be made without permission.
   pins intact (`mystify;chatgpt;claude`), app-strip on, default IME
   MysticLight. Temp APK/tar removed from `/data/local/tmp`.
 
+## Permitted install — 2026-12-15 later (fixes requested by user)
+
+- Installed CI debug **1.7.9-57** (aligned clipboard header with
+  search button, short search handle, smoothed/fling clipboard
+  scrolling, entinGram neon from 54) the same way, fresh backup
+  `backup57.tar`. Verified versionName 1.7.9-57 and pins intact.
+  Visual verification was dropped when the phone reached its lock
+  screen; no further taps were issued after that point.
+
 ## MysticLight app itself (intended, reinstall cycle)
 
 The phone went through repeated CI debug installs (fresh signing key
