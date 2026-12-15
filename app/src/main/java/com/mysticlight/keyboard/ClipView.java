@@ -22,6 +22,7 @@ final class ClipView extends View {
         void onAbc();
         void onChanged();
         void onEnable();
+        void onSearchMode(boolean on);
     }
 
     private static final float HEAD_H = 46, PAD = 10, GAP = 8, CARD_PAD = 11, LINE = 19, MAX_LINES = 3;
@@ -107,7 +108,10 @@ final class ClipView extends View {
         pPanel.setShader(new LinearGradient(0, 0, 0, H, th.panelTop, th.panelBot, Shader.TileMode.CLAMP));
     }
 
-    @Override protected void onMeasure(int w, int h) { setMeasuredDimension(MeasureSpec.getSize(w), fixedH); }
+    @Override protected void onMeasure(int w, int h) {
+        int hh = MeasureSpec.getMode(h) == MeasureSpec.EXACTLY ? MeasureSpec.getSize(h) : fixedH;
+        setMeasuredDimension(MeasureSpec.getSize(w), hh);
+    }
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
         boolean widthChanged = w != ow;
@@ -303,6 +307,7 @@ final class ClipView extends View {
             if (!searchTarget && searchOn) {
                 searchOn = false; query = ""; scrollY = 0f; scrollDisp = 0f;
                 sync(false, false);
+                if (lis != null) lis.onSearchMode(false);
             }
         }
         invalidate();
@@ -330,14 +335,9 @@ final class ClipView extends View {
         c.drawText(label, r.centerX(), r.centerY() + offHead, pHead);
     }
 
-    /** Drawn panel height: full height normally; in search mode the drawn bottom
-     *  edge rises to 58% so the untouched keyboard below shows through transparently.
-     *  Purely a draw-time clip — layout, window size and keyboard never change. */
-    float contentH() { return H * (1f - 0.42f * Anim.ease(Math.min(1f, searchP))); }
-
     @Override protected void onDraw(Canvas c) {
         float rad = Ui.panelR * den;
-        c.drawRoundRect(0, 0, W, contentH() + rad, rad, rad, pPanel);
+        c.drawRoundRect(0, 0, W, H + rad, rad, rad, pPanel);
         boolean has = store != null && store.size() > 0;
         if (searchP > 0.01f) {
             drawSearchHeader(c);
@@ -404,7 +404,7 @@ final class ClipView extends View {
             return;
         }
         c.save();
-        c.clipRect(0, HEAD_H * den, W, contentH());
+        c.clipRect(0, HEAD_H * den, W, H);
         c.translate(0, -scrollDisp);
         float x0 = PAD * den, x1 = W - PAD * den, cr = 0f;
         for (int i = 0; i < lines.length; i++) {
@@ -571,7 +571,6 @@ final class ClipView extends View {
         float x = e.getX(), y = e.getY();
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN: {
-                if (searchP > 0.01f && y > contentH()) return false;
                 downX = lastX = x; downY = lastY = y; dragging = false; swiping = false; crossed = false; vx = 0f;
                 scrollVel = 0f; flingV = 0f;
                 lastMoveT = e.getEventTime();
@@ -723,6 +722,7 @@ final class ClipView extends View {
         boolean was = searchOn || searchTarget;
         searchOn = false; searchTarget = false; searchP = 0f; query = "";
         removeCallbacks(caretBlink);
+        if (was && lis != null) lis.onSearchMode(false);
     }
 
 
@@ -742,6 +742,7 @@ final class ClipView extends View {
             caretOn = true;
             removeCallbacks(caretBlink);
             postDelayed(caretBlink, 530);
+            if (lis != null) lis.onSearchMode(true);
         }
         kick();
     }
