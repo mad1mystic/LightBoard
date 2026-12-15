@@ -22,6 +22,7 @@ final class ClipView extends View {
         void onAbc();
         void onChanged();
         void onEnable();
+        void onSearchMode(boolean on);
     }
 
     private static final float HEAD_H = 46, PAD = 10, GAP = 8, CARD_PAD = 11, LINE = 19, MAX_LINES = 3;
@@ -277,6 +278,7 @@ final class ClipView extends View {
             if (!searchTarget && searchOn) {
                 searchOn = false; query = ""; scrollY = 0f; scrollDisp = 0f;
                 sync(false, false);
+                if (lis != null) lis.onSearchMode(false);
             }
         }
         invalidate();
@@ -691,6 +693,7 @@ final class ClipView extends View {
         boolean was = searchOn || searchTarget;
         searchOn = false; searchTarget = false; searchP = 0f; query = "";
         removeCallbacks(caretBlink);
+        if (was && lis != null) lis.onSearchMode(false);
     }
 
 
@@ -710,6 +713,7 @@ final class ClipView extends View {
             caretOn = true;
             removeCallbacks(caretBlink);
             postDelayed(caretBlink, 530);
+            if (lis != null) lis.onSearchMode(true);
         }
         kick();
     }
