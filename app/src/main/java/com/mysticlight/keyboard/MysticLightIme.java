@@ -2482,7 +2482,6 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         clipLpAnim.addListener(new android.animation.AnimatorListenerAdapter() {
             @Override public void onAnimationEnd(android.animation.Animator a) {
                 clipLpAnim = null;
-                if (to == 0f && clipShown && clipPanel != null && !clipPanel.isSearching()) kvView.setVisibility(View.INVISIBLE);
             }
         });
         clipLpAnim.start();
@@ -2550,6 +2549,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         clipPanel.resetSearch();
         clipShown = false;
         clipPanel.animate().cancel();
+        if (kvView != null) { kvView.animate().cancel(); kvView.setVisibility(View.VISIBLE); kvView.setAlpha(1f); }
         if (!animate) {
             if (clipLpAnim != null) { clipLpAnim.cancel(); clipLpAnim = null; }
             clipLpFrac = 0f;

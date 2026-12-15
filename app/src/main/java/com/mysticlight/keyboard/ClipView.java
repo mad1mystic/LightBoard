@@ -116,7 +116,7 @@ final class ClipView extends View {
         float srchW = 40 * den, clrW = 86 * den;
         srchR.set(W - m - srchW, m, W - m, hh - m);
         clrR.set(srchR.left - 10 * den - clrW, m, srchR.left - 10 * den, hh - m);
-        titleCx = W / 2f;
+        titleCx = (abcR.right + clrR.left) / 2f;
         titleW = Math.max(0f, clrR.left - abcR.right - 16 * den);
         sync(false, true);
     }
