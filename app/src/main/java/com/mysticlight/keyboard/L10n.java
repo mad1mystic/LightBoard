@@ -298,6 +298,7 @@ final class L10n {
         {"LightBoard на GitHub", "LightBoard on GitHub", "LightBoard на GitHub", "LightBoard auf GitHub", "LightBoard en GitHub", "LightBoard no GitHub", "LightBoard sur GitHub", "LightBoard su GitHub", "GitHub’da LightBoard", "LightBoard na GitHubie", "LightBoard di GitHub", "LightBoard trên GitHub"},
         {"USDT (TRC-20)", "USDT (TRC-20)", "USDT (TRC-20)", "USDT (TRC-20)", "USDT (TRC-20)", "USDT (TRC-20)", "USDT (TRC-20)", "USDT (TRC-20)", "USDT (TRC-20)", "USDT (TRC-20)", "USDT (TRC-20)", "USDT (TRC-20)"},
         {"TON / USDT (TON)", "TON / USDT (TON)", "TON / USDT (TON)", "TON / USDT (TON)", "TON / USDT (TON)", "TON / USDT (TON)", "TON / USDT (TON)", "TON / USDT (TON)", "TON / USDT (TON)", "TON / USDT (TON)", "TON / USDT (TON)", "TON / USDT (TON)"},
+        {"Неон, рамки и цвета символов", "Neon, borders and symbol colors", "Неон, рамки та кольори символів", "Neon, Rahmen und Symbolfarben", "Neón, bordes y colores de símbolos", "Néon, bordas e cores dos símbolos", "Néon, bordures et couleurs des symboles", "Neon, bordi e colori dei simboli", "Neon, kenarlıklar ve sembol renkleri", "Neon, obramowania i kolory symboli", "Neon, bingkai dan warna simbol", "Neon, viền phím và màu biểu tượng"},
     };
 
     private static HashMap<String, String> map;

@@ -416,11 +416,10 @@ public final class SettingsActivity extends Activity {
         content.addView(c2);
 
         if (pendingScroll != null) {
-            if (pendingScroll.equals(t("Неоновые клавиши"))) neonOpen = true;
-            else if (pendingScroll.equals(t("Рамки клавиш"))) bordersOpen = true;
-            else if (pendingScroll.equals(t("Цвета символов"))) symbolsOpen = true;
+            if (pendingScroll.equals(t("Неоновые клавиши")) || pendingScroll.equals(t("Рамки клавиш")) || pendingScroll.equals(t("Цвета символов"))) neonOpen = true;
         }
-        content.addView(foldHeader(t("Неоновые клавиши"), 0, again));
+        // One consolidated block for neon keys, key borders and symbol colours.
+        content.addView(foldHeader(t("Неон, рамки и цвета символов"), 0, again));
         if (neonOpen) {
             LinearLayout cn = card();
             row(cn, neonRow("Shift", p + "neon_shift", again));
@@ -431,32 +430,16 @@ public final class SettingsActivity extends Activity {
             row(cn, neonRow(t("Запятая"), p + "neon_comma", again));
             row(cn, neonRow(t("Точка"), p + "neon_period", again));
             row(cn, neonRow("Backspace", p + "neon_back", again));
+            row(cn, slider(t("Свечение"), p + "neon_glow", 60, 0, 100, " %"));
+            row(cn, toggle(t("Неоновая вывеска"), null, p + "neon_sign", false, null));
+            row(cn, slider(t("Толщина рамки"), p + "neon_bw", 2, 1, 4, " dp"));
+            row(cn, neonRow(t("Все клавиши"), p + "bd_all", again));
+            for (int i = 0; i < Theme.NEON_KINDS; i++) row(cn, neonRow(NEON_TITLES[i], p + "bd_" + Ui.NEON_IDS[i], again));
+            row(cn, neonRow(t("Все остальные клавиши"), p + "bd_other", again));
+            row(cn, neonRow(t("Все символы"), p + "sym_all", again));
+            row(cn, neonRow(t("Подсказки на клавишах"), p + "sym_hint", again));
+            row(cn, neonRow(t("Клавиши страницы ?123"), p + "sym_page", again));
             content.addView(cn);
-
-            content.addView(section(t("Свечение и рамки")));
-            LinearLayout cg = card();
-            row(cg, slider(t("Свечение"), p + "neon_glow", 60, 0, 100, " %"));
-            row(cg, toggle(t("Неоновая вывеска"), null, p + "neon_sign", false, null));
-            content.addView(cg);
-        }
-
-        content.addView(foldHeader(t("Рамки клавиш"), 1, again));
-        if (bordersOpen) {
-            LinearLayout cb = card();
-            row(cb, slider(t("Толщина рамки"), p + "neon_bw", 2, 1, 4, " dp"));
-            row(cb, neonRow(t("Все клавиши"), p + "bd_all", again));
-            for (int i = 0; i < Theme.NEON_KINDS; i++) row(cb, neonRow(NEON_TITLES[i], p + "bd_" + Ui.NEON_IDS[i], again));
-            row(cb, neonRow(t("Все остальные клавиши"), p + "bd_other", again));
-            content.addView(cb);
-        }
-
-        content.addView(foldHeader(t("Цвета символов"), 2, again));
-        if (symbolsOpen) {
-            LinearLayout cs = card();
-            row(cs, neonRow(t("Все символы"), p + "sym_all", again));
-            row(cs, neonRow(t("Подсказки на клавишах"), p + "sym_hint", again));
-            row(cs, neonRow(t("Клавиши страницы ?123"), p + "sym_page", again));
-            content.addView(cs);
         }
 
         content.addView(section(t("Приложения")));
