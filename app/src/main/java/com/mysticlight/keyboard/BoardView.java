@@ -1263,7 +1263,7 @@ String clipDisp;
     // apps next to the clipboard. A dragged icon keeps its fraction of the span.
 
     /** Centre of app slot 1: the first circle after the menu button / pinned edge zone. */
-    float rowStartCx() { return sx0() + d(19); }
+    float rowStartCx() { return sx0() + d(17); }
 
     /** Rightmost centre of the app span; the step shrinks on narrow boards (one-hand)
      *  so the last icon never reaches the pinned mic/clipboard zone or its neighbours. */
@@ -1338,7 +1338,7 @@ String clipDisp;
                 // Size follows the slot step (which compresses in one-hand) so icons
                 // always keep a clear gap and never touch their neighbours.
                 float stepD = (rowEndCx() - rowStartCx()) / (MAX_APPS - 1);
-                float ir = Math.max(d(9), Math.min(d(15.5f), stepD / 2 - d(3))) * (0.85f + 0.15f * p);
+                float ir = Math.max(d(9), Math.min(d(17f), stepD / 2 - d(3))) * (0.85f + 0.15f * p);
                 rf.set(cx - ir, cy + dy - ir, cx + ir, cy + dy + ir);
                 pFill.setColor(Color.argb(alpha, 255, 255, 255));
                 c.drawBitmap(b, null, rf, pFill);
