@@ -2459,7 +2459,8 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
 
     private void applyClipLp(float f) {
         if (clipPanel == null) return;
-        FrameLayout.LayoutParams lp = clipPanelParams();
+        ViewGroup.LayoutParams cur = clipPanel.getLayoutParams();
+        FrameLayout.LayoutParams lp = cur instanceof FrameLayout.LayoutParams ? (FrameLayout.LayoutParams) cur : clipPanelParams();
         lp.height = Math.round(clipH * (1f - 0.42f * f));
         lp.bottomMargin = Math.round(clipH * f);
         clipPanel.setLayoutParams(lp);

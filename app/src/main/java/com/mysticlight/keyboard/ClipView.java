@@ -36,7 +36,7 @@ final class ClipView extends View {
     private boolean enabled = true, swipeOn = true, delLeft = true;
 
     private int W, H, lineW;
-    private float scrollY, scrollDisp, maxScroll;
+    private float scrollY, scrollDisp, maxScroll, contentH;
     private ClipStore.Item[] items = new ClipStore.Item[0];
     private String[][] lines = new String[0][];
     private float[] top = new float[0], hgt = new float[0], cy = new float[0], ax = new float[0], al = new float[0], cvy = new float[0], avx = new float[0];
@@ -110,7 +110,17 @@ final class ClipView extends View {
     }
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
+        boolean widthChanged = w != ow;
         W = w; H = h; makeShader();
+        if (!widthChanged && ow != 0) {
+            // Height-only change (search panel grow/shrink animation): card tops and
+            // wraps are unchanged, so just reclamp scrolling against cached content
+            // height instead of rebuilding every array per animation frame.
+            maxScroll = Math.max(0f, contentH - H);
+            if (scrollY > maxScroll) scrollY = maxScroll;
+            if (scrollDisp > maxScroll) scrollDisp = maxScroll;
+            return;
+        }
         float hh = HEAD_H * den, m = 6 * den;
         abcR.set(m, m, 84 * den, hh - m);
         float srchW = 40 * den, clrW = 86 * den;
@@ -181,6 +191,7 @@ final class ClipView extends View {
         }
         items = ni; lines = nl; top = nt; hgt = nh; cy = nc; ax = nx; al = na; cvy = nv; avx = nw; lineW = W; sIdx = nIdx;
         float content = y - GAP * den + PAD * den;
+        contentH = content;
         maxScroll = Math.max(0f, content - H);
         if (scrollY > maxScroll) scrollY = maxScroll;
         if (scrollDisp > maxScroll) scrollDisp = maxScroll;
