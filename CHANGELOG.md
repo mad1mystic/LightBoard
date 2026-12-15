@@ -1,0 +1,43 @@
+# Changelog
+
+## MysticLight 1.7.9-53 (versionCode 63)
+
+First release with the app-shortcut suggestion strip.
+
+### Suggestion strip apps
+- New optional strip view (Settings → Typing → "Apps in the suggestion
+  strip"): while you are not typing, six app icons appear between the
+  menu button and the pinned microphone/clipboard, which never move.
+- Slots 1–3 are your own pinned apps (chosen in "Choose apps"); slots
+  4–6 are the third, second and most recently used apps. Apps opened
+  from the drawer counts as used immediately.
+- The app you are currently typing in never occupies a recent slot.
+- Drag an icon along the strip to reposition it; positions are kept.
+- Typing hides the apps with a short glide while word suggestions
+  glide/fade in underneath, in the same motion language as the rest
+  of the board. The undo chip dismisses after 2 seconds and the strip
+  then returns to the idle app view.
+
+### Settings polish
+- Search button redrawn as a glass disc with a compact, short-handled
+  magnifier (no more overlapping circles).
+- More tab: MysticLight now lives in its own section block with the
+  pure Mystify lotus artwork (no squircle behind it).
+- Credits block for upstream LightBoard by anlocky, with Boosty and
+  GitHub links and copyable USDT (TRC-20) / TON donation addresses —
+  please support the original author if you like the keyboard.
+- Look tab: neon keys, key borders and symbol colours consolidated
+  into a single collapsible block.
+
+### Fixes
+- Strip app taps now open the app (zone ordering bug).
+- Auto-opened tools menu no longer covers the idle app strip.
+- Recent apps reappear correctly after opening them and returning.
+- Icons never overlap: minimum separation is enforced and icon size
+  tracks the slot step on narrow (one-hand) boards.
+- All strip transitions run on the board tick clock (no separate
+  animator), keeping motion smooth on low-end devices with no
+  per-frame allocations in the new code paths.
+
+Full-stride battery/RAM behaviour is unchanged: no polling, no held
+wakelocks, icon bitmaps cached (max 8).
