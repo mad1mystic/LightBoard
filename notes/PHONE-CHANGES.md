@@ -27,6 +27,12 @@ will be made without permission.
   the untouched keyboard) after fresh backup `backup66.tar`.
   Default IME was left on FUTO at the user's direction; MysticLight
   data/pins verified intact after restore.
+- Installed CI debug **1.7.9-68** (header title centred between ABC
+  and Clear, height-only resize fast path, reused LayoutParams)
+  after fresh backup `backup68.tar`; verified versionName and pins.
+  Default IME was borrowed (LatinIME → MysticLight → LatinIME,
+  net-zero) for transition verification, then restored. No other
+  phone settings were changed.
 
 ## Permitted install + file — 2026-12-15 (user-directed fixes)
 
