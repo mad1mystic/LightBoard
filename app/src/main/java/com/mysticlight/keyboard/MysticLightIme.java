@@ -1319,7 +1319,10 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
 
     private void resetFlags() { capsNeed = true; swipeAlt = false; acArmed = false; afterPunct = 0; trailAutoSpace = false; glueDash = false; clearWord(); }
 
-    @Override public void onChar(String s) { typed(); try { onCharImpl(s); } catch (RuntimeException e) { Diag.save(this, e); } }
+    @Override public void onChar(String s) {
+        if (clipPanel != null && clipPanel.isSearching()) { clipPanel.typeQuery(s); return; }
+        typed(); try { onCharImpl(s); } catch (RuntimeException e) { Diag.save(this, e); }
+    }
 
     private void onCharImpl(String s) {
         lastFin = null;
@@ -1439,7 +1442,10 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         return out;
     }
 
-    @Override public void onBack() { typed(); try { onBackImpl(); } catch (RuntimeException e) { Diag.save(this, e); } }
+    @Override public void onBack() {
+        if (clipPanel != null && clipPanel.isSearching()) { clipPanel.backQuery(); return; }
+        typed(); try { onBackImpl(); } catch (RuntimeException e) { Diag.save(this, e); }
+    }
 
     private void onBackImpl() {
         InputConnection ic = getCurrentInputConnection();
@@ -1512,7 +1518,10 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         kv.setShift(shift);
     }
 
-    @Override public void onSpace() { typed(); try { onSpaceImpl(); } catch (RuntimeException e) { Diag.save(this, e); } }
+    @Override public void onSpace() {
+        if (clipPanel != null && clipPanel.isSearching()) { clipPanel.typeQuery(" "); return; }
+        typed(); try { onSpaceImpl(); } catch (RuntimeException e) { Diag.save(this, e); }
+    }
 
     private void onSpaceImpl() {
         InputConnection ic = getCurrentInputConnection();
@@ -1564,7 +1573,10 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         schedule();
     }
 
-    @Override public void onEnter() { typed(); try { onEnterImpl(); } catch (RuntimeException e) { Diag.save(this, e); } }
+    @Override public void onEnter() {
+        if (clipPanel != null && clipPanel.isSearching()) { clipPanel.exitSearch(); return; }
+        typed(); try { onEnterImpl(); } catch (RuntimeException e) { Diag.save(this, e); }
+    }
 
     private void onEnterImpl() {
         InputConnection ic = getCurrentInputConnection();
@@ -1649,7 +1661,10 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         return true;
     }
 
-    @Override public void onSwipe(String[] words, int n) { typed(); try { onSwipeImpl(words, n); } catch (RuntimeException e) { Diag.save(this, e); } }
+    @Override public void onSwipe(String[] words, int n) {
+        if (clipPanel != null && clipPanel.isSearching()) return;
+        typed(); try { onSwipeImpl(words, n); } catch (RuntimeException e) { Diag.save(this, e); }
+    }
 
     private void onSwipeImpl(String[] words, int n) {
         if (toolsOn && kv != null) kv.setToolsOpen(false);
