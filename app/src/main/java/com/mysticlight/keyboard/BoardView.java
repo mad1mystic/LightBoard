@@ -1267,8 +1267,9 @@ String clipDisp;
     /** Centre of app slot 1: the first circle after the menu button / pinned edge zone. */
     float rowStartCx() { return sx0() + d(19); }
 
-    /** Rightmost centre of the five-slot app span. */
-    float rowEndCx() { return rowStartCx() + 4 * d(44); }
+    /** Rightmost centre of the app span; the step shrinks on narrow boards (one-hand)
+     *  so the last icon never reaches the pinned mic/clipboard zone or its neighbours. */
+    float rowEndCx() { return rowStartCx() + 4 * Math.min(d(44), Math.max(0f, sx1() - d(19) - rowStartCx()) / 4f); }
 
     boolean idleRow() {
         return appsVisible() && toolsP <= 0f && !toolsOpen && !stripHidden && clipText == null && undoLabel == null;

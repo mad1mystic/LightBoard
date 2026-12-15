@@ -1025,21 +1025,14 @@ public final class SettingsActivity extends Activity {
         View v = new View(this) {
             private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
             private final android.graphics.RectF rf = new android.graphics.RectF();
-            private final android.graphics.Path clip = new android.graphics.Path();
             @Override protected void onDraw(Canvas c) {
+                // Pure lotus only: the Mystify artwork itself (transparent background,
+                // neon-yellow filled lotus with its glow), no tile or squircle behind it.
                 float s = getWidth();
-                p.setColor(Color.rgb(14, 14, 19));
-                rf.set(0, 0, s, s);
-                c.drawRoundRect(rf, s * 0.22f, s * 0.22f, p);
                 if (bmp != null) {
-                    float inset = s * 0.07f;
+                    float inset = s * 0.04f;
                     rf.set(inset, inset, s - inset, s - inset);
-                    clip.reset();
-                    clip.addRoundRect(rf, s * 0.18f, s * 0.18f, android.graphics.Path.Direction.CW);
-                    c.save();
-                    c.clipPath(clip);
                     c.drawBitmap(bmp, null, rf, p);
-                    c.restore();
                 }
             }
         };
@@ -2207,17 +2200,30 @@ public final class SettingsActivity extends Activity {
     }
 
     private final class SearchFabView extends View {
-        private final Paint sp = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint sp = new Paint(Paint.ANTI_ALIAS_FLAG), sf = new Paint(Paint.ANTI_ALIAS_FLAG);
         SearchFabView(Context c) { super(c); }
         @Override protected void onDraw(Canvas cv) {
-            // Just the magnifier, nothing behind it: any filled disc or ring behind the
-            // lens reads as a second circle overlapping the glyph, which looked broken.
-            float w = getWidth(), h = getHeight(), cx = w / 2f, cy = h / 2f, r = Math.min(w, h) / 2f;
+            // Glass disc with a short-handled magnifier: a translucent vertical sheen over
+            // the accent tint, a hairline rim, and a compact lens — the shared search glyph
+            // had a handle nearly as long as the lens diameter, which looked straggly here.
+            float w = getWidth(), h = getHeight(), cx = w / 2f, cy = h / 2f;
+            float discR = Math.min(w, h) / 2f - d(2);
+            sf.setStyle(Paint.Style.FILL);
+            sf.setShader(new android.graphics.LinearGradient(cx, cy - discR, cx, cy + discR,
+                    Color.argb(64, 255, 255, 255), Theme.fade(accent, 0.16f), android.graphics.Shader.TileMode.CLAMP));
+            cv.drawCircle(cx, cy, discR, sf);
+            sf.setShader(null);
             sp.setStyle(Paint.Style.STROKE);
-            sp.setStrokeWidth(2f * d);
+            sp.setStrokeWidth(d(1));
+            sp.setColor(Theme.fade(accent, 0.30f));
+            cv.drawCircle(cx, cy, discR - d(0.5f), sp);
+            float lr = discR * 0.44f, lx = cx - discR * 0.10f, ly = cy - discR * 0.10f;
+            sp.setStrokeWidth(d(2.1f));
             sp.setStrokeCap(Paint.Cap.ROUND);
             sp.setStrokeJoin(Paint.Join.ROUND);
-            Icons.search(cv, sp, cx, cy, r / 8.4f, accent);
+            sp.setColor(accent);
+            cv.drawCircle(lx, ly, lr, sp);
+            cv.drawLine(lx + lr * 0.72f, ly + lr * 0.72f, lx + lr * 1.30f, ly + lr * 1.30f, sp);
         }
     }
 }
