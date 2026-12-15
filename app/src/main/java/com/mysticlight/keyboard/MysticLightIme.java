@@ -284,6 +284,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
 
     // App shortcuts in the suggestion strip.
     private boolean appStripOn, appsTyped;
+    private int appShowRetries;
     private String[] appPkg = new String[0], appLbl = new String[0];
     private float[] appFrac = new float[0];
     private android.graphics.Bitmap[] appIco = new android.graphics.Bitmap[0];
@@ -1132,6 +1133,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     /** Arms the delayed reveal of the app shortcuts for the field that just opened. */
     private void setupApps(String pkg) {
         h.removeCallbacks(appShow);
+        appShowRetries = 0;
         appsTyped = false;
         appStripOn = showWords && !pwdField && npadNow == 0 && cfg.getBoolean("appstrip", false);
         rememberApp(pkg);
@@ -1155,19 +1157,29 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     }
 
     private void showApps() {
-        if (!appStripOn || appsTyped || kv == null || !isInputViewShown()) return;
+        if (!appStripOn || appsTyped || kv == null) return;
+        if (!isInputViewShown()) {
+            // Re-showing after an app switch can lag the window state by a beat; retry a
+            // few times instead of dropping the reveal until the next field.
+            if (++appShowRetries <= 4) h.postDelayed(appShow, 300);
+            return;
+        }
+        appShowRetries = 0;
         PackageManager pm = getPackageManager();
         ArrayList<String> out = new ArrayList<>();
         ArrayList<Float> slot = new ArrayList<>();
         // Five slots between the menu button and the pinned mic/clipboard (which never
         // move): slots 1-3 are the user's pinned apps, slot 4 is the second most recently
-        // used app, slot 5 is the most recently used app, next to the clipboard.
+        // used app, slot 5 is the most recently used app, next to the clipboard. Recents
+        // are chosen skipping pins, so slots 4-5 stay filled even when the most recent
+        // apps also happen to be pinned (otherwise they vanish on return from them).
         for (String p : cfg.getString("apppins", "").split(";"))
             if (!p.isEmpty() && !out.contains(p) && out.size() < 3) { slot.add(out.size() / 4f); out.add(p); }
         ArrayList<String> rec = new ArrayList<>();
-        for (String p : cfg.getString("apprec", "").split(";")) if (!p.isEmpty() && !rec.contains(p)) rec.add(p);
-        if (rec.size() > 1 && !out.contains(rec.get(1))) { slot.add(0.75f); out.add(rec.get(1)); }
-        if (!rec.isEmpty() && !out.contains(rec.get(0))) { slot.add(1f); out.add(rec.get(0)); }
+        for (String p : cfg.getString("apprec", "").split(";"))
+            if (!p.isEmpty() && !rec.contains(p) && !out.contains(p)) rec.add(p);
+        if (rec.size() > 1) { slot.add(0.75f); out.add(rec.get(1)); }
+        if (!rec.isEmpty()) { slot.add(1f); out.add(rec.get(0)); }
         int n = out.size();
         if (n == 0) return;
         String[] pkg = new String[n];
@@ -1846,6 +1858,9 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     @Override public void onStartInput(EditorInfo attribute, boolean restarting) {
         super.onStartInput(attribute, restarting);
         if (attribute != null) ei = attribute;
+        // Belt and braces for app-switch returns: the view-start path re-arms the strip
+        // reveal again with fresh field flags, this call only ensures a reveal is queued.
+        if (restarting && attribute != null && attribute.packageName != null) setupApps(attribute.packageName);
         if (VoiceActivity.takeGranted()) pokeVoice();
     }
 
