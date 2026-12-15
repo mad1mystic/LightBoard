@@ -1005,12 +1005,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     private long undoGuard, lastDelAt;
     private int delRun;
     private final StringBuilder delBuf = new StringBuilder();
-    private final Runnable undoHide = new Runnable() { @Override public void run() {
-        hideUndo();
-        // Two idle seconds with no undo on show: the strip returns to its default
-        // view — pinned apps and recents — until the next keypress.
-        if (appStripOn && isInputViewShown()) { appsTyped = false; showApps(); }
-    } };
+    private final Runnable undoHide = new Runnable() { @Override public void run() { hideUndo(); } };
 
     private void showUndo(String text, boolean inserted) {
         if (kv == null || text == null || text.isEmpty() || pwdField || incoOn || !cfg.getBoolean("undobtn", true)) return;
@@ -1034,6 +1029,9 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         if (undoText == null) return;
         undoText = null;
         if (kv != null) kv.setUndo(null, false);
+        // Every dismiss path (2s timeout, selection moved, chip tapped) returns the
+        // strip to its default idle view: pinned apps and recents until the next key.
+        if (appStripOn && isInputViewShown()) { appsTyped = false; showApps(); }
     }
 
     private void noteDeleted(String s) {
