@@ -1299,7 +1299,7 @@ String clipDisp;
                 // The original app icon as drawn by its own package: no backing circle,
                 // no tint, no shadow — just the artwork, smaller than the 38 dp pinned
                 // circles, centred in its 44 dp slot (so neighbours keep a clear gap).
-                float ir = d(15) * (0.85f + 0.15f * p);
+                float ir = d(17.5f) * (0.85f + 0.15f * p);
                 rf.set(cx - ir, cy + dy - ir, cx + ir, cy + dy + ir);
                 pFill.setColor(Color.WHITE);
                 c.drawBitmap(b, null, rf, pFill);
