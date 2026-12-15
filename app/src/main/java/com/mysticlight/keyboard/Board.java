@@ -75,6 +75,11 @@ interface Board {
     void setClipPin(boolean on);
     void setSplit(boolean on);
     void setOneHand(int mode);
+
+    /** App shortcuts drawn in the suggestion strip: package names, labels, icons and 0..1 x positions. */
+    void setApps(String[] pkg, String[] lbl, android.graphics.Bitmap[] ico, float[] frac);
+    /** Shows or hides the app shortcuts in the suggestion strip. */
+    void setAppsShown(boolean on);
     void playEntrance();
     void themeChanged();
     void cancelTouches();

@@ -1,6 +1,7 @@
 package com.mysticlight.keyboard;
 
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -548,6 +549,7 @@ float offLetter, offMid, offSug, offPop;
     abstract boolean letterRow(Key k);
     abstract int hintRow();
     abstract float chipTapX();
+    abstract float sx0();
     abstract float sx1();
 
     static final int MAXPOP = 8;
@@ -718,6 +720,19 @@ float offLetter, offMid, offSug, offPop;
             }
             if (gesturing) { invalidate(); return; }
         }
+        if (psug[s] >= APP_ZONE && psug[s] < APP_ZONE + MAX_APPS) {
+            // Dragging an app icon moves it freely along the strip; a still finger stays a tap.
+            int ai = psug[s] - APP_ZONE;
+            if (Math.abs(x - downX[s]) < d(4) && Math.abs(y - downY[s]) < d(4)) return;
+            appDrag = ai;
+            if (ai < appFrac.length) {
+                float r = d(19), l = sx0() + r, rt = Math.max(l, sx1() - d(4) - r);
+                float f = Math.max(0f, Math.min(1f, (x - l) / Math.max(1f, rt - l)));
+                appFrac[ai] = f;
+                invalidate();
+            }
+            return;
+        }
         if (psug[s] >= 0 || fired[s] || (cur != null && cur.type == T_BACK && delSlideOn)) return;
         Key nk = hitAt(x - ox(), y - oy());
         if (nk != null && blockSlide(nk, pk[s])) nk = null;
@@ -746,7 +761,13 @@ float offLetter, offMid, offSug, offPop;
             if (was) { release(s); used[s] = false; psug[s] = -1; invalidate(); return; }
         }
         if (psug[s] >= 0) {
-            if (y < stripBottomY() && lis != null && stripZoneAt(x) == psug[s]) {
+            int z0 = psug[s];
+            if (z0 >= APP_ZONE && z0 < APP_ZONE + MAX_APPS && appDrag == z0 - APP_ZONE) {
+                // The icon followed the finger, so commit its new place even if it drifted off-slot.
+                int ai = z0 - APP_ZONE;
+                appDrag = -1;
+                if (lis != null) lis.onAppMoved(ai, ai < appFrac.length ? appFrac[ai] : -1f);
+            } else if (y < stripBottomY() && lis != null && stripZoneAt(x) == psug[s]) {
                 int z = psug[s];
                 if (z == 10) setTools(!toolsOpen);
                 else if (z == 11 || z == 12) stripIcon(z);
@@ -754,6 +775,10 @@ float offLetter, offMid, offSug, offPop;
                     setTools(false);
                     int item = MenuBar.id(z - 20);
                     if (item == Board.MENU_CLIP && micInMenu()) lis.onMic(); else lis.onMenu(item);
+                }
+                else if (z >= APP_ZONE && z < APP_ZONE + MAX_APPS) {
+                    int ai = z - APP_ZONE;
+                    if (ai < appPkg.length) lis.onApp(ai);
                 }
                 else if (clipText != null) lis.onClipTap(x > chipTapX());
                 else if (undoLabel != null) lis.onUndo();
@@ -768,6 +793,7 @@ float offLetter, offMid, offSug, offPop;
             }
         }
         release(s); used[s] = false; psug[s] = -1;
+        appDrag = -1;
         invalidate();
     }
 
@@ -1176,6 +1202,101 @@ String clipDisp;
         sug[0] = a; sug[1] = b; sug[2] = c; sugDisp[0] = sugDisp[1] = sugDisp[2] = null; sugFit = false;
         if (clipText == null && undoLabel == null) sugP = 0f;
         invalidate();
+    }
+
+    // ---- App shortcuts in the suggestion strip ------------------------------------------
+    // Drawn as 19 dp circles with a 44 dp step, the same geometry as the pinned mic and
+    // clipboard icons, so every pinned item in the strip shares the 6 dp edge gap.
+
+    static final int MAX_APPS = 5;
+
+    /** Hit zones for app shortcuts run from APP_ZONE upwards, one per icon. */
+    static final int APP_ZONE = 30;
+
+    String[] appPkg = new String[0], appLbl = new String[0];
+    Bitmap[] appIco = new Bitmap[0];
+    float[] appFrac = new float[0];
+    float appP;
+    boolean appOn;
+    int appDrag = -1;
+    private android.animation.ValueAnimator appAnim;
+
+    @Override public void setApps(String[] pkg, String[] lbl, Bitmap[] ico, float[] frac) {
+        appPkg = pkg != null ? pkg : new String[0];
+        appLbl = lbl != null ? lbl : new String[0];
+        appIco = ico != null ? ico : new Bitmap[0];
+        appFrac = frac != null ? frac : new float[0];
+        if (appPkg.length == 0) { appOn = false; appP = 0f; }
+        invalidate();
+    }
+
+    @Override public void setAppsShown(boolean on) {
+        if (appOn == on) return;
+        appOn = on && appPkg.length > 0;
+        if (appAnim != null) { appAnim.cancel(); appAnim = null; }
+        final float to = appOn ? 1f : 0f;
+        if (!isShown() || Math.abs(appP - to) < 0.01f) { appP = to; invalidate(); return; }
+        appAnim = android.animation.ValueAnimator.ofFloat(appP, to);
+        appAnim.setDuration(appOn ? Glide.IN_MS : Glide.OUT_MS);
+        appAnim.setInterpolator(appOn ? Glide.overshoot() : Glide.decel());
+        appAnim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+            @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
+                Object v = a.getAnimatedValue();
+                appP = v instanceof Float ? (Float) v : to;
+                invalidate();
+            }
+        });
+        appAnim.start();
+    }
+
+    boolean appsVisible() { return appPkg.length > 0 && (appOn || appP > 0.01f); }
+
+    /** Centre of the i-th app icon, clamped so the circle stays inside the band. */
+    float appCx(int i, int n) {
+        float r = d(19), l = sx0() + r, rt = Math.max(l, sx1() - d(4) - r);
+        float f = i < appFrac.length ? appFrac[i] : (i + 0.5f) / n;
+        return Math.max(l, Math.min(rt, l + (rt - l) * f));
+    }
+
+    /**
+     * Draws the app shortcuts into the strip and returns true when they own it this frame.
+     * The circles grow from 82 % and lift 6 dp as they arrive, so the strip moves into place
+     * instead of fading, which keeps the reveal as cheap as the rest of the board.
+     */
+    boolean drawApps(Canvas c, float cy) {
+        if (!appsVisible()) return false;
+        float p = Anim.ease(Math.min(1f, Math.max(0f, appP)));
+        float r = d(19) * (0.82f + 0.18f * p), dy = (1f - p) * d(6);
+        int n = appPkg.length;
+        for (int i = 0; i < n; i++) {
+            float cx = appCx(i, n);
+            pFill.setColor(th.key);
+            c.drawCircle(cx, cy + dy, r, pFill);
+            Bitmap b = i < appIco.length ? appIco[i] : null;
+            if (b != null && !b.isRecycled()) {
+                float ir = r * 0.62f;
+                rf.set(cx - ir, cy + dy - ir, cx + ir, cy + dy + ir);
+                pFill.setColor(Color.WHITE);
+                c.drawBitmap(b, null, rf, pFill);
+            } else {
+                String s = appLbl.length > i && appLbl[i] != null && !appLbl[i].isEmpty() ? appLbl[i].substring(0, 1) : "?";
+                txt(c, s, cx, cy + dy, pMid, offMid, th.text);
+            }
+        }
+        return true;
+    }
+
+    /** Zone of the app icon under x, or -1 when none is being shown. */
+    int appZoneAt(float x) {
+        if (!appOn || appP < 0.6f || appPkg.length == 0) return -1;
+        if (toolsOpen || stripHidden || clipText != null || undoLabel != null) return -1;
+        float r = d(19), best = -1, bd = Float.MAX_VALUE;
+        int n = appPkg.length;
+        for (int i = 0; i < n; i++) {
+            float dd = Math.abs(x - appCx(i, n));
+            if (dd < r + d(4) && dd < bd) { bd = dd; best = i; }
+        }
+        return best < 0 ? -1 : APP_ZONE + (int) best;
     }
 
     public void setSwapIcons(boolean on) { if (swapIcons != on) { swapIcons = on; build(); invalidate(); } }

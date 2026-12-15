@@ -518,6 +518,8 @@ public final class SettingsActivity extends Activity {
         if (autofillOk())
             row(c2, toggle(t("Автозаполнение"), t("Данные из автозаполнения появляются на панели подсказок"), "autofill", true, null));
         row(c2, toggle(t("Кнопка «Отменить»"), t("Появляется на панели подсказок после стирания и вставки"), "undobtn", true, null));
+        row(c2, toggle(t("Приложения в строке подсказок"), t("Кружки приложений вместо подсказок, пока вы не начали печатать"), "appstrip", false, null));
+        row(c2, action(t("Выбрать приложения"), t("Последние приложения добавляются сами, до пяти кружков"), new View.OnClickListener() { @Override public void onClick(View v) { askApps(); } }));
         if (getPackageManager().hasSystemFeature(PackageManager.FEATURE_TELEPHONY))
             row(c2, toggle(t("Коды из СМС"), t("Код подтверждения из СМС появляется на панели подсказок. Нужен доступ к СМС"), "sms", false, new Runnable() { @Override public void run() { smsToggled(); } }));
         row(c2, toggle(t("Недавние скриншоты в подсказках"), t("Нужен доступ к фото"), "shots", false, new Runnable() { @Override public void run() { if (prefs.getBoolean("shots", false)) askShots(); } }));
@@ -599,6 +601,59 @@ public final class SettingsActivity extends Activity {
             sb.append(';');
         }
         prefs.edit().putString("apps", sb.toString()).apply();
+    }
+
+    /** Picks the apps pinned to the suggestion strip; the free slots fill with recently used apps. */
+    private void askApps() {
+        PackageManager pm = getPackageManager();
+        Intent main = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+        ArrayList<String[]> apps = new ArrayList<>();
+        HashSet<String> seen = new HashSet<>();
+        for (android.content.pm.ResolveInfo r : pm.queryIntentActivities(main, 0)) {
+            if (r.activityInfo == null) continue;
+            String p = r.activityInfo.packageName;
+            if (p.equals(getPackageName()) || !seen.add(p)) continue;
+            apps.add(new String[]{String.valueOf(r.loadLabel(pm)), p});
+        }
+        Collections.sort(apps, new java.util.Comparator<String[]>() {
+            @Override public int compare(String[] a, String[] b) { return a[0].compareToIgnoreCase(b[0]); }
+        });
+        Dlg d = dlg().setTitle(t("Приложения в подсказках"))
+                .setMessage(t("Закреплённые показываются первыми, свободные места занимают приложения, где вы недавно печатали."));
+        for (String[] a : apps) d.addView(appSwitch(a[1], a[0]));
+        d.setPositiveButton(t("Готово"), null).show();
+    }
+
+    private View appSwitch(final String pkg, String name) {
+        LinearLayout r = new LinearLayout(this);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(px(16), px(6), px(16), px(6));
+        r.addView(label(name, 15, text, 0), new LinearLayout.LayoutParams(0, WRAP, 1f));
+        final SwitchView sw = new SwitchView(this, pinned(pkg), accent, onAccent, tonal, muted);
+        sw.setListener(new SwitchView.Listener() { @Override public void onChanged(boolean on) {
+            StringBuilder sb = new StringBuilder();
+            for (String p : readPins()) {
+                if (p.equals(pkg)) continue;
+                if (sb.length() > 0) sb.append(';');
+                sb.append(p);
+            }
+            if (on) { if (sb.length() > 0) sb.append(';'); sb.append(pkg); }
+            prefs.edit().putString("apppins", sb.toString()).apply();
+        } });
+        r.addView(sw, new LinearLayout.LayoutParams(WRAP, WRAP));
+        pressable(r, new View.OnClickListener() { @Override public void onClick(View v) { sw.toggle(); } });
+        return r;
+    }
+
+    private boolean pinned(String pkg) {
+        for (String p : readPins()) if (p.equals(pkg)) return true;
+        return false;
+    }
+
+    private ArrayList<String> readPins() {
+        ArrayList<String> l = new ArrayList<>();
+        for (String p : prefs.getString("apppins", "").split(";")) if (!p.isEmpty()) l.add(p);
+        return l;
     }
 
     private void animateOpen(final View v, final boolean open) {

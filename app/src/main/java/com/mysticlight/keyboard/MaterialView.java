@@ -238,6 +238,7 @@ void draw0(Canvas c) {
             txt(c, undoLabel, pl + d(41) + tw / 2f, cy, pSug, offSug, Theme.fade(th.text, sp));
             return;
         }
+        if (toolsP <= 0f && drawApps(c, cy)) return;
         fitSug(pSug, x0, x1, d(14));
         for (int i = 0; i < 3; i++) {
             String s = sug[i];
@@ -414,7 +415,7 @@ void draw0(Canvas c) {
 
     @Override float popOutMs() { return 1f; }
 
-    private float sx0() { return menuSwap ? (bothPinned() ? d(PIN_EDGE_BOTH) : (micTop() || clipTop() ? d(58) : d(8))) : d(56); }
+    float sx0() { return menuSwap ? (bothPinned() ? d(PIN_EDGE_BOTH) : (micTop() || clipTop() ? d(58) : d(8))) : d(56); }
 
     float sx1() { return menuSwap ? W - d(56) : (bothPinned() ? W - d(PIN_EDGE_BOTH) : (micTop() || clipTop() ? W - d(58) : W - d(8))); }
 
@@ -436,6 +437,8 @@ void draw0(Canvas c) {
 
 private int zone(float x) {
         if (menuSwap ? x > W - d(54) : x < d(54)) return 10;
+        int az = appZoneAt(x);
+        if (az >= 0) return az;
         if (bothPinned()) {
             if (menuSwap ? x < d(34 + PIN_STEP + PIN_R) : x > W - d(34 + PIN_STEP + PIN_R)) return menuSwap ? (x < d(34 + PIN_STEP / 2) ? 11 : 12) : (x > W - d(34 + PIN_STEP / 2) ? 11 : 12);
         } else if ((micTop() || clipTop()) && (menuSwap ? x < d(62) : x > W - d(62))) return 11;

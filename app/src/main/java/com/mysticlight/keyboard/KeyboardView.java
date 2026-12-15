@@ -21,6 +21,8 @@ final class KeyboardView extends BoardView {
         void onHide();
         void onMic();
         void onSuggest(int i);
+        void onApp(int i);
+        void onAppMoved(int i, float frac);
         void onSwipe(String[] words, int n);
         void onClipTap(boolean dismiss);
         void onUndo();
@@ -364,7 +366,7 @@ private float rowFactor(int row, long now) {
         c.restore();
     }
 
-    private float sx0() { return d(MARGIN) + (menuSwap ? stripSide() : d(34)); }
+    float sx0() { return d(MARGIN) + (menuSwap ? stripSide() : d(34)); }
 
     private void drawSuggestions(Canvas c) {
         float bx = menuSwap ? W - d(MARGIN) - d(17) : d(MARGIN) + d(17), by = d(22);
@@ -393,6 +395,7 @@ private float rowFactor(int row, long now) {
         if (toolsP >= 1f || stripHidden) return;
         if (clipText != null) { drawChip(c); return; }
         if (undoLabel != null) { drawUndo(c); return; }
+        if (toolsP <= 0f && drawApps(c, by)) return;
         float m = sx0(), cy = d(22), sp = Anim.ease(sugP) * (1f - toolsP);
         fitSug(pSug, m, sx1(), d(14));
         for (int i = 0; i < 3; i++) {
@@ -556,6 +559,8 @@ private float rowFactor(int row, long now) {
 
     private int sugIndex(float x) {
         float x0 = sx0();
+        int az = appZoneAt(x);
+        if (az >= 0) return az;
         if (bothPinned()) {
             if (menuSwap) {
                 if (x < d(MARGIN) + d(34)) return 11;

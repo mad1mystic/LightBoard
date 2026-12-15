@@ -281,6 +281,14 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     private boolean fieldNoLearn, incoOn, smartDash;
     private Boolean micAvail;
     private String curPkg, appsRaw = "";
+
+    // App shortcuts in the suggestion strip.
+    private boolean appStripOn, appsTyped;
+    private String[] appPkg = new String[0], appLbl = new String[0];
+    private float[] appFrac = new float[0];
+    private android.graphics.Bitmap[] appIco = new android.graphics.Bitmap[0];
+    private final HashMap<String, android.graphics.Bitmap> appIcoCache = new HashMap<>();
+    private final Runnable appShow = new Runnable() { @Override public void run() { showApps(); } };
     private final java.util.HashMap<String, String[]> appsMap = new java.util.HashMap<>();
     private android.net.Uri imgUri;
     private android.graphics.Bitmap imgThumb;
@@ -754,6 +762,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         kv.setNumRow(showDigits && !numeric);
         npadNow = npad;
         applyStrip();
+        setupApps(curPkg);
         kv.setKeyBg(cfg.getBoolean(P() + "keybg", true));
         kv.setSwapIcons(cfg.getBoolean(P() + "swapicons", false));
         kv.setDelSlide(cfg.getBoolean("delslide", true));
@@ -782,6 +791,8 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     @Override public void onFinishInputView(boolean finishingInput) {
         super.onFinishInputView(finishingInput);
         h.removeCallbacks(refreshR);
+        h.removeCallbacks(appShow);
+        if (kv != null) kv.setAppsShown(false);
         hideUndo();
         if (autofill != null) autofill.clear();
         if (kv != null) kv.cancelTouches();
@@ -1103,6 +1114,128 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         applyHead();
     }
 
+    // ---- App shortcuts in the suggestion strip ------------------------------------------
+
+    /** The user started typing: hide the app icons and keep them away for this field. */
+    private void typed() {
+        if (appsTyped) return;
+        appsTyped = true;
+        h.removeCallbacks(appShow);
+        if (kv != null) kv.setAppsShown(false);
+    }
+
+    /** Arms the delayed reveal of the app shortcuts for the field that just opened. */
+    private void setupApps(String pkg) {
+        h.removeCallbacks(appShow);
+        appsTyped = false;
+        appStripOn = showWords && !pwdField && npadNow == 0 && cfg.getBoolean("appstrip", false);
+        rememberApp(pkg);
+        if (kv == null) return;
+        kv.setApps(new String[0], new String[0], new android.graphics.Bitmap[0], new float[0]);
+        kv.setAppsShown(false);
+        if (appStripOn) h.postDelayed(appShow, 800);
+    }
+
+    /** Moves the package to the front of the recency list, which puts the last app on the left. */
+    private void rememberApp(String pkg) {
+        if (pkg == null || pkg.isEmpty() || pkg.equals(getPackageName())) return;
+        if (getPackageManager().getLaunchIntentForPackage(pkg) == null) return;
+        ArrayList<String> l = new ArrayList<>();
+        l.add(pkg);
+        for (String p : cfg.getString("apprec", "").split(";"))
+            if (!p.isEmpty() && !p.equals(pkg) && l.size() < 10) l.add(p);
+        StringBuilder sb = new StringBuilder();
+        for (String p : l) { if (sb.length() > 0) sb.append(';'); sb.append(p); }
+        cfg.edit().putString("apprec", sb.toString()).apply();
+    }
+
+    private void showApps() {
+        if (!appStripOn || appsTyped || kv == null || !isInputViewShown()) return;
+        PackageManager pm = getPackageManager();
+        ArrayList<String> out = new ArrayList<>();
+        // The last app the user typed in goes first, then the pinned ones, then other recent apps.
+        String last = null;
+        for (String p : cfg.getString("apprec", "").split(";")) if (!p.isEmpty()) { last = p; break; }
+        if (last != null) out.add(last);
+        for (String p : cfg.getString("apppins", "").split(";"))
+            if (!p.isEmpty() && !out.contains(p) && out.size() < BoardView.MAX_APPS) out.add(p);
+        for (String p : cfg.getString("apprec", "").split(";"))
+            if (!p.isEmpty() && !out.contains(p) && out.size() < BoardView.MAX_APPS) out.add(p);
+        int n = out.size();
+        if (n == 0) return;
+        String[] pkg = new String[n];
+        String[] lbl = new String[n];
+        android.graphics.Bitmap[] ico = new android.graphics.Bitmap[n];
+        float[] frac = new float[n];
+        HashMap<String, Float> pos = appPositions();
+        for (int i = 0; i < n; i++) {
+            String p = out.get(i);
+            pkg[i] = p;
+            Float f = pos.get(p);
+            frac[i] = f != null ? f : (i + 0.5f) / n;
+            try {
+                android.content.pm.ApplicationInfo ai = pm.getApplicationInfo(p, 0);
+                lbl[i] = String.valueOf(pm.getApplicationLabel(ai));
+                ico[i] = appIcon(pm, p);
+            } catch (PackageManager.NameNotFoundException ignored) {
+                lbl[i] = p;
+            }
+        }
+        appPkg = pkg; appLbl = lbl; appIco = ico; appFrac = frac;
+        kv.setApps(pkg, lbl, ico, frac);
+        kv.setAppsShown(true);
+    }
+
+    private android.graphics.Bitmap appIcon(PackageManager pm, String pkg) {
+        android.graphics.Bitmap hit = appIcoCache.get(pkg);
+        if (hit != null) return hit;
+        try {
+            android.graphics.drawable.Drawable d = pm.getApplicationIcon(pkg);
+            int px = Math.round(48 * getResources().getDisplayMetrics().density);
+            android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888);
+            d.setBounds(0, 0, px, px);
+            d.draw(new android.graphics.Canvas(b));
+            if (appIcoCache.size() >= 8) appIcoCache.clear();
+            appIcoCache.put(pkg, b);
+            return b;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private HashMap<String, Float> appPositions() {
+        HashMap<String, Float> m = new HashMap<>();
+        for (String e : cfg.getString("apppos", "").split(";")) {
+            int c = e.lastIndexOf(':');
+            if (c <= 0) continue;
+            try { m.put(e.substring(0, c), Float.parseFloat(e.substring(c + 1))); } catch (NumberFormatException ignored) { }
+        }
+        return m;
+    }
+
+    @Override public void onApp(int i) {
+        if (i < 0 || i >= appPkg.length || appPkg[i] == null) return;
+        h.removeCallbacks(appShow);
+        if (kv != null) kv.setAppsShown(false);
+        Intent it = getPackageManager().getLaunchIntentForPackage(appPkg[i]);
+        if (it == null) return;
+        it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+        try { startActivity(it); requestHideSelf(0); } catch (RuntimeException e) { Diag.save(this, e); }
+    }
+
+    @Override public void onAppMoved(int i, float frac) {
+        if (i < 0 || i >= appPkg.length || appPkg[i] == null || frac < 0f) return;
+        HashMap<String, Float> m = appPositions();
+        m.put(appPkg[i], frac);
+        StringBuilder sb = new StringBuilder();
+        for (HashMap.Entry<String, Float> e : m.entrySet()) {
+            if (sb.length() > 0) sb.append(';');
+            sb.append(e.getKey()).append(':').append(e.getValue());
+        }
+        cfg.edit().putString("apppos", sb.toString()).apply();
+        if (i < appFrac.length) appFrac[i] = frac;
+    }
+
     private void smsShow(String code, long ttl) {
         if (!cfg.getBoolean("sms", false)) return;
         clipText = code; smsShown = true;
@@ -1137,7 +1270,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
 
     private void resetFlags() { capsNeed = true; swipeAlt = false; acArmed = false; afterPunct = 0; trailAutoSpace = false; glueDash = false; clearWord(); }
 
-    @Override public void onChar(String s) { try { onCharImpl(s); } catch (RuntimeException e) { Diag.save(this, e); } }
+    @Override public void onChar(String s) { typed(); try { onCharImpl(s); } catch (RuntimeException e) { Diag.save(this, e); } }
 
     private void onCharImpl(String s) {
         lastFin = null;
@@ -1257,7 +1390,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         return out;
     }
 
-    @Override public void onBack() { try { onBackImpl(); } catch (RuntimeException e) { Diag.save(this, e); } }
+    @Override public void onBack() { typed(); try { onBackImpl(); } catch (RuntimeException e) { Diag.save(this, e); } }
 
     private void onBackImpl() {
         InputConnection ic = getCurrentInputConnection();
@@ -1330,7 +1463,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         kv.setShift(shift);
     }
 
-    @Override public void onSpace() { try { onSpaceImpl(); } catch (RuntimeException e) { Diag.save(this, e); } }
+    @Override public void onSpace() { typed(); try { onSpaceImpl(); } catch (RuntimeException e) { Diag.save(this, e); } }
 
     private void onSpaceImpl() {
         InputConnection ic = getCurrentInputConnection();
@@ -1382,7 +1515,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         schedule();
     }
 
-    @Override public void onEnter() { try { onEnterImpl(); } catch (RuntimeException e) { Diag.save(this, e); } }
+    @Override public void onEnter() { typed(); try { onEnterImpl(); } catch (RuntimeException e) { Diag.save(this, e); } }
 
     private void onEnterImpl() {
         InputConnection ic = getCurrentInputConnection();
@@ -1467,7 +1600,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         return true;
     }
 
-    @Override public void onSwipe(String[] words, int n) { try { onSwipeImpl(words, n); } catch (RuntimeException e) { Diag.save(this, e); } }
+    @Override public void onSwipe(String[] words, int n) { typed(); try { onSwipeImpl(words, n); } catch (RuntimeException e) { Diag.save(this, e); } }
 
     private void onSwipeImpl(String[] words, int n) {
         if (toolsOn && kv != null) kv.setToolsOpen(false);
@@ -1738,6 +1871,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     }
 
     @Override public void onCursor(int dir) {
+        typed();
         resetFlags();
         sendDownUpKeyEvents(dir < 0 ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT);
         schedule();
@@ -2532,7 +2666,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         schedule();
     }
 
-    @Override public void onSuggest(int i) { try { onSuggestImpl(i); } catch (RuntimeException e) { Diag.save(this, e); } }
+    @Override public void onSuggest(int i) { typed(); try { onSuggestImpl(i); } catch (RuntimeException e) { Diag.save(this, e); } }
 
     private void onSuggestImpl(int i) {
         if ((!suggestOn && !(fieldOk && !lay.own())) || i < 0 || i > 2 || commit[i] == null) return;
