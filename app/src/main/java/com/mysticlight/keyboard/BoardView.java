@@ -1289,15 +1289,16 @@ String clipDisp;
     boolean drawApps(Canvas c, float cy) {
         if (!appsVisible()) return false;
         float p = Anim.ease(Math.min(1f, Math.max(0f, appP)));
-        float r = d(19) * (0.82f + 0.18f * p), dy = (1f - p) * d(6);
+        float dy = (1f - p) * d(6);
         int n = appPkg.length;
         for (int i = 0; i < n; i++) {
             float cx = appCx(i, n);
-            pFill.setColor(th.key);
-            c.drawCircle(cx, cy + dy, r, pFill);
             Bitmap b = i < appIco.length ? appIco[i] : null;
             if (b != null && !b.isRecycled()) {
-                float ir = r * 0.62f;
+                // The original app icon as drawn by its own package: no backing circle,
+                // no tint, no shadow — just the artwork, smaller than the 38 dp pinned
+                // circles, centred in its 44 dp slot (so neighbours keep a clear gap).
+                float ir = d(15) * (0.85f + 0.15f * p);
                 rf.set(cx - ir, cy + dy - ir, cx + ir, cy + dy + ir);
                 pFill.setColor(Color.WHITE);
                 c.drawBitmap(b, null, rf, pFill);
