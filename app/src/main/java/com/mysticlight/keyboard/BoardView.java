@@ -344,6 +344,7 @@ float offLetter, offMid, offSug, offPop;
     @Override public void setUndo(String label, boolean redo) {
         if (java.util.Objects.equals(undoLabel, label) && undoRedo == redo) return;
         undoLabel = label; undoRedo = redo;
+        if (label != null) sugP = 0f;
         invalidate();
     }
 
@@ -1234,21 +1235,19 @@ String clipDisp;
         if (appOn == on) return;
         appOn = on && appPkg.length > 0;
         if (appAnim != null) { appAnim.cancel(); appAnim = null; }
-        if (!appOn) {
-            // Hiding is instant: the first keypress must show the word suggestions on that
-            // same frame, not after an exit glide. Appearing still glides in (see below).
-            appP = 0f;
-            invalidate();
-            return;
-        }
-        if (!isShown() || Math.abs(appP - 1f) < 0.01f) { appP = 1f; invalidate(); return; }
-        appAnim = android.animation.ValueAnimator.ofFloat(appP, 1f);
-        appAnim.setDuration(Glide.IN_MS);
-        appAnim.setInterpolator(Glide.overshoot());
+        // Both directions glide like the rest of the strip (upstream feel): entering
+        // grows/fades/lifts in over Glide.IN_MS; leaving shrinks/fades/sinks out over a
+        // short 160 ms while the word suggestions glide in underneath on the same
+        // frames (drawApps only owns the strip while appOn), so neither content pops.
+        final float to = appOn ? 1f : 0f;
+        if (!isShown() || Math.abs(appP - to) < 0.01f) { appP = to; invalidate(); return; }
+        appAnim = android.animation.ValueAnimator.ofFloat(appP, to);
+        appAnim.setDuration(appOn ? Glide.IN_MS : 160);
+        appAnim.setInterpolator(appOn ? Glide.overshoot() : Glide.decel());
         appAnim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
             @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
                 Object v = a.getAnimatedValue();
-                appP = v instanceof Float ? (Float) v : 1f;
+                appP = v instanceof Float ? (Float) v : to;
                 invalidate();
             }
         });
@@ -1291,24 +1290,26 @@ String clipDisp;
         if (!appsVisible()) return false;
         float p = Anim.ease(Math.min(1f, Math.max(0f, appP)));
         float dy = (1f - p) * d(6);
+        int alpha = Math.round(255f * Math.min(1f, Math.max(0f, appP)));
         int n = appPkg.length;
         for (int i = 0; i < n; i++) {
             float cx = appCx(i, n);
             Bitmap b = i < appIco.length ? appIco[i] : null;
             if (b != null && !b.isRecycled()) {
-                // The original app icon as drawn by its own package: no backing circle,
-                // no tint, no shadow — just the artwork, smaller than the 38 dp pinned
-                // circles, centred in its 44 dp slot (so neighbours keep a clear gap).
+                // Full original artwork in its own colours, untinted and shadowless,
+                // centred in its 44 dp slot with a clear gap to its neighbours.
                 float ir = d(17.5f) * (0.85f + 0.15f * p);
                 rf.set(cx - ir, cy + dy - ir, cx + ir, cy + dy + ir);
-                pFill.setColor(Color.WHITE);
+                pFill.setColor(Color.argb(alpha, 255, 255, 255));
                 c.drawBitmap(b, null, rf, pFill);
             } else {
                 String s = appLbl.length > i && appLbl[i] != null && !appLbl[i].isEmpty() ? appLbl[i].substring(0, 1) : "?";
-                txt(c, s, cx, cy + dy, pMid, offMid, th.text);
+                txt(c, s, cx, cy + dy, pMid, offMid, Theme.fade(th.text, p));
             }
         }
-        return true;
+        // While leaving (appOn false, still fading out) the caller continues and draws
+        // the word suggestions underneath, so the handover is one continuous glide.
+        return appOn;
     }
 
     /** Zone of the app icon under x, or -1 when none is being shown. */
