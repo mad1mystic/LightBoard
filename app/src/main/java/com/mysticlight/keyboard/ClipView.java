@@ -329,7 +329,10 @@ final class ClipView extends View {
                 pFill.setColor(fade(th.key, sp2));
                 c.drawRoundRect(srchR, srchR.height() / 2f, srchR.height() / 2f, pFill);
             }
+            float sw0 = pStroke.getStrokeWidth();
+            pStroke.setStrokeWidth(2.3f * den);
             Icons.search(c, pStroke, srchR.centerX(), srchR.centerY(), den * 1.9f, searchOn ? th.accent : th.muted);
+            pStroke.setStrokeWidth(sw0);
         }
         if (!enabled) {
             String[] l1 = wrap(KbText.t("История буфера выключена"), W - 48 * den);

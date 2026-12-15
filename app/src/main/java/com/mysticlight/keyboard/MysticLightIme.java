@@ -794,6 +794,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
 
     @Override public void onFinishInputView(boolean finishingInput) {
         super.onFinishInputView(finishingInput);
+        if (clipPanel != null) clipPanel.resetSearch();
         h.removeCallbacks(refreshR);
         h.removeCallbacks(appShow);
         if (kv != null) kv.setAppsShown(false);
@@ -1214,23 +1215,6 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         kv.setAppsShown(true);
     }
 
-    /** entinGram only: map luminance onto a deep-red → hot-magenta neon ramp, alpha kept. */
-    private void neonRecolor(android.graphics.Bitmap b) {
-        int w = b.getWidth(), h = b.getHeight();
-        int[] px = new int[w * h];
-        b.getPixels(px, 0, w, 0, 0, w, h);
-        for (int i = 0; i < px.length; i++) {
-            int c = px[i], a = c >>> 24;
-            if (a == 0) continue;
-            float lum = (((c >> 16) & 0xFF) * 0.299f + ((c >> 8) & 0xFF) * 0.587f + (c & 0xFF) * 0.114f) / 255f;
-            int r = Math.round(150 + (255 - 150) * lum);
-            int g = Math.round(0 + 20 * lum);
-            int bl = Math.round(55 + (140 - 55) * lum);
-            px[i] = (a << 24) | (r << 16) | (g << 8) | bl;
-        }
-        b.setPixels(px, 0, w, 0, 0, w, h);
-    }
-
     private android.graphics.Bitmap appIcon(PackageManager pm, String pkg) {
         android.graphics.Bitmap hit = appIcoCache.get(pkg);
         if (hit != null) return hit;
@@ -1242,10 +1226,6 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888);
             d.setBounds(0, 0, px, px);
             d.draw(new android.graphics.Canvas(b));
-            // entinGram is the one exception the user asked for: the Mystify treatment —
-            // its artwork recoloured onto a magenta-red neon ramp (luminance preserved,
-            // so the glyph stays legible), glow added at draw time in BoardView.
-            if ("ua.entaytion.entinygram".equals(pkg)) neonRecolor(b);
             if (appIcoCache.size() >= 8) appIcoCache.clear();
             appIcoCache.put(pkg, b);
             return b;
@@ -1323,7 +1303,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     private void resetFlags() { capsNeed = true; swipeAlt = false; acArmed = false; afterPunct = 0; trailAutoSpace = false; glueDash = false; clearWord(); }
 
     @Override public void onChar(String s) {
-        if (clipPanel != null && clipPanel.isSearching()) { clipPanel.typeQuery(s); return; }
+        if (clipShown && clipPanel != null && clipPanel.isSearching()) { clipPanel.typeQuery(s); return; }
         typed(); try { onCharImpl(s); } catch (RuntimeException e) { Diag.save(this, e); }
     }
 
@@ -1446,7 +1426,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     }
 
     @Override public void onBack() {
-        if (clipPanel != null && clipPanel.isSearching()) { clipPanel.backQuery(); return; }
+        if (clipShown && clipPanel != null && clipPanel.isSearching()) { clipPanel.backQuery(); return; }
         typed(); try { onBackImpl(); } catch (RuntimeException e) { Diag.save(this, e); }
     }
 
@@ -1522,7 +1502,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     }
 
     @Override public void onSpace() {
-        if (clipPanel != null && clipPanel.isSearching()) { clipPanel.typeQuery(" "); return; }
+        if (clipShown && clipPanel != null && clipPanel.isSearching()) { clipPanel.typeQuery(" "); return; }
         typed(); try { onSpaceImpl(); } catch (RuntimeException e) { Diag.save(this, e); }
     }
 
@@ -1577,7 +1557,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     }
 
     @Override public void onEnter() {
-        if (clipPanel != null && clipPanel.isSearching()) { clipPanel.exitSearch(); return; }
+        if (clipShown && clipPanel != null && clipPanel.isSearching()) { clipPanel.exitSearch(); return; }
         typed(); try { onEnterImpl(); } catch (RuntimeException e) { Diag.save(this, e); }
     }
 
@@ -1665,7 +1645,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     }
 
     @Override public void onSwipe(String[] words, int n) {
-        if (clipPanel != null && clipPanel.isSearching()) return;
+        if (clipShown && clipPanel != null && clipPanel.isSearching()) return;
         typed(); try { onSwipeImpl(words, n); } catch (RuntimeException e) { Diag.save(this, e); }
     }
 
