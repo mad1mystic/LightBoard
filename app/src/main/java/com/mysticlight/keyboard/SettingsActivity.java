@@ -3,6 +3,8 @@ package com.mysticlight.keyboard;
 import android.Manifest;
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -900,20 +902,34 @@ public final class SettingsActivity extends Activity {
     private void tabAbout() {
         final Runnable shell = new Runnable() { @Override public void run() { buildShell(); } };
         content.addView(title(t("Ещё")));
+        content.addView(section("MysticLight"));
+        LinearLayout cHead = card();
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        head.setPadding(px(4), px(8), 0, px(8));
-        head.addView(logo(72));
+        head.setPadding(px(20), px(16), px(20), px(8));
+        head.addView(logo(64));
         LinearLayout tt = new LinearLayout(this);
         tt.setOrientation(LinearLayout.VERTICAL);
         tt.setPadding(px(18), 0, 0, 0);
         tt.addView(label("MysticLight", 28, text, 2));
         tt.addView(label("mad1mystic", 14, muted, 0));
         head.addView(tt);
-        content.addView(head);
+        cHead.addView(head);
         TextView credit = label(t("Основано на LightBoard от anlocky · Apache-2.0"), 12, muted, 0);
-        credit.setPadding(px(4), 0, 0, px(4));
-        content.addView(credit);
+        credit.setPadding(px(20), 0, px(20), px(16));
+        cHead.addView(credit);
+        content.addView(cHead);
+
+        content.addView(section(t("Поддержать автора LightBoard")));
+        LinearLayout cDon = card();
+        TextView thanks = label(t("MysticLight основан на LightBoard — отличной свободной клавиатуре от anlocky. Если она вам нравится, поддержите её автора донатом: это напрямую помогает проекту развиваться."), 13, text, 0);
+        thanks.setPadding(px(20), px(14), px(20), px(6));
+        cDon.addView(thanks);
+        row(cDon, action(t("Пожертвовать автору LightBoard"), "boosty.to/anlocky/donate", new View.OnClickListener() { @Override public void onClick(View v) { openUrl("https://boosty.to/anlocky/donate"); } }));
+        row(cDon, action(t("LightBoard на GitHub"), "github.com/anlocky/LightBoard", new View.OnClickListener() { @Override public void onClick(View v) { openUrl("https://github.com/anlocky/LightBoard"); } }));
+        row(cDon, copyRow(t("USDT (TRC-20)"), "TVTsixvbheZMNhD46SJELECFEw1ba5xknh"));
+        row(cDon, copyRow(t("TON / USDT (TON)"), "UQBKbiajQEHpBDEnwa9KRLcUs8mcl9fQpMA4xukmCCLqSXgn"));
+        content.addView(cDon);
 
         content.addView(section(t("Приложение")));
         LinearLayout c1 = card();
@@ -975,6 +991,33 @@ public final class SettingsActivity extends Activity {
         } });
     }
 
+    private void openUrl(String url) {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))); }
+        catch (RuntimeException e) { toast(url); }
+    }
+
+    /** Donation address row: tap copies it, since the crypto addresses are long to retitle by hand. */
+    private View copyRow(String title, final String addr) {
+        LinearLayout r = new LinearLayout(this);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(px(20), px(12), px(16), px(12));
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.addView(label(title, 16, text, 0));
+        TextView a = label(addr, 12, muted, 0);
+        a.setTypeface(Typeface.MONOSPACE);
+        col.addView(a);
+        r.addView(col, new LinearLayout.LayoutParams(0, WRAP, 1f));
+        r.addView(label("›", 22, muted, 0));
+        pressable(r, new View.OnClickListener() { @Override public void onClick(View v) {
+            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("address", addr));
+            toast(t("Скопировано"));
+        } });
+        return r;
+    }
+
+    /** The Mystify lotus: three petals over a bowl, with sparkles at the sides. */
     private View logo(int sizeDp) {
         View v = new View(this) {
             private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -983,10 +1026,47 @@ public final class SettingsActivity extends Activity {
                 float s = getWidth();
                 p.setStyle(Paint.Style.FILL); p.setColor(accent);
                 c.drawRoundRect(0, 0, s, s, s * 0.26f, s * 0.26f, p);
-                p.setStyle(Paint.Style.STROKE); p.setColor(onAccent); p.setStrokeWidth(s * 0.13f);
-                p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND);
+                p.setColor(onAccent);
                 path.reset();
-                path.moveTo(s * 0.37f, s * 0.24f); path.lineTo(s * 0.37f, s * 0.70f); path.lineTo(s * 0.69f, s * 0.70f);
+                // Side petals first, then the bowl, then the tall centre petal on top.
+                path.moveTo(0.26f * s, 0.36f * s);
+                path.cubicTo(0.35f * s, 0.42f * s, 0.41f * s, 0.51f * s, 0.42f * s, 0.62f * s);
+                path.cubicTo(0.43f * s, 0.72f * s, 0.37f * s, 0.78f * s, 0.29f * s, 0.78f * s);
+                path.cubicTo(0.21f * s, 0.78f * s, 0.16f * s, 0.71f * s, 0.17f * s, 0.60f * s);
+                path.cubicTo(0.18f * s, 0.50f * s, 0.21f * s, 0.42f * s, 0.26f * s, 0.36f * s);
+                path.close();
+                path.moveTo(0.74f * s, 0.36f * s);
+                path.cubicTo(0.65f * s, 0.42f * s, 0.59f * s, 0.51f * s, 0.58f * s, 0.62f * s);
+                path.cubicTo(0.57f * s, 0.72f * s, 0.63f * s, 0.78f * s, 0.71f * s, 0.78f * s);
+                path.cubicTo(0.79f * s, 0.78f * s, 0.84f * s, 0.71f * s, 0.83f * s, 0.60f * s);
+                path.cubicTo(0.82f * s, 0.50f * s, 0.79f * s, 0.42f * s, 0.74f * s, 0.36f * s);
+                path.close();
+                path.moveTo(0.18f * s, 0.60f * s);
+                path.cubicTo(0.30f * s, 0.68f * s, 0.40f * s, 0.71f * s, 0.50f * s, 0.71f * s);
+                path.cubicTo(0.60f * s, 0.71f * s, 0.70f * s, 0.68f * s, 0.82f * s, 0.60f * s);
+                path.cubicTo(0.78f * s, 0.78f * s, 0.66f * s, 0.87f * s, 0.50f * s, 0.87f * s);
+                path.cubicTo(0.34f * s, 0.87f * s, 0.22f * s, 0.78f * s, 0.18f * s, 0.60f * s);
+                path.close();
+                path.moveTo(0.50f * s, 0.20f * s);
+                path.cubicTo(0.59f * s, 0.34f * s, 0.64f * s, 0.47f * s, 0.64f * s, 0.60f * s);
+                path.cubicTo(0.64f * s, 0.71f * s, 0.58f * s, 0.77f * s, 0.50f * s, 0.77f * s);
+                path.cubicTo(0.42f * s, 0.77f * s, 0.36f * s, 0.71f * s, 0.36f * s, 0.60f * s);
+                path.cubicTo(0.36f * s, 0.47f * s, 0.41f * s, 0.34f * s, 0.50f * s, 0.20f * s);
+                path.close();
+                c.drawPath(path, p);
+                // Four-point sparkles, as on the Mystify icon.
+                sparkle(c, 0.15f * s, 0.30f * s, 0.045f * s);
+                sparkle(c, 0.85f * s, 0.34f * s, 0.038f * s);
+                sparkle(c, 0.20f * s, 0.47f * s, 0.028f * s);
+            }
+            private void sparkle(Canvas c, float x, float y, float r) {
+                path.reset();
+                path.moveTo(x, y - r);
+                path.lineTo(x + r * 0.28f, y - r * 0.28f); path.lineTo(x + r, y);
+                path.lineTo(x + r * 0.28f, y + r * 0.28f); path.lineTo(x, y + r);
+                path.lineTo(x - r * 0.28f, y + r * 0.28f); path.lineTo(x - r, y);
+                path.lineTo(x - r * 0.28f, y - r * 0.28f);
+                path.close();
                 c.drawPath(path, p);
             }
         };
@@ -2157,17 +2237,17 @@ public final class SettingsActivity extends Activity {
         private final Paint sp = new Paint(Paint.ANTI_ALIAS_FLAG), sf = new Paint(Paint.ANTI_ALIAS_FLAG);
         SearchFabView(Context c) { super(c); }
         @Override protected void onDraw(Canvas cv) {
+            // One soft disc and one lens — drawing a ring around the lens as well made
+            // two competing circles overlap, which is what looked broken at small size.
             float w = getWidth(), h = getHeight(), cx = w / 2f, cy = h / 2f, r = Math.min(w, h) / 2f - d;
             sf.setStyle(Paint.Style.FILL);
-            sf.setColor(Theme.fade(accent, 0.12f));
+            sf.setColor(Theme.fade(accent, 0.14f));
             cv.drawCircle(cx, cy, r, sf);
             sp.setStyle(Paint.Style.STROKE);
-            sp.setStrokeWidth(1.5f * d);
+            sp.setStrokeWidth(1.9f * d);
             sp.setStrokeCap(Paint.Cap.ROUND);
-            sp.setColor(Theme.fade(accent, 0.55f));
-            cv.drawCircle(cx, cy, r - d, sp);
-            sp.setStrokeWidth(1.8f * d);
-            Icons.search(cv, sp, cx, cy, r / 9.5f, accent);
+            sp.setStrokeJoin(Paint.Join.ROUND);
+            Icons.search(cv, sp, cx, cy, r / 8.2f, accent);
         }
     }
 }
