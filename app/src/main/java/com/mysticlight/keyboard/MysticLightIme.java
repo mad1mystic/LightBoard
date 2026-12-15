@@ -1210,6 +1210,26 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         kv.setAppsShown(true);
     }
 
+    /** Some adaptive foregrounds are white glyphs meant for their (dropped) coloured
+     *  background — Claude's burst, entinGram's mark — invisible on a light strip.
+     *  When the opaque pixels average near-white, recolour them dark, alpha kept.
+     *  Runs once per icon (cached above), never per frame. */
+    private void darkenLightGlyph(android.graphics.Bitmap b) {
+        int w = b.getWidth(), h = b.getHeight(), n = 0;
+        long lum = 0;
+        int[] px = new int[w * h];
+        b.getPixels(px, 0, w, 0, 0, w, h);
+        for (int c : px) {
+            if ((c >>> 24) < 128) continue;
+            lum += ((c >> 16) & 0xFF) * 30 + ((c >> 8) & 0xFF) * 59 + (c & 0xFF) * 11;
+            n++;
+        }
+        if (n == 0 || lum / n <= 20000) return;
+        for (int i = 0; i < px.length; i++)
+            if ((px[i] >>> 24) >= 128) px[i] = (px[i] & 0xFF000000) | 0x00464646;
+        b.setPixels(px, 0, w, 0, 0, w, h);
+    }
+
     private android.graphics.Bitmap appIcon(PackageManager pm, String pkg) {
         android.graphics.Bitmap hit = appIcoCache.get(pkg);
         if (hit != null) return hit;
@@ -1224,6 +1244,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888);
             d.setBounds(0, 0, px, px);
             d.draw(new android.graphics.Canvas(b));
+            darkenLightGlyph(b);
             if (appIcoCache.size() >= 8) appIcoCache.clear();
             appIcoCache.put(pkg, b);
             return b;
