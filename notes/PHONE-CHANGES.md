@@ -14,7 +14,7 @@ will be made without permission.
   pins intact (`mystify;chatgpt;claude`), app-strip on, default IME
   MysticLight. Temp APK/tar removed from `/data/local/tmp`.
 
-## Permitted install — 2026-12-15 later (fixes requested by user)
+## Permitted installs — 2026-12-15 later (user-directed fixes)
 
 - Installed CI debug **1.7.9-57** (aligned clipboard header with
   search button, short search handle, smoothed/fling clipboard
@@ -22,6 +22,11 @@ will be made without permission.
   `backup57.tar`. Verified versionName 1.7.9-57 and pins intact.
   Visual verification was dropped when the phone reached its lock
   screen; no further taps were issued after that point.
+- Installed CI debug **1.7.9-66** (FUTO-style placement: normal
+  clipboard full-size original panel; search shrinks panel above
+  the untouched keyboard) after fresh backup `backup66.tar`.
+  Default IME was left on FUTO at the user's direction; MysticLight
+  data/pins verified intact after restore.
 
 ## Permitted install + file — 2026-12-15 (user-directed fixes)
 
