@@ -2103,6 +2103,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
 
     private void openResizer() {
         if (root == null || kvView == null) return;
+        if (clipShown) return;
         if (resizer != null) { resizer.bringToFront(); return; }
         dragTotalW = Math.max(1, getResources().getDisplayMetrics().widthPixels);
         float mul = Ui.heightMul(this);
@@ -2442,6 +2443,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
 
     private void showClips() {
         if (clipShown || root == null || kv == null) return;
+        if (side != null) side.setVisibility(View.GONE);
         if (emojiShown) hideEmoji(false);
         if (clipPanel != null && clipH != kvView.getHeight()) { root.removeView(clipPanel); clipPanel = null; }
         if (clipPanel == null) {
@@ -2475,6 +2477,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
 
     private void hideClips(boolean animate) {
         if (!clipShown || clipPanel == null) return;
+        if (side != null && oneHand != 0) side.setVisibility(View.VISIBLE);
         clipPanel.resetSearch();
         clipShown = false;
         clipPanel.animate().cancel();
