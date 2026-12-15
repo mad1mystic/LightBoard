@@ -62,7 +62,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     private FrameLayout root;
     private EmojiView emoji;
     private ClipView clipPanel;
-    private android.widget.LinearLayout clipWrap;
+    private boolean searchExcursion, stripEcho;
     private boolean clipShown;
     private int clipH;
     private long ohApplied = -1;
@@ -553,7 +553,6 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
 
     private void swapBoard(boolean toMaterial) {
         if (root == null) return;
-        exitSearchLayout();
         if (emoji != null) { root.removeView(emoji); emoji = null; }
         if (clipPanel != null) { root.removeView(clipPanel); clipPanel = null; }
         emojiShown = false; clipShown = false;
@@ -595,7 +594,6 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         if (isInputViewShown()) return;
         if (spell != null) { spell.close(); spell = null; }
         if (emoji != null && root != null) { root.removeView(emoji); emoji = null; emojiShown = false; }
-        exitSearchLayout();
         if (clipPanel != null && root != null) { root.removeView(clipPanel); clipPanel = null; clipShown = false; }
         if (sounds != null) { sounds.release(); sounds = null; }
         Lexicon.invalidate();
@@ -794,6 +792,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
 
     @Override public void onFinishInputView(boolean finishingInput) {
         super.onFinishInputView(finishingInput);
+        searchExcursion = false;
         if (clipPanel != null) clipPanel.resetSearch();
         h.removeCallbacks(refreshR);
         h.removeCallbacks(appShow);
@@ -1303,7 +1302,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     private void resetFlags() { capsNeed = true; swipeAlt = false; acArmed = false; afterPunct = 0; trailAutoSpace = false; glueDash = false; clearWord(); }
 
     @Override public void onChar(String s) {
-        if (clipShown && clipPanel != null && clipPanel.isSearching()) { clipPanel.typeQuery(s); return; }
+        if ((clipShown || searchExcursion) && clipPanel != null && clipPanel.isSearching()) { clipPanel.typeQuery(s); return; }
         typed(); try { onCharImpl(s); } catch (RuntimeException e) { Diag.save(this, e); }
     }
 
@@ -1426,7 +1425,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     }
 
     @Override public void onBack() {
-        if (clipShown && clipPanel != null && clipPanel.isSearching()) { clipPanel.backQuery(); return; }
+        if ((clipShown || searchExcursion) && clipPanel != null && clipPanel.isSearching()) { clipPanel.backQuery(); return; }
         typed(); try { onBackImpl(); } catch (RuntimeException e) { Diag.save(this, e); }
     }
 
@@ -1502,7 +1501,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     }
 
     @Override public void onSpace() {
-        if (clipShown && clipPanel != null && clipPanel.isSearching()) { clipPanel.typeQuery(" "); return; }
+        if ((clipShown || searchExcursion) && clipPanel != null && clipPanel.isSearching()) { clipPanel.typeQuery(" "); return; }
         typed(); try { onSpaceImpl(); } catch (RuntimeException e) { Diag.save(this, e); }
     }
 
@@ -1557,7 +1556,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     }
 
     @Override public void onEnter() {
-        if (clipShown && clipPanel != null && clipPanel.isSearching()) { clipPanel.exitSearch(); return; }
+        if ((clipShown || searchExcursion) && clipPanel != null && clipPanel.isSearching()) { clipPanel.exitSearch(); return; }
         typed(); try { onEnterImpl(); } catch (RuntimeException e) { Diag.save(this, e); }
     }
 
@@ -1645,7 +1644,10 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     }
 
     @Override public void onSwipe(String[] words, int n) {
-        if (clipShown && clipPanel != null && clipPanel.isSearching()) return;
+        if ((clipShown || searchExcursion) && clipPanel != null && clipPanel.isSearching()) {
+            if (searchExcursion && words != null && n > 0 && words[0] != null) clipPanel.typeQuery(words[0] + " ");
+            return;
+        }
         typed(); try { onSwipeImpl(words, n); } catch (RuntimeException e) { Diag.save(this, e); }
     }
 
@@ -2440,32 +2442,6 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         }
     }
 
-    /** Search mode: panel shrinks to the top of a vertical stack with the live keyboard
-     *  below it, so typed keys reach the query while the list stays populated. */
-    private void enterSearchLayout() {
-        if (clipWrap != null || clipPanel == null || root == null || kvView == null || clipH <= 0) return;
-        clipWrap = new android.widget.LinearLayout(this);
-        clipWrap.setOrientation(android.widget.LinearLayout.VERTICAL);
-        if (kvView.getParent() == root) root.removeView(kvView);
-        if (clipPanel.getParent() == root) root.removeView(clipPanel);
-        kvView.animate().cancel();
-        kvView.setAlpha(1f);
-        kvView.setVisibility(View.VISIBLE);
-        clipWrap.addView(clipPanel, new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.round(clipH * 0.55f)));
-        clipWrap.addView(kvView, new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(clipWrap, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
-    }
-
-    private void exitSearchLayout() {
-        if (clipWrap == null || root == null || kvView == null) return;
-        clipWrap.removeView(clipPanel);
-        clipWrap.removeView(kvView);
-        root.removeView(clipWrap);
-        clipWrap = null;
-        root.addView(kvView, 0, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
-        if (clipPanel != null) root.addView(clipPanel, panelParams());
-    }
-
     private void showClips() {
         if (clipShown || root == null || kv == null) return;
         if (emojiShown) hideEmoji(false);
@@ -2485,8 +2461,16 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
                     cfg.edit().putBoolean("clip_hist", true).apply();
                     if (clipPanel != null) clipPanel.open(cs(), true);
                 }
-                @Override public void onSearchToggle(boolean on) {
-                    if (on) enterSearchLayout(); else exitSearchLayout();
+                @Override public void onSearchFieldTap() { hideClipsForSearch(); }
+                @Override public void onQuery(String q, boolean searching) {
+                    if (kv == null) return;
+                    if (searching && searchExcursion) {
+                        kv.setSuggestions(null, q.isEmpty() ? null : q, null);
+                        stripEcho = true;
+                    } else if (!searching && stripEcho) {
+                        kv.setSuggestions(null, null, null);
+                        stripEcho = false;
+                    }
                 }
             });
             root.addView(clipPanel, panelParams());
@@ -2495,19 +2479,46 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         collectClips(600);
         if (cs().expire(nowMin(), clipTtl())) saveClips();
         clipPanel.setSwipe(cfg.getBoolean("clip_swipe", true), !"r".equals(cfg.getString("clip_swipedir", "l")));
-        clipPanel.open(clipStore, cfg.getBoolean("clip_hist", true));
+        if (searchExcursion) {
+            searchExcursion = false;
+            clipPanel.openKeepSearch();
+        } else clipPanel.open(clipStore, cfg.getBoolean("clip_hist", true));
         float dy = 20 * getResources().getDisplayMetrics().density;
         kvView.animate().cancel();
         Glide.in(clipPanel, dy);
         kv.cancelTouches();
         Glide.fade(kvView, 0f, Glide.FADE_OUT_MS, new Runnable() {
-            @Override public void run() { if (clipShown && clipWrap == null) kvView.setVisibility(View.INVISIBLE); }
+            @Override public void run() { if (clipShown) kvView.setVisibility(View.INVISIBLE); }
         });
         clipShown = true;
     }
 
+    /** Field tapped: swap panel for the untouched keyboard (same show/hide glide as
+     *  ABC) without clearing the search — typed keys keep feeding the query, echoed
+     *  in the strip, and the clip icon reopens the filtered panel. */
+    private void hideClipsForSearch() {
+        if (!clipShown || clipPanel == null) return;
+        clipShown = false;
+        searchExcursion = true;
+        clipPanel.animate().cancel();
+        kvView.animate().cancel();
+        kvView.setVisibility(View.VISIBLE);
+        kvView.setAlpha(0f);
+        Glide.fade(kvView, 1f, Glide.FOLLOW_MS, null);
+        float dy = 20 * getResources().getDisplayMetrics().density;
+        Glide.out(clipPanel, dy, new Runnable() {
+            @Override public void run() { if (!clipShown && clipPanel != null) clipPanel.setVisibility(View.GONE); }
+        });
+        kv.cancelTouches();
+        if (kv != null && clipPanel.isSearching() && clipPanel.queryText().length() > 0) {
+            kv.setSuggestions(null, clipPanel.queryText(), null);
+            stripEcho = true;
+        }
+    }
+
     private void hideClips(boolean animate) {
         if (!clipShown || clipPanel == null) return;
+        searchExcursion = false;
         clipPanel.resetSearch();
         clipShown = false;
         clipPanel.animate().cancel(); kvView.animate().cancel();

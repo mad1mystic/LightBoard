@@ -22,7 +22,8 @@ final class ClipView extends View {
         void onAbc();
         void onChanged();
         void onEnable();
-        void onSearchToggle(boolean on);
+        void onSearchFieldTap();
+        void onQuery(String q, boolean searching);
     }
 
     private static final float HEAD_H = 46, PAD = 10, GAP = 8, CARD_PAD = 11, LINE = 19, MAX_LINES = 3;
@@ -57,6 +58,7 @@ final class ClipView extends View {
     private final RectF rf = new RectF(), btn = new RectF(), abcR = new RectF(), clrR = new RectF(), srchR = new RectF(), cardR = new RectF(), cancelR = new RectF(), okR = new RectF();
     private boolean searchOn, searchTarget, caretOn;
     private float titleCx, titleW, searchP;
+    private final RectF fldR = new RectF();
     private final Runnable caretBlink = new Runnable() { @Override public void run() {
         if (!searchOn || !searchTarget) return;
         caretOn = !caretOn;
@@ -103,10 +105,7 @@ final class ClipView extends View {
         pPanel.setShader(new LinearGradient(0, 0, 0, H, th.panelTop, th.panelBot, Shader.TileMode.CLAMP));
     }
 
-    @Override protected void onMeasure(int w, int h) {
-        int hh = MeasureSpec.getMode(h) == MeasureSpec.EXACTLY ? MeasureSpec.getSize(h) : fixedH;
-        setMeasuredDimension(MeasureSpec.getSize(w), hh);
-    }
+    @Override protected void onMeasure(int w, int h) { setMeasuredDimension(MeasureSpec.getSize(w), fixedH); }
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
         W = w; H = h; makeShader();
@@ -277,7 +276,7 @@ final class ClipView extends View {
             if (!searchTarget && searchOn) {
                 searchOn = false; query = ""; scrollY = 0f; scrollDisp = 0f;
                 sync(false, false);
-                if (lis != null) lis.onSearchToggle(false);
+                if (lis != null) lis.onQuery("", false);
             }
         }
         invalidate();
@@ -458,6 +457,7 @@ final class ClipView extends View {
         float fx1 = srchR.left - 12 * den;
         if (fx1 <= fx0) return;
         float fw = (fx1 - fx0) * a;
+        fldR.set(fx0, srchR.top, fx1, srchR.bottom);
         rf.set(fx0, srchR.top, fx0 + fw, srchR.bottom);
         float rr = rf.height() / 2f;
         pFill.setColor(fade(th.key, a));
@@ -546,6 +546,11 @@ final class ClipView extends View {
                 int b = hitButton(x, y);
                 if (b != B_NONE) { mode = M_BTN; pressBtn = b; pressOn = true; kick(); return true; }
                 if (confirm) { mode = M_NONE; return true; }
+                if (searchOn && fldR.contains(x, y)) {
+                    if (lis != null) lis.onSearchFieldTap();
+                    mode = M_NONE;
+                    return true;
+                }
                 if (enabled && y > HEAD_H * den) {
                     int i = hitCard(y);
                     if (i >= 0) { mode = M_CARD; dragIdx = i; pressCard = i; invalidate(); return true; }
@@ -684,6 +689,7 @@ final class ClipView extends View {
     }
 
     boolean isSearching() { return searchOn; }
+    String queryText() { return query; }
 
     /** Instant full reset (panel reopen/hide): notifies the IME so it can restore the
      *  stacked search layout to the normal overlay layout. */
@@ -691,7 +697,17 @@ final class ClipView extends View {
         boolean was = searchOn || searchTarget;
         searchOn = false; searchTarget = false; searchP = 0f; query = "";
         removeCallbacks(caretBlink);
-        if (was && lis != null) lis.onSearchToggle(false);
+        if (was && lis != null) lis.onQuery("", false);
+    }
+
+    /** Reopen after the keyboard excursion: keep query and field state, just resync. */
+    void openKeepSearch() {
+        searchTarget = true;
+        caretOn = true;
+        removeCallbacks(caretBlink);
+        postDelayed(caretBlink, 530);
+        sync(false, false);
+        invalidate();
     }
 
     private void toggleSearch() {
@@ -710,7 +726,6 @@ final class ClipView extends View {
             caretOn = true;
             removeCallbacks(caretBlink);
             postDelayed(caretBlink, 530);
-            if (lis != null) lis.onSearchToggle(true);
         }
         kick();
     }
@@ -729,6 +744,7 @@ final class ClipView extends View {
         scrollY = 0f; scrollDisp = 0f;
         sync(false, false);
         invalidate();
+        if (lis != null) lis.onQuery(query, true);
     }
 
     void backQuery() {
@@ -738,6 +754,7 @@ final class ClipView extends View {
         scrollY = 0f; scrollDisp = 0f;
         sync(false, false);
         invalidate();
+        if (lis != null) lis.onQuery(query, true);
     }
 
     private void changed() {
