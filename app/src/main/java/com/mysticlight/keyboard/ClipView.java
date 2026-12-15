@@ -576,12 +576,13 @@ final class ClipView extends View {
                     lastX = x;
                     invalidate();
                 } else if (dragging) {
-                    // Apply every batched historical point, not just the latest, so fast
-                    // flicks advance in even steps instead of jumping per delivered event.
+                    // Apply every batched historical point in chronological order (oldest
+                    // first, current point last), so fast flicks advance in even steps
+                    // in the finger's direction instead of jumping per delivered event.
                     int hist = e.getHistorySize();
-                    for (int hi = -1; hi < hist; hi++) {
-                        float hy = hi < 0 ? y : e.getHistoricalY(hi);
-                        long ht = hi < 0 ? e.getEventTime() : e.getHistoricalEventTime(hi);
+                    for (int hi = 0; hi <= hist; hi++) {
+                        float hy = hi < hist ? e.getHistoricalY(hi) : y;
+                        long ht = hi < hist ? e.getHistoricalEventTime(hi) : e.getEventTime();
                         long dtm = Math.max(1L, ht - lastMoveT);
                         scrollVel = 0.65f * scrollVel + 0.35f * ((hy - lastY) / dtm * 1000f);
                         lastMoveT = ht;
