@@ -997,14 +997,19 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     private File clipFile() { return new File(getFilesDir(), "clips.dat"); }
 
     private volatile boolean clipsDirty;
-    private static final long UNDO_MS = 10000L;
+    private static final long UNDO_MS = 2000L;
     private String undoText;
     private boolean undoInserted, undoRedo, undoArm;
     private int undoCur;
     private long undoGuard, lastDelAt;
     private int delRun;
     private final StringBuilder delBuf = new StringBuilder();
-    private final Runnable undoHide = new Runnable() { @Override public void run() { hideUndo(); } };
+    private final Runnable undoHide = new Runnable() { @Override public void run() {
+        hideUndo();
+        // Two idle seconds with no undo on show: the strip returns to its default
+        // view — pinned apps and recents — until the next keypress.
+        if (appStripOn && isInputViewShown()) { appsTyped = false; showApps(); }
+    } };
 
     private void showUndo(String text, boolean inserted) {
         if (kv == null || text == null || text.isEmpty() || pwdField || incoOn || !cfg.getBoolean("undobtn", true)) return;
