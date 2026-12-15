@@ -3,8 +3,16 @@
 Standing rule from the user (2026-12-15): **do not modify anything on
 the phone outside MysticLight without explicit permission.** Everything
 below is read-only audited after the fact; no further phone changes
-will be made without permission. Builds 1.7.9-55 and 1.7.9-56 exist
-only in CI/GitHub — they were **not** installed.
+will be made without permission.
+
+## Permitted install — 2026-12-15 (user said "do step 2")
+
+- Installed CI debug **1.7.9-56** (clipboard search + fling, entinGram
+  neon, tick-clock transitions) after a fresh full backup
+  (`backup56.tar`, kept locally), uninstall/reinstall, data restore,
+  IME re-enable/set. Verified on device: versionName 1.7.9-56, user
+  pins intact (`mystify;chatgpt;claude`), app-strip on, default IME
+  MysticLight. Temp APK/tar removed from `/data/local/tmp`.
 
 ## MysticLight app itself (intended, reinstall cycle)
 
