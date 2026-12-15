@@ -89,7 +89,7 @@ final class ClipView extends View {
 
     void setSwipe(boolean on, boolean deleteLeft) { swipeOn = on; delLeft = deleteLeft; }
 
-    void themeChanged() { makeShader(); invalidate(); }
+    void themeChanged() { shaderH = 0; makeShader(); invalidate(); }
 
     void open(ClipStore s, boolean historyOn) {
         store = s; enabled = historyOn;
@@ -103,9 +103,13 @@ final class ClipView extends View {
         invalidate();
     }
 
+    private int shaderH;
     private void makeShader() {
-        if (H == 0) return;
-        pPanel.setShader(new LinearGradient(0, 0, 0, H, th.panelTop, th.panelBot, Shader.TileMode.CLAMP));
+        // Built once at full height: a shorter (search) panel just shows the top
+        // portion of the same gradient. Never rebuilt per resize frame.
+        if (H == 0 || shaderH == fixedH) return;
+        shaderH = fixedH;
+        pPanel.setShader(new LinearGradient(0, 0, 0, fixedH, th.panelTop, th.panelBot, Shader.TileMode.CLAMP));
     }
 
     @Override protected void onMeasure(int w, int h) {
