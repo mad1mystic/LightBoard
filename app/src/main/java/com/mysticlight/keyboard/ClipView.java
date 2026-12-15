@@ -47,6 +47,7 @@ final class ClipView extends View {
     private int mode, dragIdx = -1, pressCard = -1, pressBtn;
     private boolean dragging, swiping, crossed, pressOn, confirm;
     private float downX, downY, lastX, lastY, vx, pressP, confP;
+    private float scrollVel, flingV;
     private long lastMoveT, lastT;
     private boolean running;
 
@@ -221,6 +222,13 @@ final class ClipView extends View {
         if (Math.abs(pt - pressP) > 0.01f) { pressP += (pt - pressP) * kb; more = true; } else { pressP = pt; if (!pressOn) pressBtn = B_NONE; }
         float ct = confirm ? 1f : 0f;
         if (Math.abs(ct - confP) > 0.01f) { confP += (ct - confP) * kb; more = true; } else confP = ct;
+        if (Math.abs(flingV) > 30f) {
+            scrollY += flingV * dt;
+            if (scrollY < 0f) { scrollY = 0f; flingV = 0f; }
+            else if (scrollY > maxScroll) { scrollY = maxScroll; flingV = 0f; }
+            flingV *= (float) Math.exp(-dt * 3.0f);
+            more = true;
+        }
         invalidate();
         if (more) postOnAnimation(frame); else running = false;
     }
@@ -387,6 +395,7 @@ final class ClipView extends View {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN: {
                 downX = lastX = x; downY = lastY = y; dragging = false; swiping = false; crossed = false; vx = 0f;
+                scrollVel = 0f; flingV = 0f;
                 lastMoveT = e.getEventTime();
                 int b = hitButton(x, y);
                 if (b != B_NONE) { mode = M_BTN; pressBtn = b; pressOn = true; kick(); return true; }
@@ -424,6 +433,9 @@ final class ClipView extends View {
                     lastX = x;
                     invalidate();
                 } else if (dragging) {
+                    long dtm = Math.max(1L, e.getEventTime() - lastMoveT);
+                    scrollVel = 0.65f * scrollVel + 0.35f * ((y - lastY) / dtm * 1000f);
+                    lastMoveT = e.getEventTime();
                     scrollY = Math.max(0f, Math.min(maxScroll, scrollY - (y - lastY)));
                     lastY = y;
                     invalidate();
@@ -455,12 +467,22 @@ final class ClipView extends View {
                     return true;
                 }
                 if (mode == M_CARD && !dragging) tapCard(x, y);
+                if (dragging && !swiping) {
+                    float fv = -scrollVel;
+                    if (Math.abs(fv) > 120f) {
+                        float cap = 6000f * den;
+                        flingV = Math.max(-cap, Math.min(cap, fv));
+                        kick();
+                    }
+                }
                 pressCard = -1; dragIdx = -1; swiping = false; dragging = false;
+                scrollVel = 0f;
                 invalidate();
                 return true;
             }
             case MotionEvent.ACTION_CANCEL: {
                 pressOn = false; pressCard = -1; swiping = false; dragging = false; dragIdx = -1;
+                flingV = 0f; scrollVel = 0f;
                 kick(); invalidate();
                 return true;
             }
