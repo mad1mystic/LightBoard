@@ -2445,21 +2445,6 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         }
     }
 
-    /** Clipboard panel params: a fixed-height block anchored directly above the
-     *  keyboard (bottom margin = keyboard height). The keyboard itself is never
-     *  hidden, moved or resized — the IME window simply grows upward behind it,
-     *  so one-hand mode and the height-scale setting keep working exactly as-is. */
-    private FrameLayout.LayoutParams clipPanelParams() {
-        float[] pd = padsFor(curMode());
-        int total = Math.max(1, getResources().getDisplayMetrics().widthPixels);
-        int kh = Math.max(1, clipH);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.round(kh * 0.58f), Gravity.BOTTOM);
-        lp.leftMargin = Math.round(total * pd[0] / 100f);
-        lp.rightMargin = Math.round(total * pd[1] / 100f);
-        lp.bottomMargin = kh;
-        return lp;
-    }
-
     /** Normal clipboard panel: full keyboard height at the bottom, side margins from
      *  the one-hand mode insets. Height is explicit px (never MATCH_PARENT) so the
      *  panel can never inflate the IME window. */
