@@ -449,6 +449,7 @@ float offLetter, offMid, offSug, offPop;
         }
         if (pageP < 1f) { pageP = Anim.step(pageP, 1f, dt, pageMs()); a = true; }
         if (sugP < 1f) { sugP = Anim.step(sugP, 1f, dt, sugMs()); a = true; }
+        if (appP != appTarget) { appP = Anim.step(appP, appTarget, dt, appTarget > appP ? Glide.IN_MS : 140f); a = true; }
         float tgT = toolsOpen ? 1f : 0f, tgO = oneHand != 0 ? 1f : 0f, tgS = split ? 1f : 0f;
         if (toolsP != tgT) { toolsP = Anim.step(toolsP, tgT, dt, 230f); a = true; }
         if (onP != tgO) { onP = Anim.step(onP, tgO, dt, 220f); a = true; }
@@ -1220,38 +1221,23 @@ String clipDisp;
     float appP;
     boolean appOn;
     int appDrag = -1;
-    private android.animation.ValueAnimator appAnim;
+    private float appTarget;
 
     @Override public void setApps(String[] pkg, String[] lbl, Bitmap[] ico, float[] frac) {
         appPkg = pkg != null ? pkg : new String[0];
         appLbl = lbl != null ? lbl : new String[0];
         appIco = ico != null ? ico : new Bitmap[0];
         appFrac = frac != null ? frac : new float[0];
-        if (appPkg.length == 0) { appOn = false; appP = 0f; }
+        if (appPkg.length == 0) { appOn = false; appTarget = 0f; appP = 0f; }
         invalidate();
     }
 
     @Override public void setAppsShown(boolean on) {
-        if (appOn == on) return;
+        if (appOn == on && appTarget == (on ? 1f : 0f)) return;
         appOn = on && appPkg.length > 0;
-        if (appAnim != null) { appAnim.cancel(); appAnim = null; }
-        // Both directions glide like the rest of the strip (upstream feel): entering
-        // grows/fades/lifts in over Glide.IN_MS; leaving shrinks/fades/sinks out over a
-        // short 160 ms while the word suggestions glide in underneath on the same
-        // frames (drawApps only owns the strip while appOn), so neither content pops.
-        final float to = appOn ? 1f : 0f;
-        if (!isShown() || Math.abs(appP - to) < 0.01f) { appP = to; invalidate(); return; }
-        appAnim = android.animation.ValueAnimator.ofFloat(appP, to);
-        appAnim.setDuration(appOn ? Glide.IN_MS : 160);
-        appAnim.setInterpolator(appOn ? Glide.overshoot() : Glide.decel());
-        appAnim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
-            @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
-                Object v = a.getAnimatedValue();
-                appP = v instanceof Float ? (Float) v : to;
-                invalidate();
-            }
-        });
-        appAnim.start();
+        appTarget = appOn ? 1f : 0f;
+        if (!isShown()) appP = appTarget;
+        invalidate();
     }
 
     boolean appsVisible() { return appPkg.length > 0 && (appOn || appP > 0.01f); }
@@ -1327,8 +1313,8 @@ String clipDisp;
         if (!appsVisible()) return false;
         computeAdjusted(appPkg.length);
         float p = Anim.ease(Math.min(1f, Math.max(0f, appP)));
-        float dy = (1f - p) * d(6);
-        int alpha = Math.round(255f * Math.min(1f, Math.max(0f, appP)));
+        float dy = (1f - p) * d(8);
+        int alpha = Math.round(255f * p);
         int n = appPkg.length;
         for (int i = 0; i < n; i++) {
             float cx = appCx(i, n);
