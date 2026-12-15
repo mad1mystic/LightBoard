@@ -1170,19 +1170,20 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         PackageManager pm = getPackageManager();
         ArrayList<String> out = new ArrayList<>();
         ArrayList<Float> slot = new ArrayList<>();
-        // Five slots between the menu button and the pinned mic/clipboard (which never
-        // move): slots 1-3 are the user's pinned apps, slot 4 is the second most recently
-        // used app, slot 5 is the most recently used app, next to the clipboard — taken
-        // literally from recency even if that app is also pinned (it then also appears
-        // in its pin slot; the recent slots always mirror actual recent use).
+        // Six slots between the menu button and the pinned mic/clipboard (which never
+        // move): slots 1-3 are the user's pinned apps, slots 4-6 are the third, second
+        // and most recently used apps, next to the clipboard — taken literally from
+        // recency even if that app is also pinned (it then also appears in its pin
+        // slot; the recent slots always mirror actual recent use).
         // The foreground app itself is never a recent slot: inside WhatsApp typing a
-        // message, WhatsApp must not appear as slot 4 or 5 of its own strip.
+        // message, WhatsApp must not appear in slots 4-6 of its own strip.
         for (String p : cfg.getString("apppins", "").split(";"))
-            if (!p.isEmpty() && !out.contains(p) && out.size() < 3) { slot.add(out.size() / 4f); out.add(p); }
+            if (!p.isEmpty() && !out.contains(p) && out.size() < 3) { slot.add(out.size() / 5f); out.add(p); }
         ArrayList<String> rec = new ArrayList<>();
         for (String p : cfg.getString("apprec", "").split(";"))
             if (!p.isEmpty() && !rec.contains(p) && !p.equals(curPkg)) rec.add(p);
-        if (rec.size() > 1) { slot.add(0.75f); out.add(rec.get(1)); }
+        if (rec.size() > 2) { slot.add(0.6f); out.add(rec.get(2)); }
+        if (rec.size() > 1) { slot.add(0.8f); out.add(rec.get(1)); }
         if (!rec.isEmpty()) { slot.add(1f); out.add(rec.get(0)); }
         int n = out.size();
         if (n == 0) return;

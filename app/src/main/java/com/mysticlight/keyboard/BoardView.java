@@ -1209,7 +1209,7 @@ String clipDisp;
     // Drawn as 19 dp circles with a 44 dp step, the same geometry as the pinned mic and
     // clipboard icons, so every pinned item in the strip shares the 6 dp edge gap.
 
-    static final int MAX_APPS = 5;
+    static final int MAX_APPS = 6;
 
     /** Hit zones for app shortcuts run from APP_ZONE upwards, one per icon. */
     static final int APP_ZONE = 30;
@@ -1257,18 +1257,17 @@ String clipDisp;
     boolean appsVisible() { return appPkg.length > 0 && (appOn || appP > 0.01f); }
 
     // ---- App shortcuts in the suggestion strip ------------------------------------------
-    // Five fixed slots on the 19 dp radius / 44 dp step grid between the menu button and
-    // the pinned mic/clipboard, which keep their usual places untouched: slot 1-3 are the
-    // user's pinned apps, slot 4 is the second most recently used app and slot 5 is the
-    // most recently used one, next to the clipboard. A dragged icon keeps its fraction
-    // of the five-slot span instead of its slot.
+    // Six fixed slots on the shared step grid between the menu button and
+    // the pinned mic/clipboard, which keep their usual places untouched: slots 1-3 are
+    // the user's pinned apps, slots 4-6 are the third, second and most recently used
+    // apps next to the clipboard. A dragged icon keeps its fraction of the span.
 
     /** Centre of app slot 1: the first circle after the menu button / pinned edge zone. */
     float rowStartCx() { return sx0() + d(19); }
 
     /** Rightmost centre of the app span; the step shrinks on narrow boards (one-hand)
      *  so the last icon never reaches the pinned mic/clipboard zone or its neighbours. */
-    float rowEndCx() { return rowStartCx() + 4 * Math.min(d(44), Math.max(0f, sx1() - d(19) - rowStartCx()) / 4f); }
+    float rowEndCx() { return rowStartCx() + (MAX_APPS - 1) * Math.min(d(44), Math.max(0f, sx1() - d(19) - rowStartCx()) / (MAX_APPS - 1)); }
 
     boolean idleRow() {
         return appsVisible() && toolsP <= 0f && !toolsOpen && !stripHidden && clipText == null && undoLabel == null;
@@ -1287,7 +1286,7 @@ String clipDisp;
      */
     void computeAdjusted(int n) {
         float l = rowStartCx(), r = rowEndCx();
-        float minD = (r - l) / 4f;
+        float minD = (r - l) / (MAX_APPS - 1);
         for (int i = 0; i < n; i++) {
             float f = i < appFrac.length ? appFrac[i] : (n <= 1 ? 1f : i / (float) (n - 1));
             adjC[i] = Math.max(l, Math.min(r, l + (r - l) * f));
@@ -1338,8 +1337,8 @@ String clipDisp;
                 // Full original artwork in its own colours, untinted and shadowless.
                 // Size follows the slot step (which compresses in one-hand) so icons
                 // always keep a clear gap and never touch their neighbours.
-                float stepD = (rowEndCx() - rowStartCx()) / 4f;
-                float ir = Math.max(d(9), Math.min(d(16.5f), stepD / 2 - d(3))) * (0.85f + 0.15f * p);
+                float stepD = (rowEndCx() - rowStartCx()) / (MAX_APPS - 1);
+                float ir = Math.max(d(9), Math.min(d(15.5f), stepD / 2 - d(3))) * (0.85f + 0.15f * p);
                 rf.set(cx - ir, cy + dy - ir, cx + ir, cy + dy + ir);
                 pFill.setColor(Color.argb(alpha, 255, 255, 255));
                 c.drawBitmap(b, null, rf, pFill);

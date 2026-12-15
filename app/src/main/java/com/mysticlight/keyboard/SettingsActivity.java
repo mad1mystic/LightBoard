@@ -504,7 +504,7 @@ public final class SettingsActivity extends Activity {
             row(c2, toggle(t("Автозаполнение"), t("Данные из автозаполнения появляются на панели подсказок"), "autofill", true, null));
         row(c2, toggle(t("Кнопка «Отменить»"), t("Появляется на панели подсказок после стирания и вставки"), "undobtn", true, null));
         row(c2, toggle(t("Приложения в строке подсказок"), t("Кружки приложений вместо подсказок, пока вы не начали печатать"), "appstrip", false, null));
-        row(c2, action(t("Выбрать приложения"), t("Последние приложения добавляются сами, до пяти кружков"), new View.OnClickListener() { @Override public void onClick(View v) { askApps(); } }));
+        row(c2, action(t("Выбрать приложения"), t("Последние приложения добавляются сами, до шести кружков"), new View.OnClickListener() { @Override public void onClick(View v) { askApps(); } }));
         if (getPackageManager().hasSystemFeature(PackageManager.FEATURE_TELEPHONY))
             row(c2, toggle(t("Коды из СМС"), t("Код подтверждения из СМС появляется на панели подсказок. Нужен доступ к СМС"), "sms", false, new Runnable() { @Override public void run() { smsToggled(); } }));
         row(c2, toggle(t("Недавние скриншоты в подсказках"), t("Нужен доступ к фото"), "shots", false, new Runnable() { @Override public void run() { if (prefs.getBoolean("shots", false)) askShots(); } }));
