@@ -1,0 +1,435 @@
+From 758022c627a5237aaa5f349ba167ea15ea52aacc Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 02:42:14 +0000
+Subject: [PATCH] 1.7.9-23: one-hand glide across resize, reset and panels
+
+---
+ app/build.gradle                              |   4 +-
+ .../java/com/mysticlight/keyboard/Glide.java  | 101 ++++++++++++
+ .../mysticlight/keyboard/MysticLightIme.java  | 147 ++++++++++--------
+ .../mysticlight/keyboard/ResizeOverlay.java   |   8 +-
+ .../com/mysticlight/keyboard/GlideTest.java   |  43 +++++
+ 5 files changed, 238 insertions(+), 65 deletions(-)
+ create mode 100644 app/src/main/java/com/mysticlight/keyboard/Glide.java
+ create mode 100644 app/src/test/java/com/mysticlight/keyboard/GlideTest.java
+
+diff --git a/app/build.gradle b/app/build.gradle
+index f515052..dee89ec 100644
+--- a/app/build.gradle
++++ b/app/build.gradle
+@@ -8,8 +8,8 @@ android {
+         applicationId 'com.mysticlight.keyboard'
+         minSdk 23
+         targetSdk 36
+-        versionCode 32
+-        versionName '1.7.9-22'
++        versionCode 33
++        versionName '1.7.9-23'
+     }
+ 
+     compileOptions {
+diff --git a/app/src/main/java/com/mysticlight/keyboard/Glide.java b/app/src/main/java/com/mysticlight/keyboard/Glide.java
+new file mode 100644
+index 0000000..39e1de3
+--- /dev/null
++++ b/app/src/main/java/com/mysticlight/keyboard/Glide.java
+@@ -0,0 +1,101 @@
++package com.mysticlight.keyboard;
++
++import android.animation.ValueAnimator;
++import android.view.View;
++import android.view.ViewTreeObserver;
++import android.view.animation.DecelerateInterpolator;
++import android.view.animation.OvershootInterpolator;
++
++/**
++ * The one-hand mode glide, as the original keyboard does it, packaged so every transition moves the same way:
++ * the final layout is applied at once and only transforms (scale, translation, alpha) animate to it, on a GPU layer.
++ * Curves and timings are the original's: overshoot 0.8 for arrivals, overshoot 0.7 for side switches, decelerate 1.6
++ * for the follower and for exits.
++ */
++final class Glide {
++    static final int IN_MS = 340, SWITCH_MS = 380, FOLLOW_MS = 300, FOLLOW_DELAY_MS = 60, OUT_MS = 280, FADE_OUT_MS = 200;
++    static final float OVERSHOOT = 0.8f, OVERSHOOT_SWITCH = 0.7f, DECEL = 1.6f;
++
++    /** Spring used while a finger drags: stiff and well damped, so the board follows without wobbling. */
++    private static final float SPRING_K = 900f, SPRING_ZETA = 0.9f, SETTLE = 0.02f;
++
++    private Glide() { }
++
++    static OvershootInterpolator overshoot() { return new OvershootInterpolator(OVERSHOOT); }
++
++    static DecelerateInterpolator decel() { return new DecelerateInterpolator(DECEL); }
++
++    /** A layer arriving: it slides up from dy and fades in with the arrival overshoot. */
++    static void in(View v, float dy) {
++        v.animate().cancel();
++        v.setVisibility(View.VISIBLE);
++        v.setAlpha(0f);
++        v.setTranslationY(dy);
++        v.animate().alpha(1f).translationY(0f).setDuration(IN_MS).setInterpolator(overshoot()).withLayer().start();
++    }
++
++    /** A layer leaving: it slides down by dy and fades out, decelerating. */
++    static void out(final View v, float dy, final Runnable end) {
++        v.animate().cancel();
++        v.animate().alpha(0f).translationY(dy).setDuration(OUT_MS).setInterpolator(decel()).withLayer()
++                .withEndAction(new Runnable() { @Override public void run() { if (end != null) end.run(); } }).start();
++    }
++
++    /** A view fading to a value, decelerating, for the board behind a panel. */
++    static void fade(View v, float to, int ms, Runnable end) {
++        v.animate().cancel();
++        android.view.ViewPropertyAnimator a = v.animate().alpha(to).setDuration(ms).setInterpolator(decel()).withLayer();
++        if (end != null) a.withEndAction(end);
++        a.start();
++    }
++
++    /**
++     * Glides a view whose layout has just changed from its old bounds to the new ones. Call it right after applying
++     * the new layout, passing the bounds the view had before. The view jumps to its new layout at once and animates
++     * the old look away, anchored at its bottom-left corner, so nothing is laid out again during the glide.
++     */
++    static void flip(final View v, final int ol, final int ot, final int ow, final int oh, final Runnable perFrame) {
++        if (v == null || ow <= 0 || oh <= 0) return;
++        v.animate().cancel();
++        v.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
++            @Override public boolean onPreDraw() {
++                v.getViewTreeObserver().removeOnPreDrawListener(this);
++                int nw = v.getWidth(), nh = v.getHeight();
++                if (nw <= 0 || nh <= 0 || (nw == ow && nh == oh && v.getLeft() == ol && v.getTop() == ot)) return true;
++                v.setPivotX(0f);
++                v.setPivotY(nh);
++                v.setScaleX(ow / (float) nw);
++                v.setScaleY(oh / (float) nh);
++                v.setTranslationX(ol - v.getLeft());
++                v.setTranslationY((ot + oh) - (v.getTop() + nh));
++                android.view.ViewPropertyAnimator a = v.animate().scaleX(1f).scaleY(1f).translationX(0f).translationY(0f)
++                        .setDuration(IN_MS).setInterpolator(overshoot()).withLayer();
++                if (perFrame != null) a.setUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
++                    @Override public void onAnimationUpdate(ValueAnimator animation) { perFrame.run(); }
++                });
++                a.start();
++                return true;
++            }
++        });
++        v.requestLayout();
++    }
++
++    /** Moves x[i] one frame toward target with a damped spring. Returns true once it has settled on the target. */
++    static boolean chase(float[] x, float[] vel, int i, float target, float dtMs) {
++        float dt = Math.min(dtMs, 40f) / 1000f;
++        float c = 2f * SPRING_ZETA * (float) Math.sqrt(SPRING_K);
++        int steps = 2;
++        float h = dt / steps;
++        for (int s = 0; s < steps; s++) {
++            float a = SPRING_K * (target - x[i]) - c * vel[i];
++            vel[i] += a * h;
++            x[i] += vel[i] * h;
++        }
++        if (Math.abs(target - x[i]) < SETTLE && Math.abs(vel[i]) < SETTLE * 20f) {
++            x[i] = target;
++            vel[i] = 0f;
++            return true;
++        }
++        return false;
++    }
++}
+diff --git a/app/src/main/java/com/mysticlight/keyboard/MysticLightIme.java b/app/src/main/java/com/mysticlight/keyboard/MysticLightIme.java
+index eb86a03..e1dec9d 100644
+--- a/app/src/main/java/com/mysticlight/keyboard/MysticLightIme.java
++++ b/app/src/main/java/com/mysticlight/keyboard/MysticLightIme.java
+@@ -153,18 +153,51 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
+     /** Extra height reserved above the keyboard while the resize tool is open, so the window never resizes under the drag. */
+     private int resizeHeadroomPx;
+     private final StringBuilder pairClose = new StringBuilder();
++    /** What the board shows while a handle is dragged: it chases the finger's target with a spring, so it glides. */
++    private final float[] dragShow = new float[4], dragVel = new float[4];
++    private long lastFrameMs;
++    /** A width change was saved while the board was still gliding; the layout is fixed up once it arrives. */
++    private boolean commitPending;
++
+     private final Runnable frameRun = new Runnable() {
+         @Override public void run() {
+             framePending = false;
+             if (kv == null) return;
+-            kv.setHeightScale(dragPctH / 100f * Ui.heightMul(MysticLightIme.this));
+-            kv.setBottomPad(Math.round(dragPad));
+-            if (frameWidth) { frameWidth = false; applyPads(dragL, dragR); }
+-            // The window is a fixed size now, so siblings are not re-measured on their own. Do it explicitly.
+-            if (side != null) side.requestLayout();
+-            if (resizer != null) { resizer.setBottomInset(Math.round(dragPad) * getResources().getDisplayMetrics().density); resizer.requestLayout(); resizer.invalidate(); }
++            long now = SystemClock.uptimeMillis();
++            float dt = lastFrameMs == 0L ? 16f : now - lastFrameMs;
++            lastFrameMs = now;
++            float[] tgt = {dragPctH, dragPad, dragL, dragR};
++            boolean settled = true;
++            for (int i = 0; i < 4; i++) if (!Glide.chase(dragShow, dragVel, i, tgt[i], dt)) settled = false;
++            applyShown();
++            if (settled) {
++                lastFrameMs = 0L;
++                if (commitPending) { commitPending = false; ohApplied = -1; applyOneHand(false); }
++            } else requestFrame(false);
+         }
+     };
++
++    private void snapShown() {
++        dragShow[0] = dragPctH; dragShow[1] = dragPad; dragShow[2] = dragL; dragShow[3] = dragR;
++        dragVel[0] = dragVel[1] = dragVel[2] = dragVel[3] = 0f;
++        lastFrameMs = 0L;
++    }
++
++    /** Puts the displayed size on the board, the rail and the resize layer. */
++    private void applyShown() {
++        if (kv == null) return;
++        kv.setHeightScale(dragShow[0] / 100f * Ui.heightMul(this));
++        kv.setBottomPad(Math.round(dragShow[1]));
++        applyPads(dragShow[2], dragShow[3]);
++        // The window is a fixed size now, so siblings are not re-measured on their own. Do it explicitly.
++        if (side != null) side.requestLayout();
++        if (resizer != null) {
++            resizer.setBottomInset(Math.round(dragShow[1]) * getResources().getDisplayMetrics().density);
++            resizer.requestLayout();
++            resizer.invalidate();
++        }
++    }
++
+     private SharedPreferences cfg, state;
+     private final Runnable trimR = new Runnable() { @Override public void run() { trimMemory(); } };
+     private SwipeDecoder swipe;
+@@ -1909,9 +1942,12 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
+             @Override public void onReset() { resetResize(); }
+             @Override public void onApply() { commitResize(); closeResizer(); }
+         });
++        snapShown();
+         resizer.setAlpha(0f);
++        resizer.setScaleX(0.97f);
++        resizer.setScaleY(0.97f);
+         root.addView(resizer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.BOTTOM));
+-        resizer.animate().alpha(1f).setDuration(120).start();
++        resizer.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(Glide.IN_MS).setInterpolator(Glide.overshoot()).withLayer().start();
+     }
+ 
+     /** Writes where the keyboard sits to the log: kv top, bottom, root and window heights, fill under the keys. */
+@@ -1935,7 +1971,8 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
+         if (root != null) { root.setMinimumHeight(0); root.requestLayout(); }
+         if (r == null || root == null) return;
+         final FrameLayout rt = root;
+-        r.animate().alpha(0f).setDuration(90).withEndAction(new Runnable() { @Override public void run() { rt.removeView(r); } }).start();
++        r.animate().alpha(0f).scaleX(0.98f).scaleY(0.98f).setDuration(Glide.FADE_OUT_MS).setInterpolator(Glide.decel()).withLayer()
++                .withEndAction(new Runnable() { @Override public void run() { rt.removeView(r); } }).start();
+     }
+ 
+     /** Applies one edge drag. Returns false when a limit clamped the requested delta. */
+@@ -2020,7 +2057,10 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
+             ed.apply();
+             if (dragHeightChanged && kv != null) kv.setHeightScale(dragPctH / 100f * Ui.heightMul(this));
+             if (dragPadChanged && kv != null) kv.setBottomPad(Math.round(dragPad));
+-            if (dragWidthChanged) { ohApplied = -1; applyOneHand(false); }
++            if (dragWidthChanged) {
++                boolean arrived = dragShow[0] == dragPctH && dragShow[1] == dragPad && dragShow[2] == dragL && dragShow[3] == dragR;
++                if (arrived) { ohApplied = -1; applyOneHand(false); } else commitPending = true;
++            }
+             dragWidthChanged = dragHeightChanged = dragPadChanged = false;
+             resizeDirty = false;
+         }
+@@ -2028,43 +2068,28 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
+     }
+ 
+     private void resetResize() {
+-        if (resizeAnim != null) resizeAnim.cancel();
+-        final float h0 = dragPctH, l0 = dragL, r0 = dragR, p0 = dragPad;
+-        final float[] def = defaultPads(curMode());
+-        final float h1 = 100f, l1 = def[0], r1 = def[1], p1 = 0f;
+-        resizeAnim = android.animation.ValueAnimator.ofFloat(0f, 1f);
+-        // Same glide timing family as the one-hand transitions, instead of a quick 180 ms snap.
+-        resizeAnim.setDuration(320);
+-        resizeAnim.setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f));
+-        resizeAnim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+-            @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
+-                float t = (Float) a.getAnimatedValue();
+-                dragPctH = h0 + (h1 - h0) * t;
+-                dragL = l0 + (l1 - l0) * t;
+-                dragR = r0 + (r1 - r0) * t;
+-                dragPad = p0 + (p1 - p0) * t;
+-                dragH = kv.heightFor(dragPctH / 100f * Ui.heightMul(MysticLightIme.this), Math.round(dragPad));
+-                requestFrame(true);
+-                if (resizer != null) resizer.setBadge(resizeBadge());
+-            }
+-        });
+-        resizeAnim.addListener(new android.animation.AnimatorListenerAdapter() {
+-            private boolean cancelled;
+-            @Override public void onAnimationCancel(android.animation.Animator a) { cancelled = true; }
+-            @Override public void onAnimationEnd(android.animation.Animator a) {
+-                if (cancelled) return;
+-                dragPctH = h1; dragL = l1; dragR = r1; dragPad = p1;
+-                int mode = curMode();
+-                cfg.edit().putInt("height", 100).putInt("padl" + mode, Math.round(l1 * 10f)).putInt("padr" + mode, Math.round(r1 * 10f))
+-                        .putInt("width", Math.max(50, Math.min(100, Math.round(100f - l1 - r1)))).putInt(P() + "botpad", 0).apply();
+-                if (kv != null) { kv.setHeightScale(Ui.heightMul(MysticLightIme.this)); kv.setBottomPad(0); }
+-                ohApplied = -1;
+-                applyOneHand(false);
+-                dragWidthChanged = dragHeightChanged = dragPadChanged = resizeDirty = false;
+-                if (resizer != null) { resizer.setBadge(resizeBadge()); resizer.invalidate(); }
+-            }
+-        });
+-        resizeAnim.start();
++        if (resizeAnim != null) { resizeAnim.cancel(); resizeAnim = null; }
++        if (kv == null || kvView == null) return;
++        final int ol = kvView.getLeft(), ot = kvView.getTop(), ow = kvView.getWidth(), oh = kvView.getHeight();
++        final int sl = side != null ? side.getLeft() : 0, st = side != null ? side.getTop() : 0;
++        final int sw = side != null ? side.getWidth() : 0, sh = side != null ? side.getHeight() : 0;
++        float[] def = defaultPads(curMode());
++        dragPctH = 100f; dragL = def[0]; dragR = def[1]; dragPad = 0f;
++        dragH = kv.heightFor(Ui.heightMul(this), 0);
++        int mode = curMode();
++        cfg.edit().putInt("height", 100).putInt("padl" + mode, Math.round(dragL * 10f)).putInt("padr" + mode, Math.round(dragR * 10f))
++                .putInt("width", Math.max(50, Math.min(100, Math.round(100f - dragL - dragR)))).putInt(P() + "botpad", 0).apply();
++        snapShown();
++        applyShown();
++        ohApplied = -1;
++        applyOneHand(false);
++        dragWidthChanged = dragHeightChanged = dragPadChanged = resizeDirty = false;
++        // The final layout is in place; the old look glides away like the one-hand transition does.
++        ohAnimEnd = SystemClock.uptimeMillis() + 500L;
++        final Runnable tick = new Runnable() { @Override public void run() { if (resizer != null) resizer.invalidate(); } };
++        Glide.flip(kvView, ol, ot, ow, oh, tick);
++        if (side != null) Glide.flip(side, sl, st, sw, sh, null);
++        if (resizer != null) resizer.setBadge(resizeBadge());
+     }
+ 
+     /** Back to the normal keyboard: leaves one-handed mode and keeps the user's own height, width and padding. */
+@@ -2240,13 +2265,12 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
+         clipPanel.setSwipe(cfg.getBoolean("clip_swipe", true), !"r".equals(cfg.getString("clip_swipedir", "l")));
+         clipPanel.open(clipStore, cfg.getBoolean("clip_hist", true));
+         float dy = 20 * getResources().getDisplayMetrics().density;
+-        clipPanel.animate().cancel(); kvView.animate().cancel();
+-        clipPanel.setVisibility(View.VISIBLE); clipPanel.setAlpha(0f); clipPanel.setTranslationY(dy);
+-        clipPanel.animate().alpha(1f).translationY(0f).setDuration(220).setInterpolator(new DecelerateInterpolator()).start();
++        kvView.animate().cancel();
++        Glide.in(clipPanel, dy);
+         kv.cancelTouches();
+-        kvView.animate().alpha(0f).setDuration(150).withEndAction(new Runnable() {
++        Glide.fade(kvView, 0f, Glide.FADE_OUT_MS, new Runnable() {
+             @Override public void run() { if (clipShown) kvView.setVisibility(View.INVISIBLE); }
+-        }).start();
++        });
+         clipShown = true;
+     }
+ 
+@@ -2258,10 +2282,10 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
+         if (!animate) { clipPanel.setVisibility(View.GONE); kvView.setAlpha(1f); return; }
+         float dy = 20 * getResources().getDisplayMetrics().density;
+         kvView.setAlpha(0f);
+-        kvView.animate().alpha(1f).setDuration(200).start();
+-        clipPanel.animate().alpha(0f).translationY(dy).setDuration(170).withEndAction(new Runnable() {
++        Glide.fade(kvView, 1f, Glide.FOLLOW_MS, null);
++        Glide.out(clipPanel, dy, new Runnable() {
+             @Override public void run() { if (!clipShown && clipPanel != null) clipPanel.setVisibility(View.GONE); }
+-        }).start();
++        });
+     }
+ 
+     private void observe(CharSequence before, String low) {
+@@ -2451,13 +2475,12 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
+         }
+         emoji.open(state.getString("recent", ""));
+         float dy = 20 * getResources().getDisplayMetrics().density;
+-        emoji.animate().cancel(); kvView.animate().cancel();
+-        emoji.setVisibility(View.VISIBLE); emoji.setAlpha(0f); emoji.setTranslationY(dy);
+-        emoji.animate().alpha(1f).translationY(0f).setDuration(220).setInterpolator(new DecelerateInterpolator()).start();
++        kvView.animate().cancel();
++        Glide.in(emoji, dy);
+         kv.cancelTouches();
+-        kvView.animate().alpha(0f).setDuration(150).withEndAction(new Runnable() {
++        Glide.fade(kvView, 0f, Glide.FADE_OUT_MS, new Runnable() {
+             @Override public void run() { if (emojiShown) kvView.setVisibility(View.INVISIBLE); }
+-        }).start();
++        });
+         emojiShown = true;
+     }
+ 
+@@ -2469,10 +2492,10 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
+         if (!animate) { emoji.setVisibility(View.GONE); kvView.setAlpha(1f); return; }
+         float dy = 20 * getResources().getDisplayMetrics().density;
+         kvView.setAlpha(0f);
+-        kvView.animate().alpha(1f).setDuration(200).start();
+-        emoji.animate().alpha(0f).translationY(dy).setDuration(170).withEndAction(new Runnable() {
++        Glide.fade(kvView, 1f, Glide.FOLLOW_MS, null);
++        Glide.out(emoji, dy, new Runnable() {
+             @Override public void run() { if (!emojiShown && emoji != null) emoji.setVisibility(View.GONE); }
+-        }).start();
++        });
+     }
+ 
+     private void pickEmoji(String e) {
+diff --git a/app/src/main/java/com/mysticlight/keyboard/ResizeOverlay.java b/app/src/main/java/com/mysticlight/keyboard/ResizeOverlay.java
+index 4edb4d4..2927cdc 100644
+--- a/app/src/main/java/com/mysticlight/keyboard/ResizeOverlay.java
++++ b/app/src/main/java/com/mysticlight/keyboard/ResizeOverlay.java
+@@ -85,7 +85,13 @@ final class ResizeOverlay extends View {
+     private void computeFrame() {
+         // The keyboard's bounds in this layer's own coordinates. The layer is bottom-anchored and may be shorter
+         // than the window, so the two views' offsets must be subtracted.
+-        if (target != null) frame.set(target.getLeft() - getLeft(), target.getTop() - getTop(), target.getRight() - getLeft(), target.getBottom() - getTop() - bottomInset);
++        if (target != null) {
++            // Include the board's own transform, so the frame glides with it during a reset.
++            RectF r = new RectF(0f, 0f, target.getWidth(), target.getHeight());
++            target.getMatrix().mapRect(r);
++            float ox = target.getLeft() - getLeft(), oy = target.getTop() - getTop();
++            frame.set(r.left + ox, r.top + oy, r.right + ox, r.bottom + oy - bottomInset);
++        }
+         else frame.set(0, 0, getWidth(), getHeight());
+     }
+ 
+diff --git a/app/src/test/java/com/mysticlight/keyboard/GlideTest.java b/app/src/test/java/com/mysticlight/keyboard/GlideTest.java
+new file mode 100644
+index 0000000..ca2cd01
+--- /dev/null
++++ b/app/src/test/java/com/mysticlight/keyboard/GlideTest.java
+@@ -0,0 +1,43 @@
++package com.mysticlight.keyboard;
++
++import static org.junit.Assert.assertEquals;
++import static org.junit.Assert.assertTrue;
++import org.junit.Test;
++
++public class GlideTest {
++    @Test public void springSettlesOnTheTargetWithinAFewFrames() {
++        float[] x = {0f}, v = {0f};
++        int frames = 0;
++        while (!Glide.chase(x, v, 0, 10f, 16f) && frames < 120) frames++;
++        assertTrue("took " + frames + " frames", frames < 40);
++        assertEquals(10f, x[0], 0f);
++        assertEquals(0f, v[0], 0f);
++    }
++
++    @Test public void springDoesNotOvershootNoticeably() {
++        float[] x = {0f}, v = {0f};
++        float max = 0f;
++        for (int i = 0; i < 120 && !Glide.chase(x, v, 0, 10f, 16f); i++) max = Math.max(max, x[0]);
++        assertTrue("peaked at " + max, max < 10.3f);
++    }
++
++    @Test public void springFollowsAMovingTarget() {
++        float[] x = {0f}, v = {0f};
++        float t = 0f;
++        for (int i = 0; i < 30; i++) { t += 2f; Glide.chase(x, v, 0, t, 16f); }
++        // It trails the target a little while it moves, and never runs ahead of it.
++        assertTrue(x[0] < t && x[0] > t - 12f);
++    }
++
++    @Test public void restingSpringStaysPut() {
++        float[] x = {5f}, v = {0f};
++        assertTrue(Glide.chase(x, v, 0, 5f, 16f));
++        assertEquals(5f, x[0], 0f);
++    }
++
++    @Test public void bigFrameGapsAreCappedSoItNeverBlowsUp() {
++        float[] x = {0f}, v = {0f};
++        Glide.chase(x, v, 0, 10f, 5000f);
++        assertTrue(x[0] >= 0f && x[0] < 11f);
++    }
++}
+-- 
+2.43.0
