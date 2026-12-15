@@ -33,6 +33,11 @@ will be made without permission.
   Default IME was borrowed (LatinIME → MysticLight → LatinIME,
   net-zero) for transition verification, then restored. No other
   phone settings were changed.
+- Installed CI debug **1.7.9-73** (search transitions without any
+  layout animation: instant geometry swap masked by Glide
+  crossfades, panel gradient built once) after fresh backup
+  `backup73.tar`; verified versionName 1.7.9-73. Default IME left
+  as the user last set it (LatinIME/FUTO per their testing).
 
 ## Permitted install + file — 2026-12-15 (user-directed fixes)
 
