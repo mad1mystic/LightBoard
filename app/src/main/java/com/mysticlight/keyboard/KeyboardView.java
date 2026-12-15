@@ -368,6 +368,9 @@ private float rowFactor(int row, long now) {
 
     float sx0() { return d(MARGIN) + (menuSwap ? stripSide() : d(34)); }
 
+    /** First idle-row slot: next to the menu button, or the old pinned edge slot when swapped. */
+    @Override float rowStartCx() { return menuSwap ? d(34) : sx0() + d(19); }
+
     private void drawSuggestions(Canvas c) {
         float bx = menuSwap ? W - d(MARGIN) - d(17) : d(MARGIN) + d(17), by = d(22);
         if (toolsP < 1f) Icons.apps(c, pFill, rf, bx, by, den * 0.85f, Theme.fade(th.muted, 1f - toolsP));
@@ -381,6 +384,25 @@ private float rowFactor(int row, long now) {
         float in = ex + (menuSwap ? d(34) : -d(34));
         float micCx = ex, clipCx = ex;
         if (bothPinned()) { if (clipSwap()) { clipCx = ex; micCx = in; } else { micCx = ex; clipCx = in; } }
+        if (idleRow()) {
+            // Idle row: mic, app circles, clipboard; mic and clipboard glide in from their slots.
+            float gp = appEase();
+            if (micSlot()) {
+                float mcx = micCx + (slotCx(0) - micCx) * gp;
+                if (listening) {
+                    float ph = (SystemClock.uptimeMillis() % 1100) / 1100f;
+                    pFill.setColor(Theme.fade(th.accent, 0.30f * (1f - ph))); c.drawCircle(mcx, by, d(15) + d(8) * ph, pFill);
+                    setMicBox(mcx, by, d(24));
+                }
+                Icons.mic(c, pStroke, rf, mcx, by, den * 0.9f, listening ? th.accent : th.muted);
+            }
+            drawApps(c, by);
+            if (clipSlot()) {
+                float ccx = clipCx + (slotCx(slotCount() - 1) - clipCx) * gp;
+                Icons.clip(c, pStroke, rf, ccx, by, den * 0.95f, th.muted);
+            }
+            return;
+        }
         if (clipTop() || micInMenu()) {
             Icons.clip(c, pStroke, rf, clipCx, by, den * 0.95f, th.muted);
         }
@@ -395,7 +417,6 @@ private float rowFactor(int row, long now) {
         if (toolsP >= 1f || stripHidden) return;
         if (clipText != null) { drawChip(c); return; }
         if (undoLabel != null) { drawUndo(c); return; }
-        if (toolsP <= 0f && drawApps(c, by)) return;
         float m = sx0(), cy = d(22), sp = Anim.ease(sugP) * (1f - toolsP);
         fitSug(pSug, m, sx1(), d(14));
         for (int i = 0; i < 3; i++) {
@@ -559,6 +580,9 @@ private float rowFactor(int row, long now) {
 
     private int sugIndex(float x) {
         float x0 = sx0();
+        // The menu button keeps its own zone even while the idle row is showing.
+        if (!menuSwap && x < x0) return 10;
+        if (menuSwap && x > sx1()) return 10;
         int az = appZoneAt(x);
         if (az >= 0) return az;
         if (bothPinned()) {

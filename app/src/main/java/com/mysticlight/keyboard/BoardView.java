@@ -726,8 +726,8 @@ float offLetter, offMid, offSug, offPop;
             if (Math.abs(x - downX[s]) < d(4) && Math.abs(y - downY[s]) < d(4)) return;
             appDrag = ai;
             if (ai < appFrac.length) {
-                float r = d(19), l = sx0() + r, rt = Math.max(l, sx1() - d(4) - r);
-                float f = Math.max(0f, Math.min(1f, (x - l) / Math.max(1f, rt - l)));
+                float l = slotCx(appSlot0()), rt = slotCx(appSlot0() + Math.max(0, appPkg.length - 1));
+                float f = rt > l ? Math.max(0f, Math.min(1f, (x - l) / (rt - l))) : 0.5f;
                 appFrac[ai] = f;
                 invalidate();
             }
@@ -1251,11 +1251,34 @@ String clipDisp;
 
     boolean appsVisible() { return appPkg.length > 0 && (appOn || appP > 0.01f); }
 
-    /** Centre of the i-th app icon, clamped so the circle stays inside the band. */
+    // ---- Idle pinned row ------------------------------------------------------------------
+    // While the app shortcuts are showing (the untouched strip), the pinned row reads:
+    // mic, the app circles, clipboard — every item on the 19 dp radius / 44 dp step grid,
+    // so the mic and clipboard keep their BUG-2 size and spacing, just in this order.
+    // The mic and clipboard glide from their usual slots into the row as the apps arrive
+    // and back again when typing starts, instead of jumping.
+
+    /** Centre of the first slot of the idle row; supplied by each board design. */
+    abstract float rowStartCx();
+
+    boolean micSlot() { return micTop() && !micInMenu(); }
+    boolean clipSlot() { return clipTop() || micInMenu(); }
+    int appSlot0() { return micSlot() ? 1 : 0; }
+    int slotCount() { return appSlot0() + appPkg.length + (clipSlot() ? 1 : 0); }
+    float slotCx(int slot) { return rowStartCx() + slot * d(44); }
+
+    boolean idleRow() {
+        return appsVisible() && toolsP <= 0f && !toolsOpen && !stripHidden && clipText == null && undoLabel == null;
+    }
+
+    float appEase() { return Anim.ease(Math.min(1f, Math.max(0f, appP))); }
+
+    /** Centre of the i-th app icon: between the first and last app slots, fraction per icon. */
     float appCx(int i, int n) {
-        float r = d(19), l = sx0() + r, rt = Math.max(l, sx1() - d(4) - r);
-        float f = i < appFrac.length ? appFrac[i] : (i + 0.5f) / n;
-        return Math.max(l, Math.min(rt, l + (rt - l) * f));
+        float l = slotCx(appSlot0()), r = slotCx(appSlot0() + Math.max(0, n - 1));
+        if (r <= l) return l;
+        float f = i < appFrac.length ? appFrac[i] : (n <= 1 ? 0.5f : i / (float) (n - 1));
+        return Math.max(l, Math.min(r, l + (r - l) * f));
     }
 
     /**
@@ -1288,15 +1311,25 @@ String clipDisp;
 
     /** Zone of the app icon under x, or -1 when none is being shown. */
     int appZoneAt(float x) {
-        if (!appOn || appP < 0.6f || appPkg.length == 0) return -1;
-        if (toolsOpen || stripHidden || clipText != null || undoLabel != null) return -1;
-        float r = d(19), best = -1, bd = Float.MAX_VALUE;
-        int n = appPkg.length;
-        for (int i = 0; i < n; i++) {
-            float dd = Math.abs(x - appCx(i, n));
-            if (dd < r + d(4) && dd < bd) { bd = dd; best = i; }
+        if (!appOn || appP < 0.6f || !idleRow()) return -1;
+        float r = d(19) + d(4), bd = Float.MAX_VALUE;
+        int best = -1;
+        for (int s = 0; s < slotCount(); s++) {
+            float dd = Math.abs(x - slotCx(s));
+            if (dd < r && dd < bd) { bd = dd; best = s; }
         }
-        return best < 0 ? -1 : APP_ZONE + (int) best;
+        if (best < 0) {
+            // A dragged icon may sit between slots; the nearest app circle still owns the touch.
+            int n = appPkg.length;
+            for (int i = 0; i < n; i++) {
+                float dd = Math.abs(x - appCx(i, n));
+                if (dd < r && dd < bd) { bd = dd; best = appSlot0() + i; }
+            }
+            if (best < 0) return -1;
+        }
+        if (best < appSlot0()) return 11;
+        if (best >= appSlot0() + appPkg.length) return 12;
+        return APP_ZONE + (best - appSlot0());
     }
 
     public void setSwapIcons(boolean on) { if (swapIcons != on) { swapIcons = on; build(); invalidate(); } }

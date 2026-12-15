@@ -1136,7 +1136,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         if (appStripOn) h.postDelayed(appShow, 800);
     }
 
-    /** Moves the package to the front of the recency list, which puts the last app on the left. */
+    /** Moves the package to the front of the recency list (front = most recently used). */
     private void rememberApp(String pkg) {
         if (pkg == null || pkg.isEmpty() || pkg.equals(getPackageName())) return;
         if (getPackageManager().getLaunchIntentForPackage(pkg) == null) return;
@@ -1153,14 +1153,14 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         if (!appStripOn || appsTyped || kv == null || !isInputViewShown()) return;
         PackageManager pm = getPackageManager();
         ArrayList<String> out = new ArrayList<>();
-        // The last app the user typed in goes first, then the pinned ones, then other recent apps.
-        String last = null;
-        for (String p : cfg.getString("apprec", "").split(";")) if (!p.isEmpty()) { last = p; break; }
-        if (last != null) out.add(last);
+        // Idle row order: the user's own pinned apps first (up to three), then the
+        // second most recent app, then the most recently used app next to the clipboard.
         for (String p : cfg.getString("apppins", "").split(";"))
-            if (!p.isEmpty() && !out.contains(p) && out.size() < BoardView.MAX_APPS) out.add(p);
-        for (String p : cfg.getString("apprec", "").split(";"))
-            if (!p.isEmpty() && !out.contains(p) && out.size() < BoardView.MAX_APPS) out.add(p);
+            if (!p.isEmpty() && !out.contains(p) && out.size() < 3) out.add(p);
+        ArrayList<String> rec = new ArrayList<>();
+        for (String p : cfg.getString("apprec", "").split(";")) if (!p.isEmpty() && !rec.contains(p)) rec.add(p);
+        if (rec.size() > 1 && !out.contains(rec.get(1))) out.add(rec.get(1));
+        if (!rec.isEmpty() && !out.contains(rec.get(0))) out.add(rec.get(0));
         int n = out.size();
         if (n == 0) return;
         String[] pkg = new String[n];
@@ -1172,7 +1172,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             String p = out.get(i);
             pkg[i] = p;
             Float f = pos.get(p);
-            frac[i] = f != null ? f : (i + 0.5f) / n;
+            frac[i] = f != null ? f : (n <= 1 ? 0.5f : i / (float) (n - 1));
             try {
                 android.content.pm.ApplicationInfo ai = pm.getApplicationInfo(p, 0);
                 lbl[i] = String.valueOf(pm.getApplicationLabel(ai));
