@@ -2207,18 +2207,18 @@ public final class SettingsActivity extends Activity {
             // the accent tint, a hairline rim, and a compact lens — the shared search glyph
             // had a handle nearly as long as the lens diameter, which looked straggly here.
             float w = getWidth(), h = getHeight(), cx = w / 2f, cy = h / 2f;
-            float discR = Math.min(w, h) / 2f - d(2);
+            float discR = Math.min(w, h) / 2f - px(2);
             sf.setStyle(Paint.Style.FILL);
             sf.setShader(new android.graphics.LinearGradient(cx, cy - discR, cx, cy + discR,
                     Color.argb(64, 255, 255, 255), Theme.fade(accent, 0.16f), android.graphics.Shader.TileMode.CLAMP));
             cv.drawCircle(cx, cy, discR, sf);
             sf.setShader(null);
             sp.setStyle(Paint.Style.STROKE);
-            sp.setStrokeWidth(d(1));
+            sp.setStrokeWidth(px(1));
             sp.setColor(Theme.fade(accent, 0.30f));
-            cv.drawCircle(cx, cy, discR - d(0.5f), sp);
+            cv.drawCircle(cx, cy, discR - px(0.5f), sp);
             float lr = discR * 0.44f, lx = cx - discR * 0.10f, ly = cy - discR * 0.10f;
-            sp.setStrokeWidth(d(2.1f));
+            sp.setStrokeWidth(px(2.1f));
             sp.setStrokeCap(Paint.Cap.ROUND);
             sp.setStrokeJoin(Paint.Join.ROUND);
             sp.setColor(accent);
