@@ -63,9 +63,6 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     private EmojiView emoji;
     private ClipView clipPanel;
     private boolean clipShown;
-    private boolean clipSearchLayout;
-    private float clipLpFrac;
-    private android.animation.ValueAnimator clipLpAnim;
     private int clipH;
     private long ohApplied = -1;
     private SideBar side;
@@ -556,8 +553,6 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     private void swapBoard(boolean toMaterial) {
         if (root == null) return;
         if (emoji != null) { root.removeView(emoji); emoji = null; }
-        if (clipLpAnim != null) { clipLpAnim.cancel(); clipLpAnim = null; }
-        clipSearchLayout = false; clipLpFrac = 0f;
         if (clipPanel != null) { root.removeView(clipPanel); clipPanel = null; }
         emojiShown = false; clipShown = false;
         root.removeView(kvView);
@@ -2445,67 +2440,6 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         }
     }
 
-    /** Normal clipboard panel: full keyboard height at the bottom, side margins from
-     *  the one-hand mode insets. Height is explicit px (never MATCH_PARENT) so the
-     *  panel can never inflate the IME window. */
-    private FrameLayout.LayoutParams clipPanelParams() {
-        float[] pd = padsFor(curMode());
-        int total = Math.max(1, getResources().getDisplayMetrics().widthPixels);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, clipH), Gravity.BOTTOM);
-        lp.leftMargin = Math.round(total * pd[0] / 100f);
-        lp.rightMargin = Math.round(total * pd[1] / 100f);
-        return lp;
-    }
-
-    private void applyClipLp(float f) {
-        if (clipPanel == null) return;
-        ViewGroup.LayoutParams cur = clipPanel.getLayoutParams();
-        FrameLayout.LayoutParams lp = cur instanceof FrameLayout.LayoutParams ? (FrameLayout.LayoutParams) cur : clipPanelParams();
-        lp.height = Math.round(clipH * (1f - 0.42f * f));
-        lp.bottomMargin = Math.round(clipH * f);
-        clipPanel.setLayoutParams(lp);
-    }
-
-    private void animateClipLp(final float to) {
-        if (clipLpAnim != null) { clipLpAnim.cancel(); clipLpAnim = null; }
-        if (clipPanel == null || clipH <= 0) return;
-        clipLpAnim = android.animation.ValueAnimator.ofFloat(clipLpFrac, to);
-        clipLpAnim.setDuration(220);
-        clipLpAnim.setInterpolator(new android.view.animation.DecelerateInterpolator());
-        clipLpAnim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
-            @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
-                Object v = a.getAnimatedValue();
-                clipLpFrac = v instanceof Float ? (Float) v : to;
-                applyClipLp(clipLpFrac);
-                if (clipPanel != null) clipPanel.requestLayout();
-            }
-        });
-        clipLpAnim.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(android.animation.Animator a) {
-                clipLpAnim = null;
-            }
-        });
-        clipLpAnim.start();
-    }
-
-    /** Search mode (FUTO-style): panel shrinks to a block directly above the keyboard;
-     *  the keyboard below keeps its exact size and bottom position throughout. */
-    private void enterSearchLayout() {
-        if (clipSearchLayout || clipPanel == null || kvView == null) return;
-        clipSearchLayout = true;
-        kvView.animate().cancel();
-        kvView.setAlpha(0f);
-        kvView.setVisibility(View.VISIBLE);
-        Glide.fade(kvView, 1f, Glide.FOLLOW_MS, null);
-        animateClipLp(1f);
-    }
-
-    private void exitSearchLayout() {
-        if (!clipSearchLayout) return;
-        clipSearchLayout = false;
-        animateClipLp(0f);
-    }
-
     private void showClips() {
         if (clipShown || root == null || kv == null) return;
         if (emojiShown) hideEmoji(false);
@@ -2525,16 +2459,12 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
                     cfg.edit().putBoolean("clip_hist", true).apply();
                     if (clipPanel != null) clipPanel.open(cs(), true);
                 }
-                @Override public void onSearchMode(boolean on) {
-                    if (on) enterSearchLayout(); else exitSearchLayout();
-                }
             });
-            root.addView(clipPanel, clipPanelParams());
+            root.addView(clipPanel, panelParams());
         }
         cs();
         collectClips(600);
         if (cs().expire(nowMin(), clipTtl())) saveClips();
-        if (clipLpFrac != 0f) { clipLpFrac = 0f; applyClipLp(0f); }
         clipPanel.setSwipe(cfg.getBoolean("clip_swipe", true), !"r".equals(cfg.getString("clip_swipedir", "l")));
         clipPanel.open(clipStore, cfg.getBoolean("clip_hist", true));
         float dy = 20 * getResources().getDisplayMetrics().density;
@@ -2545,29 +2475,14 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
 
     private void hideClips(boolean animate) {
         if (!clipShown || clipPanel == null) return;
-        boolean wasSearchLayout = clipSearchLayout;
-        clipSearchLayout = false;
         clipPanel.resetSearch();
         clipShown = false;
         clipPanel.animate().cancel();
         if (kvView != null) { kvView.animate().cancel(); kvView.setVisibility(View.VISIBLE); kvView.setAlpha(1f); }
-        if (!animate) {
-            if (clipLpAnim != null) { clipLpAnim.cancel(); clipLpAnim = null; }
-            clipLpFrac = 0f;
-            applyClipLp(0f);
-            clipPanel.setVisibility(View.GONE);
-            return;
-        }
+        if (!animate) { clipPanel.setVisibility(View.GONE); return; }
         float dy = 20 * getResources().getDisplayMetrics().density;
         Glide.out(clipPanel, dy, new Runnable() {
-            @Override public void run() {
-                if (!clipShown && clipPanel != null) {
-                    clipPanel.setVisibility(View.GONE);
-                    if (clipLpAnim != null) { clipLpAnim.cancel(); clipLpAnim = null; }
-                    clipLpFrac = 0f;
-                    applyClipLp(0f);
-                }
-            }
+            @Override public void run() { if (!clipShown && clipPanel != null) clipPanel.setVisibility(View.GONE); }
         });
     }
 
