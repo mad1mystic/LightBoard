@@ -1004,7 +1004,7 @@ public final class SettingsActivity extends Activity {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.addView(label(title, 16, text, 0));
-        TextView a = label(addr, 12, muted, 0);
+        TextView a = label(addr, 11, muted, 0);
         a.setTypeface(Typeface.MONOSPACE);
         col.addView(a);
         r.addView(col, new LinearLayout.LayoutParams(0, WRAP, 1f));
