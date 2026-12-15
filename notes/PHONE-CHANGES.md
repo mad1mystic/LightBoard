@@ -38,6 +38,14 @@ will be made without permission.
   **reverted to the original** in the same release. No launcher
   settings were touched by the agent.
 
+## Permitted installs — 2026-12-15 later (user-directed fixes)
+
+- Installed CI debug **1.7.9-64** (search stack removed, panel
+  height back to always-fixed measure, zero-resize search via
+  keyboard excursion, square cards from 63) after fresh backup
+  `backup64.tar`; verified versionName and user pins intact.
+  No taps were issued after this install.
+
 ## MysticLight app itself (intended, reinstall cycle)
 
 The phone went through repeated CI debug installs (fresh signing key
