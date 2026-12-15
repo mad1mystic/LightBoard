@@ -1184,6 +1184,9 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             }
         }
         appPkg = pkg; appLbl = lbl; appIco = ico; appFrac = frac;
+        // The auto-opened tools menu (toolsauto) covers the strip; the apps own the idle
+        // strip, so close the menu first or the icons would wait behind it unseen.
+        if (kv != null) kv.setToolsOpen(false);
         kv.setApps(pkg, lbl, ico, frac);
         kv.setAppsShown(true);
     }
