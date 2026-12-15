@@ -55,6 +55,8 @@ final class ClipView extends View {
             pStroke = new Paint(Paint.ANTI_ALIAS_FLAG), pText = new Paint(Paint.ANTI_ALIAS_FLAG), pHead = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rf = new RectF(), btn = new RectF(), abcR = new RectF(), clrR = new RectF(), srchR = new RectF(), cardR = new RectF(), cancelR = new RectF(), okR = new RectF();
     private boolean searchOn, searchTarget, caretOn;
+    private final java.util.HashMap<ClipStore.Item, String[]> wrapCache = new java.util.HashMap<>();
+    private final java.util.HashMap<ClipStore.Item, String> lowerCache = new java.util.HashMap<>();
     private float titleCx, titleW, searchP;
     private final RectF fldR = new RectF();
     private final Runnable caretBlink = new Runnable() { @Override public void run() {
@@ -91,6 +93,8 @@ final class ClipView extends View {
     void open(ClipStore s, boolean historyOn) {
         store = s; enabled = historyOn;
         confirm = false; confP = 0f; pressOn = false; pressP = 0f; pressBtn = B_NONE; gN = 0;
+        wrapCache.clear();
+        lowerCache.clear();
         resetSearch();
         scrollY = 0f; scrollDisp = 0f;
         items = new ClipStore.Item[0];
@@ -108,6 +112,7 @@ final class ClipView extends View {
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
         boolean widthChanged = w != ow;
         W = w; H = h; makeShader();
+        if (widthChanged) wrapCache.clear();
         if (!widthChanged && ow != 0) {
             // Height-only change (search panel grow/shrink animation): card tops and
             // wraps are unchanged, so just reclamp scrolling against cached content
@@ -145,7 +150,12 @@ final class ClipView extends View {
         if (searchOn && !query.isEmpty()) {
             String q = query.toLowerCase(java.util.Locale.ROOT);
             ArrayList<Integer> mm = new ArrayList<>();
-            for (int i = 0; i < store.size(); i++) if (store.get(i).text.toLowerCase(java.util.Locale.ROOT).contains(q)) mm.add(i);
+            for (int i = 0; i < store.size(); i++) {
+                ClipStore.Item it0 = store.get(i);
+                String low = lowerCache.get(it0);
+                if (low == null) { low = it0.text.toLowerCase(java.util.Locale.ROOT); lowerCache.put(it0, low); }
+                if (low.contains(q)) mm.add(i);
+            }
             matchIdx = new int[mm.size()];
             for (int i = 0; i < mm.size(); i++) matchIdx[i] = mm.get(i);
         } else {
@@ -169,7 +179,7 @@ final class ClipView extends View {
             int j = -1;
             for (int k = 0; k < oi.length; k++) if (oi[k] == it) { j = k; break; }
             if (j >= 0) kept[j] = true;
-            nl[i] = j >= 0 && olw == W ? ol[j] : wrap(it.text, maxW);
+            nl[i] = j >= 0 && olw == W ? ol[j] : wrapCached(it, maxW);
             nt[i] = y;
             nh[i] = (2 * CARD_PAD + nl[i].length * LINE) * den;
             if (snap) { nc[i] = y; nx[i] = 0f; na[i] = 1f; }
@@ -200,6 +210,14 @@ final class ClipView extends View {
         if (gN >= MAXG) return;
         gLines[gN] = ln; gY[gN] = y; gH[gN] = h; gX[gN] = x; gX0[gN] = x; gA[gN] = 1f; gV[gN] = dir; gT[gN] = 0f;
         gN++;
+    }
+
+    private String[] wrapCached(ClipStore.Item it, float maxW) {
+        String[] hit = wrapCache.get(it);
+        if (hit != null) return hit;
+        String[] r = wrap(it.text, maxW);
+        wrapCache.put(it, r);
+        return r;
     }
 
     private String[] wrap(String raw, float maxW) {
