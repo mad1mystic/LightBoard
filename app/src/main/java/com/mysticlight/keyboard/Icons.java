@@ -138,7 +138,7 @@ final class Icons {
     static void search(Canvas c, Paint stroke, float cx, float cy, float u, int color) {
         stroke.setColor(color);
         c.drawCircle(cx - 1.2f * u, cy - 1.2f * u, 5.2f * u, stroke);
-        c.drawLine(cx + 2.6f * u, cy + 2.6f * u, cx + 7f * u, cy + 7f * u, stroke);
+        c.drawLine(cx + 2.6f * u, cy + 2.6f * u, cx + 5.4f * u, cy + 5.4f * u, stroke);
     }
 
     static void split(Canvas c, Paint stroke, RectF rf, float cx, float cy, float u, int color) {
