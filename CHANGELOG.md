@@ -1,5 +1,18 @@
 # Changelog
 
+## MysticLight 1.7.9-75 (versionCode 85)
+
+### APK size / dictionary
+- The bundled English dictionary is now the 52,446 most frequent words
+  (all words with frequency 36 or more) instead of 150,000 words. This
+  removes ~252 KB from the compressed APK and brings the signed release
+  below 500 KB while keeping the same binary dictionary format, frequency
+  ranking, suggestions, swipe and correction behaviour.
+- The in-app dictionary download/import (Settings → Dictionaries) still
+  accepts full lists up to 150,000 words and keeps the imported dictionary
+  on the device, so no feature is lost.
+- README: documented the bundled dictionary size and full-download path.
+
 ## MysticLight 1.7.9-74 (versionCode 84)
 
 ### Clipboard search

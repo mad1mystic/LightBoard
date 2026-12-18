@@ -62,7 +62,7 @@ A lightweight, private keyboard for Android. Two designs (Material and an iOS-st
 
 ## Dictionaries
 
-Dictionaries are built on your device from frequency lists (one `word count` per line), in *Settings → Dictionaries*:
+The built-in English dictionary carries the 52,446 most frequent words (every word with frequency 36 or more in the source list) so the APK stays compact; full dictionaries can be downloaded and imported below. Dictionaries are built on your device from frequency lists (one `word count` per line), in *Settings → Dictionaries*:
 
 1. **Download a dictionary** opens a source list in your browser (MysticLight itself has no network access).
 2. **Import a dictionary** builds the compact dictionary from the file you saved.
