@@ -41,6 +41,13 @@ final class Glide {
                 .withEndAction(new Runnable() { @Override public void run() { if (end != null) end.run(); } }).start();
     }
 
+    /** A layer leaving back the way it arrived: same curve and speed as in(), reversed. */
+    static void outSpring(final View v, float dy, final Runnable end) {
+        v.animate().cancel();
+        v.animate().alpha(0f).translationY(dy).setDuration(IN_MS).setInterpolator(overshoot()).withLayer()
+                .withEndAction(new Runnable() { @Override public void run() { if (end != null) end.run(); } }).start();
+    }
+
     /** A view fading to a value, decelerating, for the board behind a panel. */
     static void fade(View v, float to, int ms, Runnable end) {
         v.animate().cancel();

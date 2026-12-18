@@ -1,5 +1,33 @@
 # Changelog
 
+## MysticLight 1.7.9-74 (versionCode 84)
+
+### Clipboard search
+- Search opens above the keyboard with the same spring arrival as before.
+- A small tappable down-chevron now sits under the search icon while searching.
+- Collapsing search (search icon/chevron tap) uses the same spring curve and
+  speed reversed and returns straight to the keyboard typing view instead of
+  the clipboard list.
+- Enter stays in search; Backspace only edits the query and does nothing on
+  an empty query. Only the search icon/chevron collapses search.
+
+### Clipboard paste banner
+- A clipboard copied while typing in the foreground app shows the paste
+  banner in the suggestion strip for at most 1 second, then the strip returns
+  to app suggestions.
+- When switching to / opening another app, the banner follows the normal
+  clipboard behaviour (default duration within the 60 s clipboard window).
+
+### App shortcuts strip
+- Tapping a launcher icon in the strip opens the app drawer only when the
+  current default launcher handles the standard ALL_APPS action; otherwise it
+  keeps opening the home screen (never another launcher's drawer).
+
+### Earlier in this cycle (already on main)
+- One-hand resize/reset rail is hidden while the clipboard panel is up.
+- Search panel sits physically above the keyboard, never overlapping it.
+- Search transitions no longer animate layout or rebuild the panel gradient.
+
 ## MysticLight 1.7.9-53 (versionCode 63)
 
 First release with the app-shortcut suggestion strip.

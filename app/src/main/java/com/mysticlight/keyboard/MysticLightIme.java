@@ -53,7 +53,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     private static final int OFF = 0, ON = 1, LOCK = 2;
     private static final String[] DEF_EN = {"i", "hello", "how", "the", "not", "yes"};
     private static final String SENTENCE_END = ".!?", PUNCT = ".,!?;:";
-    private static final long CLIP_TTL = 60_000L;
+    private static final long CLIP_TTL = 60_000L, FOREGROUND_CLIP_TTL = 1_000L;
 
     private Board kv;
     private View kvView;
@@ -232,6 +232,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     private final Runnable refreshR = new Runnable() { @Override public void run() { refresh(); } };
     private final Runnable clipHide = new Runnable() { @Override public void run() {
         clipText = null;
+        clipFgShort = false;
         if (smsShown) { smsShown = false; clearSmsStore(); applyStrip(); }
         schedule();
     } };
@@ -261,7 +262,9 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     private final String[] shown = new String[3], commit = new String[3], match = new String[3];
     private boolean swipeAlt, swipeAwait;
     private int swipeEnd = -1, swipeLen, swipeInsLen;
-    private String clipText;
+    private String clipText, recentClip;
+    private long recentClipUntil;
+    private boolean clipFgShort;
 
     private char afterPunct;
     private boolean trailAutoSpace, glueDash;
@@ -635,6 +638,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
 
     private void startInputViewImpl(EditorInfo info) {
         applySystemBar();
+        String prevPkg = curPkg;
         curPkg = info.packageName;
         ei = info;
         KbText.set(cfg.getString("app_lang", "auto"));
@@ -784,10 +788,29 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         calcOn = cfg.getBoolean("calc", true) && !password;
         kv.setPage(numeric ? 1 : 0);
         if (lay.own()) Lexicon.preload(this, lay.id, scheduleR); else Lexicon.invalidate();
-        if (clipText != null && !chipOk()) clipText = null;
+        applyClipOnAppSwitch(prevPkg);
+        if (clipText != null && !chipOk()) { clipText = null; clipFgShort = false; }
         swipeAlt = false; afterPunct = 0; trailAutoSpace = false; glueDash = false; acArmed = false;
         kv.setEnterLabel(enterLabel());
         shift = OFF; shiftManual = false; kv.setShift(OFF);
+        schedule();
+    }
+
+    /** Moving to another app: the short foreground-copy banner switches back to the
+     *  default clipboard behaviour (restoring recent text whose default window is open). */
+    private void applyClipOnAppSwitch(String prevPkg) {
+        if (smsShown || prevPkg == null || curPkg == null || prevPkg.equals(curPkg)) return;
+        if (!chipOk()) return;
+        if (clipText != null && !clipFgShort) return;
+        long left = recentClipUntil - SystemClock.uptimeMillis();
+        if (left <= 0L) return;
+        if (clipText == null) {
+            if (recentClip == null) return;
+            clipText = recentClip;
+        }
+        clipFgShort = false;
+        h.removeCallbacks(clipHide);
+        h.postDelayed(clipHide, left);
         schedule();
     }
 
@@ -934,9 +957,13 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             if (hist && !incoOn && !pwdField && !noPers && !looksSecret(s) && store.add(s, nowMin())) { store.expire(nowMin(), clipTtl()); saveClips(); }
             if (!chip || s.length() > 200_000) return;
             smsShown = false;
+            long nowMs = SystemClock.uptimeMillis();
+            recentClip = s;
+            recentClipUntil = nowMs + CLIP_TTL;
+            clipFgShort = isInputViewShown();
             clipText = s;
             h.removeCallbacks(clipHide);
-            h.postDelayed(clipHide, CLIP_TTL);
+            h.postDelayed(clipHide, clipFgShort ? FOREGROUND_CLIP_TTL : CLIP_TTL);
             schedule();
         } catch (RuntimeException ignored) { }
     }
@@ -1248,10 +1275,26 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         h.removeCallbacks(appShow);
         rememberApp(appPkg[i]);
         if (kv != null) kv.setAppsShown(false);
-        Intent it = getPackageManager().getLaunchIntentForPackage(appPkg[i]);
+        Intent it = appLaunchIntent(appPkg[i]);
         if (it == null) return;
         it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
         try { startActivity(it); requestHideSelf(0); } catch (RuntimeException e) { Diag.save(this, e); }
+    }
+
+    /** Launcher icons open the app drawer only when the default launcher actually
+     *  handles the standard ALL_APPS action; every other launcher keeps opening
+     *  home, never a different launcher's drawer. */
+    private Intent appLaunchIntent(String pkg) {
+        PackageManager pm = getPackageManager();
+        android.content.pm.ResolveInfo home = pm.resolveActivity(
+                new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY);
+        String launcherPkg = home != null && home.activityInfo != null ? home.activityInfo.packageName : null;
+        if (launcherPkg != null && launcherPkg.equals(pkg)) {
+            Intent all = new Intent("android.intent.action.ALL_APPS").addCategory(Intent.CATEGORY_DEFAULT);
+            android.content.pm.ResolveInfo ar = pm.resolveActivity(all, 0);
+            if (ar != null && ar.activityInfo != null && pkg.equals(ar.activityInfo.packageName)) return all;
+        }
+        return pm.getLaunchIntentForPackage(pkg);
     }
 
     @Override public void onAppMoved(int i, float frac) {
@@ -1269,6 +1312,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
 
     private void smsShow(String code, long ttl) {
         if (!cfg.getBoolean("sms", false)) return;
+        recentClip = null; recentClipUntil = 0L; clipFgShort = false;
         clipText = code; smsShown = true;
         h.removeCallbacks(clipHide);
         h.postDelayed(clipHide, ttl);
@@ -1290,6 +1334,9 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         }
         String t = clipText;
         clipText = null;
+        clipFgShort = false;
+        recentClip = null;
+        recentClipUntil = 0L;
         h.removeCallbacks(clipHide);
         if (smsShown) { smsShown = false; clearSmsStore(); applyStrip(); }
         if (!dismiss && t != null) {
@@ -1556,7 +1603,8 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     }
 
     @Override public void onEnter() {
-        if (clipShown && clipPanel != null && clipPanel.isSearching()) { clipPanel.exitSearch(); return; }
+        // In search Enter must not leave search; only the search icon/chevron collapses it.
+        if (clipShown && clipPanel != null && clipPanel.isSearching()) return;
         typed(); try { onEnterImpl(); } catch (RuntimeException e) { Diag.save(this, e); }
     }
 
@@ -2475,15 +2523,22 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         Glide.in(clipPanel, dy);
     }
 
-    private void exitSearchLayout() {
-        if (!clipSearchLayout || clipPanel == null) return;
+    /** Collapse from search straight to the keyboard typing view with the same
+     *  spring curve and speed as entering search; the clipboard overlay goes away. */
+    private void collapseSearchToKeyboard() {
+        if (!clipShown || clipPanel == null) return;
+        if (side != null && oneHand != 0) side.setVisibility(View.VISIBLE);
+        clipShown = false;
         clipSearchLayout = false;
+        clipPanel.animate().cancel();
+        if (kvView != null) { kvView.animate().cancel(); kvView.setVisibility(View.VISIBLE); kvView.setAlpha(1f); }
         float dy = 20 * getResources().getDisplayMetrics().density;
-        Glide.out(clipPanel, dy, new Runnable() {
+        Glide.outSpring(clipPanel, dy, new Runnable() {
             @Override public void run() {
-                if (!clipSearchLayout && clipPanel != null) {
+                if (!clipShown && clipPanel != null) {
+                    clipPanel.resetSearch();
                     applyClipLp(0f);
-                    Glide.in(clipPanel, dy);
+                    clipPanel.setVisibility(View.GONE);
                 }
             }
         });
@@ -2510,8 +2565,10 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
                     if (clipPanel != null) clipPanel.open(cs(), true);
                 }
                 @Override public void onSearchMode(boolean on) {
-                    if (on) enterSearchLayout(); else exitSearchLayout();
+                    if (on) enterSearchLayout();
+                    else { clipSearchLayout = false; if (clipShown) applyClipLp(0f); }
                 }
+                @Override public void onCollapseSearch() { collapseSearchToKeyboard(); }
             });
             root.addView(clipPanel, clipPanelParams());
         }
@@ -2521,6 +2578,8 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         if (clipSearchLayout) { clipSearchLayout = false; applyClipLp(0f); }
         clipPanel.setSwipe(cfg.getBoolean("clip_swipe", true), !"r".equals(cfg.getString("clip_swipedir", "l")));
         clipPanel.open(clipStore, cfg.getBoolean("clip_hist", true));
+        clipSearchLayout = false;
+        applyClipLp(0f);
         float dy = 20 * getResources().getDisplayMetrics().density;
         Glide.in(clipPanel, dy);
         kv.cancelTouches();
@@ -2531,8 +2590,8 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         if (!clipShown || clipPanel == null) return;
         if (side != null && oneHand != 0) side.setVisibility(View.VISIBLE);
         clipSearchLayout = false;
-        clipPanel.resetSearch();
         clipShown = false;
+        clipPanel.resetSearch();
         clipPanel.animate().cancel();
         if (kvView != null) { kvView.animate().cancel(); kvView.setVisibility(View.VISIBLE); kvView.setAlpha(1f); }
         if (!animate) {

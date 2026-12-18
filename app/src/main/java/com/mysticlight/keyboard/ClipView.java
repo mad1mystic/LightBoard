@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
@@ -23,6 +24,7 @@ final class ClipView extends View {
         void onChanged();
         void onEnable();
         void onSearchMode(boolean on);
+        void onCollapseSearch();
     }
 
     private static final float HEAD_H = 46, PAD = 10, GAP = 8, CARD_PAD = 11, LINE = 19, MAX_LINES = 3;
@@ -52,6 +54,7 @@ final class ClipView extends View {
     private long lastMoveT, lastT;
     private boolean running;
 
+    private final Path path = new Path();
     private final Paint pPanel = new Paint(Paint.ANTI_ALIAS_FLAG), pFill = new Paint(Paint.ANTI_ALIAS_FLAG),
             pStroke = new Paint(Paint.ANTI_ALIAS_FLAG), pText = new Paint(Paint.ANTI_ALIAS_FLAG), pHead = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rf = new RectF(), btn = new RectF(), abcR = new RectF(), clrR = new RectF(), srchR = new RectF(), cardR = new RectF(), cancelR = new RectF(), okR = new RectF();
@@ -367,6 +370,14 @@ final class ClipView extends View {
             pStroke.setStrokeWidth(2.3f * den);
             Icons.search(c, pStroke, srchR.centerX(), srchR.centerY(), den * 1.9f, searchOn ? th.accent : th.muted);
             pStroke.setStrokeWidth(sw0);
+            if (searchOn && searchP > 0.01f) {
+                // Small tappable collapse cue under the magnifier (shares srchR's hit area).
+                float ca = Anim.ease(Math.min(1f, searchP));
+                pStroke.setStrokeWidth(1.8f * den);
+                Icons.chevronDown(c, path, pStroke, srchR.centerX(),
+                        srchR.bottom - 2.4f * den + (1f - ca) * 2f * den, den * 0.55f, fade(th.accent, ca));
+                pStroke.setStrokeWidth(sw0);
+            }
         }
         if (!enabled) {
             String[] l1 = wrap(KbText.t("История буфера выключена"), W - 48 * den);
@@ -731,31 +742,29 @@ final class ClipView extends View {
 
 
     private void toggleSearch() {
-        if (searchTarget) {
-            searchTarget = false;
-            removeCallbacks(caretBlink);
-        } else {
-            if (!searchOn) {
-                searchOn = true;
-                query = "";
-                scrollY = 0f; scrollDisp = 0f;
-                flingV = 0f;
-                sync(false, false);
-            }
-            searchTarget = true;
-            caretOn = true;
-            removeCallbacks(caretBlink);
-            postDelayed(caretBlink, 530);
-            if (lis != null) lis.onSearchMode(true);
+        if (searchOn || searchTarget) {
+            collapseSearch();
+            return;
         }
+        searchOn = true;
+        query = "";
+        scrollY = 0f; scrollDisp = 0f;
+        flingV = 0f;
+        sync(false, false);
+        searchTarget = true;
+        caretOn = true;
+        removeCallbacks(caretBlink);
+        postDelayed(caretBlink, 530);
+        if (lis != null) lis.onSearchMode(true);
         kick();
     }
 
-    void exitSearch() {
-        if (!searchOn || !searchTarget) return;
-        searchTarget = false;
+    /** Collapse search to the keyboard typing view: keep the drawn search state
+     *  intact while the IME springs the panel out, then reset it when hidden. */
+    private void collapseSearch() {
+        caretOn = false;
         removeCallbacks(caretBlink);
-        kick();
+        if (lis != null) lis.onCollapseSearch();
     }
 
     void typeQuery(String s) {
@@ -769,7 +778,7 @@ final class ClipView extends View {
 
     void backQuery() {
         if (!searchOn) return;
-        if (query.isEmpty()) { exitSearch(); return; }
+        if (query.isEmpty()) return;
         query = query.substring(0, query.offsetByCodePoints(0, query.codePointCount(0, query.length()) - 1));
         scrollY = 0f; scrollDisp = 0f;
         sync(false, false);
