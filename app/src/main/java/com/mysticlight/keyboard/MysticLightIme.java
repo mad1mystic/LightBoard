@@ -2524,8 +2524,10 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         Glide.in(clipPanel, dy);
     }
 
-    /** Collapse from search straight to the keyboard typing view with the same
-     *  spring curve and speed as entering search; the clipboard overlay goes away. */
+    /** Collapse from search straight to the keyboard typing view in one layout
+     *  pass, like opening does: the panel goes away and the IME window shrinks
+     *  with the tap instead of holding search height through a fade and then
+     *  jumping. */
     private void collapseSearchToKeyboard() {
         if (!clipShown || clipPanel == null) return;
         if (side != null && oneHand != 0) side.setVisibility(View.VISIBLE);
@@ -2534,16 +2536,9 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         Glide.cancel(clipPanel);
         clipPanel.setTouchable(false);
         if (kvView != null) { kvView.animate().cancel(); kvView.setVisibility(View.VISIBLE); kvView.setAlpha(1f); }
-        float dy = 20 * getResources().getDisplayMetrics().density;
-        Glide.outSpring(clipPanel, dy, new Runnable() {
-            @Override public void run() {
-                if (!clipShown && clipPanel != null) {
-                    clipPanel.resetSearch();
-                    applyClipLp(0f);
-                    clipPanel.setVisibility(View.GONE);
-                }
-            }
-        });
+        clipPanel.resetSearch();
+        applyClipLp(0f);
+        clipPanel.setVisibility(View.GONE);
     }
 
     private void showClips() {
