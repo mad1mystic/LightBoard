@@ -53,7 +53,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     private static final int OFF = 0, ON = 1, LOCK = 2;
     private static final String[] DEF_EN = {"i", "hello", "how", "the", "not", "yes"};
     private static final String SENTENCE_END = ".!?", PUNCT = ".,!?;:";
-    private static final long CLIP_TTL = 60_000L, FOREGROUND_CLIP_TTL = 1_000L;
+    private static final long CLIP_TTL = 60_000L, FOREGROUND_CLIP_TTL = 3_000L;
 
     private Board kv;
     private View kvView;
@@ -558,7 +558,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         if (root == null) return;
         if (emoji != null) { root.removeView(emoji); emoji = null; }
         clipSearchLayout = false;
-        if (clipPanel != null) { root.removeView(clipPanel); clipPanel = null; }
+        if (clipPanel != null) { Glide.cancel(clipPanel); root.removeView(clipPanel); clipPanel = null; }
         emojiShown = false; clipShown = false;
         root.removeView(kvView);
         material = toMaterial;
@@ -598,7 +598,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         if (isInputViewShown()) return;
         if (spell != null) { spell.close(); spell = null; }
         if (emoji != null && root != null) { root.removeView(emoji); emoji = null; emojiShown = false; }
-        if (clipPanel != null && root != null) { root.removeView(clipPanel); clipPanel = null; clipShown = false; }
+        if (clipPanel != null && root != null) { Glide.cancel(clipPanel); root.removeView(clipPanel); clipPanel = null; clipShown = false; }
         if (sounds != null) { sounds.release(); sounds = null; }
         Lexicon.invalidate();
         lastCorrFor = null; lastCorr = null;
@@ -1290,7 +1290,8 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
                 new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY);
         String launcherPkg = home != null && home.activityInfo != null ? home.activityInfo.packageName : null;
         if (launcherPkg != null && launcherPkg.equals(pkg)) {
-            Intent all = new Intent("android.intent.action.ALL_APPS").addCategory(Intent.CATEGORY_DEFAULT);
+            Intent all = new Intent("android.intent.action.ALL_APPS")
+                    .addCategory(Intent.CATEGORY_DEFAULT).setPackage(pkg);
             android.content.pm.ResolveInfo ar = pm.resolveActivity(all, 0);
             if (ar != null && ar.activityInfo != null && pkg.equals(ar.activityInfo.packageName)) return all;
         }
@@ -2530,7 +2531,8 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         if (side != null && oneHand != 0) side.setVisibility(View.VISIBLE);
         clipShown = false;
         clipSearchLayout = false;
-        clipPanel.animate().cancel();
+        Glide.cancel(clipPanel);
+        clipPanel.setTouchable(false);
         if (kvView != null) { kvView.animate().cancel(); kvView.setVisibility(View.VISIBLE); kvView.setAlpha(1f); }
         float dy = 20 * getResources().getDisplayMetrics().density;
         Glide.outSpring(clipPanel, dy, new Runnable() {
@@ -2592,7 +2594,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         clipSearchLayout = false;
         clipShown = false;
         clipPanel.resetSearch();
-        clipPanel.animate().cancel();
+        Glide.cancel(clipPanel);
         if (kvView != null) { kvView.animate().cancel(); kvView.setVisibility(View.VISIBLE); kvView.setAlpha(1f); }
         if (!animate) {
             applyClipLp(0f);

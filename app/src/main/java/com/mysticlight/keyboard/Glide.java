@@ -1,10 +1,16 @@
 package com.mysticlight.keyboard;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.AnimatorSet;
+import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.view.View;
 import android.view.ViewTreeObserver;
 import android.view.animation.DecelerateInterpolator;
+import android.view.animation.LinearInterpolator;
 import android.view.animation.OvershootInterpolator;
+import java.util.WeakHashMap;
 
 /**
  * The one-hand mode glide, as the original keyboard does it, packaged so every transition moves the same way:
@@ -19,7 +25,16 @@ final class Glide {
     /** Spring used while a finger drags: stiff and well damped, so the board follows without wobbling. */
     private static final float SPRING_K = 900f, SPRING_ZETA = 0.9f, SETTLE = 0.02f;
 
+    private static final WeakHashMap<View, Animator> RUNNING = new WeakHashMap<>();
+
     private Glide() { }
+
+    static void cancel(View v) {
+        if (v == null) return;
+        v.animate().cancel();
+        Animator a = RUNNING.remove(v);
+        if (a != null) a.cancel();
+    }
 
     static OvershootInterpolator overshoot() { return new OvershootInterpolator(OVERSHOOT); }
 
@@ -27,7 +42,7 @@ final class Glide {
 
     /** A layer arriving: it slides up from dy and fades in with the arrival overshoot. */
     static void in(View v, float dy) {
-        v.animate().cancel();
+        cancel(v);
         v.setVisibility(View.VISIBLE);
         v.setAlpha(0f);
         v.setTranslationY(dy);
@@ -36,21 +51,38 @@ final class Glide {
 
     /** A layer leaving: it slides down by dy and fades out, decelerating. */
     static void out(final View v, float dy, final Runnable end) {
-        v.animate().cancel();
+        cancel(v);
         v.animate().alpha(0f).translationY(dy).setDuration(OUT_MS).setInterpolator(decel()).withLayer()
                 .withEndAction(new Runnable() { @Override public void run() { if (end != null) end.run(); } }).start();
     }
 
-    /** A layer leaving back the way it arrived: same curve and speed as in(), reversed. */
+    /** A layer leaving back the way it arrived: same spring speed as in(), reversed. The spring rides the
+     *  slide; alpha fades across the full duration instead of overshooting to invisible halfway through. */
     static void outSpring(final View v, float dy, final Runnable end) {
-        v.animate().cancel();
-        v.animate().alpha(0f).translationY(dy).setDuration(IN_MS).setInterpolator(overshoot()).withLayer()
-                .withEndAction(new Runnable() { @Override public void run() { if (end != null) end.run(); } }).start();
+        cancel(v);
+        ObjectAnimator slide = ObjectAnimator.ofFloat(v, View.TRANSLATION_Y, v.getTranslationY(), dy);
+        slide.setDuration(IN_MS);
+        slide.setInterpolator(overshoot());
+        ObjectAnimator alpha = ObjectAnimator.ofFloat(v, View.ALPHA, v.getAlpha(), 0f);
+        alpha.setDuration(IN_MS);
+        alpha.setInterpolator(new LinearInterpolator());
+        final AnimatorSet set = new AnimatorSet();
+        set.playTogether(slide, alpha);
+        set.addListener(new AnimatorListenerAdapter() {
+            private boolean canceled;
+            @Override public void onAnimationCancel(Animator a) { canceled = true; }
+            @Override public void onAnimationEnd(Animator a) {
+                if (RUNNING.get(v) == a) RUNNING.remove(v);
+                if (!canceled && end != null) end.run();
+            }
+        });
+        RUNNING.put(v, set);
+        set.start();
     }
 
     /** A view fading to a value, decelerating, for the board behind a panel. */
     static void fade(View v, float to, int ms, Runnable end) {
-        v.animate().cancel();
+        cancel(v);
         android.view.ViewPropertyAnimator a = v.animate().alpha(to).setDuration(ms).setInterpolator(decel()).withLayer();
         if (end != null) a.withEndAction(end);
         a.start();
@@ -63,7 +95,7 @@ final class Glide {
      */
     static void flip(final View v, final int ol, final int ot, final int ow, final int oh, final Runnable perFrame) {
         if (v == null || ow <= 0 || oh <= 0) return;
-        v.animate().cancel();
+        cancel(v);
         v.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
             @Override public boolean onPreDraw() {
                 v.getViewTreeObserver().removeOnPreDrawListener(this);

@@ -52,7 +52,7 @@ final class ClipView extends View {
     private float downX, downY, lastX, lastY, vx, pressP, confP;
     private float scrollVel, flingV;
     private long lastMoveT, lastT;
-    private boolean running;
+    private boolean running, touchable = true;
 
     private final Path path = new Path();
     private final Paint pPanel = new Paint(Paint.ANTI_ALIAS_FLAG), pFill = new Paint(Paint.ANTI_ALIAS_FLAG),
@@ -90,12 +90,15 @@ final class ClipView extends View {
 
     void setListener(Listener l) { lis = l; }
 
+    void setTouchable(boolean on) { touchable = on; }
+
     void setSwipe(boolean on, boolean deleteLeft) { swipeOn = on; delLeft = deleteLeft; }
 
     void themeChanged() { shaderH = 0; makeShader(); invalidate(); }
 
     void open(ClipStore s, boolean historyOn) {
         store = s; enabled = historyOn;
+        touchable = true;
         confirm = false; confP = 0f; pressOn = false; pressP = 0f; pressBtn = B_NONE; gN = 0;
         wrapCache.clear();
         lowerCache.clear();
@@ -583,6 +586,7 @@ final class ClipView extends View {
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
+        if (!touchable) return false;
         float x = e.getX(), y = e.getY();
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN: {
@@ -736,6 +740,7 @@ final class ClipView extends View {
     void resetSearch() {
         boolean was = searchOn || searchTarget;
         searchOn = false; searchTarget = false; searchP = 0f; query = "";
+        touchable = true;
         removeCallbacks(caretBlink);
         if (was && lis != null) lis.onSearchMode(false);
     }
