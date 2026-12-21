@@ -18,9 +18,13 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.Timeout;
 
 public class PeerTest {
+    @Rule public Timeout globalTimeout = Timeout.seconds(15);
+
     private static KeyPair[] keys() throws Exception { return new KeyPair[]{Wire.generateEc(), Wire.generateEc()}; }
 
     private static final class Tee extends FilterOutputStream {
@@ -57,7 +61,10 @@ public class PeerTest {
             @Override public Peer.Session call() {
                 try {
                     return Peer.accept(bi, bOut, fb.getPrivate(), Wire.ecPublicBytes(fb.getPublic()), fa.getPublic());
-                } catch (Exception e) { throw new RuntimeException(e); }
+                } catch (Exception e) {
+                    try { bo.close(); } catch (IOException ignored) { }
+                    throw new RuntimeException(e);
+                }
             }
         });
         Result r = new Result();
@@ -103,7 +110,10 @@ public class PeerTest {
         Future<Peer.Session> f = ex.submit(new Callable<Peer.Session>() {
             @Override public Peer.Session call() {
                 try { return Peer.accept(bi, bo, fb.getPrivate(), Wire.ecPublicBytes(fb.getPublic()), fa.getPublic()); }
-                catch (Exception e) { throw new RuntimeException(e); }
+                catch (Exception e) {
+                    try { bo.close(); } catch (IOException ignored) { }
+                    throw new RuntimeException(e);
+                }
             }
         });
         try {

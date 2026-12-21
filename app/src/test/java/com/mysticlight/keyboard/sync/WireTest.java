@@ -6,9 +6,13 @@ import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.util.Arrays;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.Timeout;
 
 public class WireTest {
+    @Rule public Timeout globalTimeout = Timeout.seconds(15);
+
     private static byte[] hex(String s) {
         byte[] b = new byte[s.length() / 2];
         for (int i = 0; i < b.length; i++) b[i] = (byte) Integer.parseInt(s.substring(i * 2, i * 2 + 2), 16);
@@ -53,7 +57,10 @@ public class WireTest {
         Wire.FrameCipher c = new Wire.FrameCipher(key);
         assertArrayEquals("one".getBytes(StandardCharsets.UTF_8), c.open(f0));
         try { c.open(f0); fail(); } catch (GeneralSecurityException expected) { }
-        assertArrayEquals("two".getBytes(StandardCharsets.UTF_8), c.open(f1));
+        try { c.open(f1); fail(); } catch (GeneralSecurityException expected) { }
+        Wire.FrameCipher d = new Wire.FrameCipher(key);
+        assertArrayEquals("one".getBytes(StandardCharsets.UTF_8), d.open(f0));
+        assertArrayEquals("two".getBytes(StandardCharsets.UTF_8), d.open(f1));
     }
 
     @Test public void framingRejectsOversizeBeforeAllocating() throws Exception {

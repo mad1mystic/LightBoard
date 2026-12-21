@@ -156,10 +156,9 @@ public final class Wire {
 
     private static void putFixed(byte[] out, int off, BigInteger v, int len) {
         byte[] b = v.toByteArray();
+        int start = Math.max(0, b.length - len);
         int copy = Math.min(b.length, len);
-        int src = b.length - copy;
-        if (copy == len && b[0] == 0) { src++; copy--; }
-        System.arraycopy(b, src, out, off + len - copy, copy);
+        System.arraycopy(b, start, out, off + len - copy, copy);
     }
 
     public static java.security.KeyPair generateEc() throws GeneralSecurityException {
