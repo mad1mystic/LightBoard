@@ -17,7 +17,7 @@ import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
-final class Vault {
+public final class Vault {
     private Vault() { }
 
     private static final String ALIAS = "lb_clips_v1";
@@ -80,7 +80,7 @@ final class Vault {
 
     private static final HashMap<String, Long> LAST = new HashMap<>();
 
-    static synchronized void writeFile(File f, byte[] plain, long seq) throws IOException {
+    public static synchronized void writeFile(File f, byte[] plain, long seq) throws IOException {
         String key = f.getPath();
         Long last = LAST.get(key);
         if (seq != 0L && last != null && seq < last) return;
@@ -94,7 +94,7 @@ final class Vault {
 
     static synchronized void barrier(File f, long seq) { LAST.put(f.getPath(), seq); }
 
-    static byte[] readFile(File f) { return readFile(f, null); }
+    public static byte[] readFile(File f) { return readFile(f, null); }
 
     static byte[] readFile(File f, boolean[] legacy) {
         if (!f.exists() || f.length() > 8_000_000L) return null;
