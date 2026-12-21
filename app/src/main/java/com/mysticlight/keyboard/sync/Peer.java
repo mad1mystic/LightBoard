@@ -448,7 +448,7 @@ public final class Peer {
             @Override public void onServiceRegistered(NsdServiceInfo i) { startDiscovery(); }
             @Override public void onRegistrationFailed(NsdServiceInfo i, int err) { }
             @Override public void onServiceUnregistered(NsdServiceInfo i) { }
-            @Override public void onUnregisterFailed(NsdServiceInfo i, int err) { }
+            @Override public void onUnregistrationFailed(NsdServiceInfo i, int err) { }
         };
         try { nsd.registerService(info, NsdManager.PROTOCOL_DNS_SD, reg); } catch (RuntimeException ignored) { }
     }
