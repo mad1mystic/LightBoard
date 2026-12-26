@@ -524,7 +524,7 @@ public final class SettingsActivity extends Activity {
         row(c5, toggle(t("Запятая вместо смайла"), t("Нажатие — запятая, удержание — смайлы"), p + "commakey", false, () -> {
             if (prefs.getBoolean(p + "commakey", false)) prefs.edit().putBoolean(p + "globe", false).apply();
             showTab(false);
-        } }));
+        }));
         if (!prefs.getBoolean(p + "digits", false)) row(c3, toggle(t("Цифры на клавишах верхнего ряда"), t("Мелкая цифра в углу букв верхнего ряда; вместе с символами цифры видны, а символ — по удержанию"), p + "hintnum", false, null));
         row(c3, toggle(t("Символы на клавишах с буквами"), null, p + "hintsym", false, null));
         row(c3, toggle(t("Увеличивать при нажатии"), t("Миниатюра буквы над нажатой клавишей"), p + "popup", true, null));
