@@ -93,15 +93,11 @@ final class ClipView extends View {
 
     void setSwipe(boolean on, boolean deleteLeft) { swipeOn = on; delLeft = deleteLeft; }
 
-<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/ClipView.java
-    void themeChanged() { shaderH = 0; makeShader(); invalidate(); }
-=======
     private float bd = 1f;
 
-    void setBackdrop(boolean on) { float v = on ? Board.BACKDROP : 1f; if (bd != v) { bd = v; makeShader(); invalidate(); } }
+    void setBackdrop(boolean on) { float v = on ? Board.BACKDROP : 1f; if (bd != v) { bd = v; themeChanged(); } }
 
-    void themeChanged() { makeShader(); invalidate(); }
->>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/ClipView.java
+    void themeChanged() { shaderH = 0; makeShader(); invalidate(); }
 
     void open(ClipStore s, boolean historyOn) {
         store = s; enabled = historyOn;
@@ -118,16 +114,11 @@ final class ClipView extends View {
 
     private int shaderH;
     private void makeShader() {
-<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/ClipView.java
         // Built once at full height: a shorter (search) panel just shows the top
         // portion of the same gradient. Never rebuilt per resize frame.
         if (H == 0 || shaderH == fixedH) return;
         shaderH = fixedH;
-        pPanel.setShader(new LinearGradient(0, 0, 0, fixedH, th.panelTop, th.panelBot, Shader.TileMode.CLAMP));
-=======
-        if (H == 0) return;
-        pPanel.setShader(new LinearGradient(0, 0, 0, H, Theme.fade(th.panelTop, bd), Theme.fade(th.panelBot, bd), Shader.TileMode.CLAMP));
->>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/ClipView.java
+        pPanel.setShader(new LinearGradient(0, 0, 0, fixedH, Theme.fade(th.panelTop, bd), Theme.fade(th.panelBot, bd), Shader.TileMode.CLAMP));
     }
 
     @Override protected void onMeasure(int w, int h) {
@@ -361,7 +352,6 @@ final class ClipView extends View {
         float rad = Ui.panelR * den;
         c.drawRoundRect(0, 0, W, H + rad, rad, rad, pPanel);
         boolean has = store != null && store.size() > 0;
-<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/ClipView.java
         if (searchP > 0.01f) {
             drawSearchHeader(c);
         } else {
@@ -395,12 +385,6 @@ final class ClipView extends View {
                 pStroke.setStrokeWidth(sw0);
             }
         }
-=======
-        pill(c, abcR, B_ABC, th.muted, "ABC");
-        pHead.setColor(th.text); pHead.setTextAlign(Paint.Align.CENTER);
-        c.drawText(L10n.t("Буфер обмена"), W / 2f, HEAD_H * den / 2f + offHead, pHead);
-        if (has && enabled) pill(c, clrR, B_CLEAR, th.muted, L10n.t("Очистить"));
->>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/ClipView.java
         if (!enabled) {
             String[] l1 = wrap(L10n.t("История буфера выключена"), W - 48 * den);
             float lh = LINE * den, bh = 42 * den, gap = 16 * den;

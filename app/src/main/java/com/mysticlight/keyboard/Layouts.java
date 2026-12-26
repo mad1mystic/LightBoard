@@ -17,12 +17,7 @@ final class Layouts {
         L(String id, String name, String space, String tag, String cur, String r1, String r2, String r3, String alts, boolean lex, Locale loc) {
             this.id = id; this.name = name; this.space = space; this.tag = tag; this.cur = cur;
             this.r1 = r1; this.r2 = r2; this.r3 = r3;
-<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/Layouts.java
             this.lex = lex; this.loc = loc;
-=======
-            this.lex = lex; this.ru = id.equals("ru"); this.loc = loc;
-            this.altRaw = alts;
->>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/Layouts.java
             this.alts = alts.isEmpty() ? new String[0] : alts.split(";");
             this.cols = Math.max(Math.max(r1.length(), r2.length()), r3.length() + 2);
         }
@@ -66,11 +61,7 @@ final class Layouts {
         new L("it", "Italiano", "spazio", "it-IT", "€", QW, AS, ZX, "a:à|á;e:è|é|ê|ë;i:ì|í|î;o:ò|ó|ô;u:ù|ú|û", false, Locale.ROOT),
         new L("pt", "Português", "espaço", "pt-BR", "$", QW, AS, ZX, "a:á|à|â|ã|ä;e:é|ê|è;i:í|ì;o:ó|ô|õ|ò;u:ú|ü|ù;c:ç", false, Locale.ROOT),
         new L("pl", "Polski", "spacja", "pl-PL", "$", QW, AS, ZX, "a:ą;c:ć;e:ę;l:ł;n:ń;o:ó;s:ś;z:ż|ź", false, Locale.ROOT),
-<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/Layouts.java
         new L("tr", "Türkçe", "boşluk", "tr-TR", "$", "qwertyuıopğü", "asdfghjklşi", "zxcvbnmöç", "a:â;e:ê;i:î;o:ô;u:û", false, Locale.forLanguageTag("tr")),
-=======
-        new L("tr", "Türkçe", "boşluk", "tr-TR", "₺", QW, AS, ZX, "c:ç;g:ğ;i:ı|î;o:ö|ô;s:ş;u:ü|û;a:â;e:ê", false, Locale.forLanguageTag("tr")),
->>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/Layouts.java
         new L("nl", "Nederlands", "spatie", "nl-NL", "€", QW, AS, ZX, "e:é|è|ê|ë;a:á|à|ä|â;i:í|ï|î;o:ó|ö|ô;u:ú|ü|û", false, Locale.ROOT),
         new L("cs", "Čeština", "mezerník", "cs-CZ", "$", "qwertzuiop", AS, "yxcvbnm", "a:á;c:č|ć;d:ď;e:é|ě;i:í;n:ň;o:ó;r:ř;s:š;t:ť;u:ú|ů;y:ý;z:ž", false, Locale.ROOT),
         new L("sk", "Slovenčina", "medzerník", "sk-SK", "€", "qwertzuiop", AS, "yxcvbnm", "a:á|ä;c:č|ć;d:ď;e:é;i:í;l:ĺ|ľ;n:ň;o:ó|ô;r:ŕ|ř;s:š;t:ť;u:ú;y:ý;z:ž", false, Locale.ROOT),

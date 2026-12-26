@@ -120,13 +120,10 @@ abstract class BoardView extends View implements Board {
             int pos = n[rr]++;
             String h = KeyPlan.hint(rr, pos, numRow, hintNum, hintSym);
             if (h == null) continue;
-<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/BoardView.java
+            any[rr] = true;
             // The currency hint follows the active currency (₹ on Hinglish) instead of
             // always showing the dollar sign; the glide menu still lists the full set.
             if (h.length() == 1 && KeyPlan.CUR_CHARS.indexOf(h.charAt(0)) >= 0) h = Layouts.currency(lay);
-=======
-            any[rr] = true;
->>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/BoardView.java
             String extra = rr == 0 && !numRow && hintNum && hintSym ? KeyPlan.topSym(pos) : null;
             k.hint = h; k.hint2 = extra;
             k.hintN = extra != null ? 2 : 1;
@@ -305,11 +302,8 @@ float offLetter, offMid, offSug, offPop;
         c.scale(0.9f, 0.9f, lx, ly);
         txt(c, s, lx, ly, pLetter, offLetter, color);
         c.restore();
-<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/BoardView.java
         int hc = Theme.sym(Theme.SYM_HINT);
         txt(c, k.hint, k.r - w * 0.2f, k.t + h * 0.2f, pHint, offHint, hc != 0 ? Theme.fade(hc, Color.alpha(hintColor) / 255f + 0.15f) : hintColor);
-=======
-        if (k.hint != null) txt(c, k.hint, k.r - w * 0.2f, k.t + h * 0.2f, pHint, offHint, hintColor);
     }
 
     void drawMenu(Canvas c, int shadow, float rr, int accent, int onAccent) {
@@ -336,7 +330,6 @@ float offLetter, offMid, offSug, offPop;
             c.restore();
         }
         c.restore();
->>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/BoardView.java
     }
 
     /** Label colour for a letter key: neon colour on the symbols page when one is set. */
@@ -427,11 +420,8 @@ float offLetter, offMid, offSug, offPop;
     private void runSwipe(final boolean live) {
         final SwipeDecoder sd = swipe;
         if (sd == null || lis == null || gn < 2) return;
-<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/BoardView.java
-=======
         if (live) liveBusy = true;
         final boolean r = lay.ru;
->>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/BoardView.java
         final Lexicon lex = Lexicon.peek(lay.id);
         sd.setBias(ox(), oy());
         sd.setContractions("en".equals(lay.id));
@@ -760,11 +750,7 @@ float offLetter, offMid, offSug, offPop;
         if (k.type == T_BACK) {
             if (lis != null) lis.onBack();
             repSlot = s; repCount = 0; h.removeCallbacks(rep); h.postDelayed(rep, 400);
-<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/BoardView.java
-        } else if (k.alt != null || k.type == T_EMOJI || k.type == T_ENTER || (k.type == T_SPACE && incoAllowed)) h.postDelayed(lp[s], k.type == T_SPACE || k.type == T_ENTER ? 600 : lpMs);
-=======
-        } else if (k.alt != null || k.hint != null || k.type == T_EMOJI || k.type == T_ENTER || (k.type == T_SPACE && incoAllowed) || (k.type == T_PAGE && numLong && page == 0)) h.postDelayed(lp[s], k.type == T_SPACE || k.type == T_ENTER ? 600 : 350);
->>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/BoardView.java
+        } else if (k.alt != null || k.hint != null || k.type == T_EMOJI || k.type == T_ENTER || (k.type == T_SPACE && incoAllowed) || (k.type == T_PAGE && numLong && page == 0)) h.postDelayed(lp[s], k.type == T_SPACE || k.type == T_ENTER ? 600 : lpMs);
         invKey(k);
     }
 
@@ -810,20 +796,15 @@ float offLetter, offMid, offSug, offPop;
             fired[s] = true; buzz(HapticFeedbackConstants.LONG_PRESS); lis.onNumPad();
         } else if (k.type == T_EMOJI) {
             fired[s] = true; buzz(HapticFeedbackConstants.LONG_PRESS); lis.onEmojiKey(true);
-<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/BoardView.java
         } else if (k.alt != null) {
             fired[s] = true; buzz(HapticFeedbackConstants.LONG_PRESS); openMenu(s, k, KeyPlan.altItems(k.alt), false);
-=======
-        } else if (k.alt != null || k.hint != null) {
-            fired[s] = true; buzz(HapticFeedbackConstants.LONG_PRESS); openMenu(s, k, itemsOf(k), false);
->>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/BoardView.java
         }
     }
 
     void move(int id, float x, float y) {
         int s = slotOf(id);
         if (s < 0) return;
-<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/BoardView.java
+        curX[s] = x; curY[s] = y;
         if (menuOn && s == menuSlot) {
             // The default item stays selected while the finger rests on the key, so a plain long press
             // commits the key's own symbol instead of whatever cell happens to sit under the finger.
@@ -833,10 +814,6 @@ float offLetter, offMid, offSug, offPop;
             }
             int sel = menuSelAt(x, y); if (sel != menuSel) { menuSel = sel; invalidate(); } return;
         }
-=======
-        curX[s] = x; curY[s] = y;
-        if (menuOn && s == menuSlot) { int sel = menuSelAt(x, y); if (sel != menuSel) { menuSel = sel; invalidate(); } return; }
->>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/BoardView.java
         if (cursorMode[s]) { cursorStep(s, x, y); return; }
         Key cur = pk[s];
         if (cur != null && cur.type == T_SPACE && spaceLang) {
@@ -920,7 +897,6 @@ float offLetter, offMid, offSug, offPop;
             if (was) { release(s); used[s] = false; psug[s] = -1; invalidate(); return; }
         }
         if (psug[s] >= 0) {
-<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/BoardView.java
             int z0 = psug[s];
             if (z0 >= APP_ZONE && z0 < APP_ZONE + MAX_APPS && appDrag == z0 - APP_ZONE) {
                 // The icon followed the finger, so commit its new place even if it drifted off-slot.
@@ -940,13 +916,6 @@ float offLetter, offMid, offSug, offPop;
                     int item = MenuBar.id(z - 20);
                     if (item == Board.MENU_CLIP && micInMenu()) lis.onMic(); else lis.onMenu(item);
                 }
-=======
-            if (!fired[s] && y < stripBottomY() && lis != null && stripZoneAt(x) == psug[s]) {
-                int z = psug[s];
-                if (z == 10) setTools(!toolsOpen);
-                else if (z == 11) { if (micTop()) lis.onMic(); }
-                else if (z >= 20) { int mid = MenuBar.id(z - 20); if (mid != Board.MENU_UNDO && mid != Board.MENU_REDO) setTools(false); lis.onMenu(mid); }
->>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/BoardView.java
                 else if (clipText != null) lis.onClipTap(x > chipTapX());
                 else if (undoLabel != null) lis.onUndo();
                 else lis.onSuggest(z);
@@ -1111,7 +1080,6 @@ String clipDisp;
 
     boolean bb() { return bottomBar && numpad == 0 && !tablet; }
 
-<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/BoardView.java
     /** Vertical centre of the highest key of the given type, in the board's own coordinates, or -1. */
     float topYOf(int type) {
         float best = -1f;
@@ -1133,11 +1101,6 @@ String clipDisp;
     }
 
     void buzz(int c) { if (haptic) Haptic.tap(this, c); }
-=======
-    void buzz(int c) {
-        if (haptic) performHapticFeedback(c);
-    }
->>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/BoardView.java
 
     public void cancelTouches() {
         swGen++;
@@ -1308,11 +1271,7 @@ String clipDisp;
         menuB = k.t - d(8); menuT = menuB - rows * menuCellH;
         if (menuT < 0f) { menuB -= menuT; menuT = 0f; }
         if (gSlot == s) { gSlot = -1; gn = 0; gesturing = false; gKey = null; }
-<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/BoardView.java
         menuSlot = s; menuSel = 0; menuArmed = false; menuOn = true;
-=======
-        menuSlot = s; menuSel = sel0; menuOn = true;
->>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/BoardView.java
         menuAx = (k.l + k.r) / 2f; fx.reset(); menuP = 0f;
         invalidate();
     }

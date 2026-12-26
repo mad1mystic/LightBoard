@@ -17,15 +17,11 @@ final class MaterialView extends BoardView {
     /** Right/left edge reserved for both pinned buttons: outer slot + step + radius + breathing room. */
     private static final float PIN_EDGE_BOTH = 34 + PIN_STEP + PIN_R + 5;
 
-<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/MaterialView.java
 private boolean logoOn;
 
     private int spaceInk;
 
 MaterialView(Context c, Theme theme) {
-=======
-    MaterialView(Context c, Theme theme) {
->>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/MaterialView.java
         super(c);
         th = theme;
         den = c.getResources().getDisplayMetrics().density;
@@ -215,11 +211,7 @@ void draw0(Canvas c) {
         }
 
         float x0 = sx0(), x1 = sx1();
-<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/MaterialView.java
         if (toolsP > 0f) MenuBar.draw(c, pStroke, pFill, rf, x0, x1, cy, u, th.text, th.accent, onP, spP, toolsP, menuPressed(), micInMenu(), listening);
-=======
-        if (toolsP > 0f) MenuBar.draw(c, pStroke, pFill, rf, x0, x1, cy, u, th.text, th.accent, onP, spP, flP, toolsP, menuPressed());
->>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/MaterialView.java
         if (toolsP >= 1f || stripHidden) return;
         sp *= 1f - toolsP;
         if (clipText != null) {
@@ -263,13 +255,8 @@ void draw0(Canvas c) {
         int bc = borderOf(nk, nc), onN = nc == 0 ? 0 : (sg ? nc : Theme.onColor(nc));
         if (nc != 0) { base = sg ? signBody(nc) : nc; down = Theme.mix(nc, Color.BLACK, sg ? 0.7f : 0.3f); }
         float dy = (1f - pe) * d(4), sq = Shape.squeeze(round), kw2 = k.r - k.l, kh2 = k.b - k.t;
-<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/MaterialView.java
         float ix = kw2 > kh2 && kw2 <= 1.6f * kh2 ? (kw2 - kh2) * sq / 2f : 0f, iy = kh2 > kw2 ? (kh2 - kw2) * sq / 2f : 0f;
         float fb = ((keyBg || accent || nc != 0) && k.row != 5) ? pe : pe * k.p;
-=======
-        float ix = (kw2 > kh2 && kw2 <= 1.6f * kh2 ? (kw2 - kh2) * sq / 2f : 0f) + kw2 * (100 - padW) / 200f, iy = (kh2 > kw2 ? (kh2 - kw2) * sq / 2f : 0f) + kh2 * (100 - padH) / 200f;
-        float fb = ((keyBg || accent) && k.row != 5) ? pe : pe * k.p;
->>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/MaterialView.java
         if (fb > 0.01f) {
             pFill.setColor(Theme.fade(Theme.mix(base, down, k.p), fb));
             c.drawRoundRect(k.l + ix, k.t + dy + iy, k.r - ix, k.b + dy - iy, k.rad, k.rad, pFill);

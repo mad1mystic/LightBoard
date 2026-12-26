@@ -32,14 +32,9 @@ public final class VoiceActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         granted = res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED;
-<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/VoiceActivity.java
         if (granted) MysticLightIme.pokeVoice();
         else {
             Toast.makeText(this, KbText.t("Нужен доступ к микрофону для голосового ввода"), Toast.LENGTH_LONG).show();
-=======
-        if (!granted) {
-            Toast.makeText(this, L10n.t("Нужен доступ к микрофону для голосового ввода"), Toast.LENGTH_LONG).show();
->>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/VoiceActivity.java
             if (!shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)) {
                 try { startActivity(new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + getPackageName()))); } catch (RuntimeException ignored) { }
             }

@@ -18,11 +18,8 @@ final class KeyboardView extends BoardView {
         void onSpace();
         void onEnter();
         void onEmojiKey(boolean longPress);
-<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/KeyboardView.java
         void onHide();
-=======
-        void onNumPad();
->>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/KeyboardView.java
+        default void onNumPad() { }
         void onMic();
         void onSuggest(int i);
         void onApp(int i);
@@ -345,7 +342,6 @@ private float rowFactor(int row, long now) {
         txt(c, clipDisp, (l + r) / 2f, cy + (1f - sp) * d(4), pSug, offSug, Theme.fade(th.text, sp));
     }
 
-<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/KeyboardView.java
     private void drawMenu(Canvas c) {
         final boolean open = menuOn;
         float bp = MenuFx.body(menuP, open), sc = 0.5f + 0.5f * bp, a = Math.min(1f, menuP * 2.4f), rr = d(12);
@@ -373,9 +369,6 @@ private float rowFactor(int row, long now) {
     }
 
     float sx0() { return d(MARGIN) + (menuSwap ? stripSide() : d(34)); }
-=======
-    private float sx0() { return d(MARGIN) + (menuSwap ? (micTop() ? d(34) : 0f) : d(34)); }
->>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/KeyboardView.java
 
     private void drawSuggestions(Canvas c) {
         if (bare) return;
@@ -383,11 +376,7 @@ private float rowFactor(int row, long now) {
         if (toolsP < 1f) Icons.apps(c, pFill, rf, bx, by, den * 0.85f, Theme.fade(th.muted, 1f - toolsP));
         if (toolsP > 0f) {
             Icons.chevron(c, path, pStroke, bx, by, den, Theme.fade(th.muted, toolsP));
-<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/KeyboardView.java
             MenuBar.draw(c, pStroke, pFill, rf, sx0(), sx1() - d(6), by, den, th.text, th.accent, onP, spP, toolsP, menuPressed(), micInMenu(), listening);
-=======
-            MenuBar.draw(c, pStroke, pFill, rf, sx0(), sx1() - d(6), by, den, th.text, th.accent, onP, spP, flP, toolsP, menuPressed());
->>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/KeyboardView.java
         }
         // Edge slot first, inner slot one step towards the suggestions; clipright decides
         // which of the two pinned icons takes the edge.
@@ -455,13 +444,8 @@ private float rowFactor(int row, long now) {
         if (nc != 0) { base = sg ? signBody(nc) : nc; downC = Theme.mix(nc, Color.BLACK, sg ? 0.7f : 0.3f); }
 
         float sq = Shape.squeeze(round), kw2 = k.r - k.l, kh2 = k.b - k.t;
-<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/KeyboardView.java
         float ix = kw2 > kh2 && kw2 <= 1.6f * kh2 ? (kw2 - kh2) * sq / 2f : 0f, iy = kh2 > kw2 ? (kh2 - kw2) * sq / 2f : 0f;
         float fb = (keyBg || nc != 0 || (k.type == T_ENTER && enterLabel != null && numpad == 0)) ? fa : fa * k.p;
-=======
-        float ix = (kw2 > kh2 && kw2 <= 1.6f * kh2 ? (kw2 - kh2) * sq / 2f : 0f) + kw2 * (100 - padW) / 200f, iy = (kh2 > kw2 ? (kh2 - kw2) * sq / 2f : 0f) + kh2 * (100 - padH) / 200f;
-        float fb = (keyBg || (k.type == T_ENTER && enterLabel != null && numpad == 0)) ? fa : fa * k.p;
->>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/KeyboardView.java
         if (fb > 0.01f) {
             pFill.setColor(Theme.fade(th.shadow, fb));
             c.drawRoundRect(k.l + ix, k.t + d(1) + iy, k.r - ix, k.b + d(1) - iy, rk, rk, pFill);
@@ -519,17 +503,12 @@ private float rowFactor(int row, long now) {
     private void drawSpaceLabel(Canvas c, float cx, float cy, float fa, long now) {
         String cur = lay.space, prev = prevLay.space, name = lay.name;
         float t = langT == 0 ? 99999f : now - langT;
-<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/KeyboardView.java
-        int mc = spaceInk;
-        if (t >= 1250f) { txt(c, cur, cx, cy, pMid, offMid, Theme.fade(mc, fa)); return; }
-=======
         int mc = th.keyMuted;
         if (t >= 1250f) {
             if (logoOn) Icons.logo(c, path, pStroke, pFill, cx, cy, uu(), Theme.fade(mc, fa));
             else txt(c, cur, cx, cy, pMid, offMid, Theme.fade(mc, fa));
             return;
         }
->>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/KeyboardView.java
         if (t < 160f) {
             float f = t / 160f;
             txt(c, prev, cx, cy, pMid, offMid, Theme.fade(mc, fa * (1f - f)));

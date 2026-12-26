@@ -30,13 +30,9 @@ A lightweight, private keyboard for Android. Two designs (Material and an iOS-st
 - Reset buttons appear next to the height and width sliders as soon as their value changes
 - Circular search button in Settings to find any option and jump to its tab
 - Material panel and key colour sliders
-<<<<<<< HEAD
 - Neon colour presets per key: Shift, Tab, Enter, Spacebar, 123, comma and period
 - Period key can sit to the right of the comma or stay left of Enter (Look tab)
 - One-hand rail with resize, collapse and reset-width buttons
-=======
-- Adjustable corner radius of the keyboard itself
->>>>>>> upstream/main
 - Bottom bar with globe and microphone, language key, swappable icons
 - One-handed mode and split keyboard
 - Per-app overrides for the most important options
@@ -66,18 +62,13 @@ A lightweight, private keyboard for Android. Two designs (Material and an iOS-st
 
 ## Dictionaries
 
-<<<<<<< HEAD
 The built-in English dictionary carries the 52,446 most frequent words (every word with frequency 36 or more in the source list) so the APK stays compact; full dictionaries can be downloaded and imported below. Dictionaries are built on your device from frequency lists (one `word count` per line), in *Settings → Dictionaries*:
-=======
-Dictionaries are built on your device from any word list (one word per line, optionally with a frequency; Hunspell and CSV-like files work too), in *Settings → Dictionaries*:
->>>>>>> upstream/main
 
 1. **Download a dictionary** opens a source list in your browser (MysticLight itself has no network access).
 2. **Import a dictionary** builds the compact dictionary from the file you saved.
 
 The language is taken from the file name (for example `en_50k.txt`, or `hinglish_words.txt` for Hinglish) or detected from the words. Lists with counts are sorted by frequency, files up to 96 MB are accepted. After the import the source file can be deleted, the app keeps its own compact copy; every imported dictionary has a *Delete* button with a confirmation. Source licenses are listed in [`NOTICE`](NOTICE).
 
-<<<<<<< HEAD
 ## What's New in 1.4.0
 
 - Currency long-press set trimmed to `$ ₹ ¢ £ € ₿` in that order (removed `¥ ₴ ₸ ₺ ₩ ₪`).
@@ -97,32 +88,6 @@ The language is taken from the file name (for example `en_50k.txt`, or `hinglish
 - Fixed the slider touch bug that could change a value on a simple tap or while scrolling.
 - Dependency and backup hardening: `androidx.autofill` 1.3.0 and explicit data-extraction rules.
 - GitHub Actions CI (tests, lint, debug APK) and a signed release workflow.
-=======
-## What's new in 1.4.0
-
-- **Number pad:** hold *?123* and a number pad slides out next to the keyboard.
-- **Swipe typing:** candidate words appear on the suggestion bar while you swipe; a word you deleted right after a swipe is not offered again by the next swipe; every word the keyboard remembered (including your corrections) is understood by swipe typing.
-- **Autocorrection:** noticeably more accurate, words that exist in the dictionary are never split.
-- **Emoji:** the missing popular emoji (👍 🙏 👋 💪 and others) are back.
-- **Vietnamese Telex** and **AZERTY / QWERTZ / QWERTY** choice for Latin layouts; both appear in *Start* only when a matching language is enabled.
-- **Undo** and **Redo** buttons for the toolbar (*Menu button order*).
-- **Auto-backup** of settings, learned words and clipboard to a folder you choose, encrypted with your password.
-- **Fonts:** any system font, separately for settings and for the keyboard.
-- **Settings:** a dot on every slider marks the default value; a collapsible *Reset settings* list in *More*; the app theme and palette change with a smooth cross-fade.
-- **Search** across all settings.
-- Fixes: stale screenshot chip, unused code and the `androidx.autofill` dependency removed.
-- **GIF** tab in the emoji panel: your own GIF folder (*Data*), short silent videos are supported too; an "Emoji / GIF" switch and a choice of what opens first (*Input*).
-- **Key sounds:** 12 styles to choose from.
-- **Suggestions** use the two previous words and remember more combinations.
-- **Dictionaries** take much less space and support words with an apostrophe (add the dictionary again to get this).
-- **Emoji search:** a wider field, and the button glides to the middle of the row.
-- A highlighted reset-everything button, own password visibility icons.
-- Fixes: letter order during fast typing and after a swipe, deleting composite emoji, the space before closing quotes and brackets, duplicate emoji in search, restoring the menu button order from a backup.
-- **Sounds:** a shorter click that starts faster.
-- **Voice input:** third-party engines decide themselves when to stop recording.
-- A suggestion after a full stop is inserted with a space; unchecked words no longer get into the personal dictionary; backups keep apostrophes and hyphens in hidden words; number pad, emoji and clipboard do not vibrate when vibration is off.
-- **Size:** translations are packed tighter, unused code removed.
->>>>>>> upstream/main
 
 ## Build
 
