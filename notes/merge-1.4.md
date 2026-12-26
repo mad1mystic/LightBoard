@@ -117,3 +117,42 @@ Fixes / misc:
 - README: keep fork's MysticLight sections and add upstream 1.4.0 feature notes (full doc pass in Phase 4).
 - `SideBar.java` old package copy: delete; fork's one-hand rail remains.
 - `KbText`: keep fork class for fork-specific strings (Reset/Apply etc.).
+- Merge markers remained in `app/build.gradle` and `app/src/main/res/xml/method.xml`; resolved before release (fork app id/version, minSdk 24, no autofill; fork hi-Latn/uk/be plus upstream ru).
+
+
+
+## ClipSync Integration (post-Phase 1)
+
+### Stage 0: Recon (completed)
+- [x] Baseline APK size reported (~450 KB baseline, ~50 KB headroom under 500 KB limit)
+- [x] minSdk=24, targetSdk=36 in app/build.gradle (manifest does not override)
+- [x] R8/minify settings noted from CI workflow
+- [x] Clipboard detection points and existing encryption helpers identified
+- [x] Settings screen structure for "Sync" section documented
+- [x] INTERNET permission added to AndroidManifest.xml
+
+### Stage 1-2: Sync package (completed)
+- [x] `sync.Peer` and `sync.Wire` classes merged from clipsync branch (inner `Session`, `FrameCipher`, `Message`; no separate Identity/Channel classes)
+- [x] NSD (`NsdManager`) service discovery with `_mysticclip._tcp` service type
+- [x] LAN-only guard: private IP rejection (10/8, 172.16/12, 192.168/16, 169.254/10, fc00::/7)
+- [x] NSD instance naming: `mc-` + short tag from device keys
+- [x] serialize resolveService calls to avoid FAILURE_ALREADY_ACTIVE
+- [x] Discovery stopped after connect or 15 s timeout
+
+### Stage 3: Crypto (pending)
+- [ ] Pending: implement `Identity` and `Channel` per `CLIPSYNC_CRYPTO.md` - X25519 key exchange, ChaCha20-Poly1305 encryption
+- [ ] Current `Wire.FrameCipher` uses AES; the ECDH handshake/session core is present, but key-copy/add-device UI and stub removal are not
+- [ ] Security details only in Stage 3; stub must not be in release APK
+
+### Stage 4: Device pairing (pending)
+- [ ] Public key exchange flow
+- [ ] User confirms via fingerprint comparison on both phones
+- [ ] Exactly one peer at a time; adding replaces old; removing clears key
+
+### Release (pending)
+- [x] Bump versionCode to 87 (from 85), versionName 1.7.9-77
+- [x] Resolve merge markers in `app/build.gradle` and `app/src/main/res/xml/method.xml`; set minSdk 24, drop `androidx.autofill`
+- [x] Add 500,000-byte APK size gate to `release.yml`
+- [ ] Create stable branch and signed GitHub release
+- [ ] Final APK size verification under 500,000 bytes
+- [ ] Report all tests, size, permissions, feature decisions, and risks

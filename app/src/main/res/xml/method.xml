@@ -3,15 +3,10 @@
     android:supportsSwitchingToNextInputMethod="true"
     android:supportsInlineSuggestions="true">
     <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="en_US" android:imeSubtypeMode="keyboard" android:isAsciiCapable="true"/>
-<<<<<<< HEAD
     <subtype android:label="@string/subtype_hinglish" android:imeSubtypeLocale="hi-Latn" android:imeSubtypeMode="keyboard" android:isAsciiCapable="true"/>
     <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="uk_UA" android:imeSubtypeMode="keyboard" android:isAsciiCapable="false"/>
     <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="be_BY" android:imeSubtypeMode="keyboard" android:isAsciiCapable="false"/>
-=======
     <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="ru_RU" android:imeSubtypeMode="keyboard"/>
-    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="uk_UA" android:imeSubtypeMode="keyboard"/>
-    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="be_BY" android:imeSubtypeMode="keyboard"/>
->>>>>>> upstream/main
     <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="de_DE" android:imeSubtypeMode="keyboard" android:isAsciiCapable="true"/>
     <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="fr_FR" android:imeSubtypeMode="keyboard" android:isAsciiCapable="true"/>
     <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="es_ES" android:imeSubtypeMode="keyboard" android:isAsciiCapable="true"/>

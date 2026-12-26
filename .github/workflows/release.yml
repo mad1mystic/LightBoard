@@ -120,6 +120,22 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Enforce 500,000-byte APK size gate
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set -e
+          apk="dist/MysticLight-$VERSION.apk"
+          size=$(stat -c %s "$apk")
+          limit=500000
+          echo "APK size: $size bytes (limit: $limit)"
+          if [ "$size" -gt "$limit" ]; then
+            echo "::error::APK is $size bytes, over the $limit-byte limit by $((size - limit)) bytes."
+            echo "Top contributors:" >&2
+            unzip -lv "$apk" | sort -k3 -n -r | head -n 15 >&2
+            exit 1
+          fi
+
       - name: Remove signing material
         if: always()
         run: rm -f keystore.properties "$RUNNER_TEMP/mysticlight.jks"
