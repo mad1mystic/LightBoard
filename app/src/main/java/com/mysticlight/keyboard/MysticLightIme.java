@@ -450,6 +450,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     private final java.util.HashMap<String, String[]> appsMap = new java.util.HashMap<>();
     private android.net.Uri imgUri;
     private android.net.Uri shotDone;
+    {
         state = getSharedPreferences("lbs", MODE_PRIVATE);
         if (state.contains("sms_code")) state.edit().remove("sms_code").remove("sms_time").apply();
         Ui.migrateGlobal(getSharedPreferences("lb", MODE_PRIVATE));
@@ -465,6 +466,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         swipe = new SwipeDecoder();
         swipe.setLearner(learner);
         emoji = null; emojiShown = false; emojiSearch = false; clipPanel = null; clipShown = false; side = null; num = null; numOpen = false; ohApplied = -1; ohMode = 0; autofill = null; bgView = null; bgLoaded = 0L;
+    }
         if (r == null || fill == null || Build.VERSION.SDK_INT < 35 || r.getHeight() <= 0) return;
         int pp = cfg.getInt("panelPct", Ui.defPanelPct(material)), kp = cfg.getInt("keyPct", 100);
         if (material) { gtheme.setMaterial(this, darkNow, schemeNow(), colorOf(0), colorOf(1), colorOf(2), colorOf(3), pp, kp); changed = true; }
