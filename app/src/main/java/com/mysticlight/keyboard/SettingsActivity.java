@@ -2772,5 +2772,4 @@ public final class SettingsActivity extends Activity {
             cv.drawCircle(lx, ly, lr, sp);
             cv.drawLine(lx + lr * 0.72f, ly + lr * 0.72f, lx + lr * 1.30f, ly + lr * 1.30f, sp);
         }
-    }
 }

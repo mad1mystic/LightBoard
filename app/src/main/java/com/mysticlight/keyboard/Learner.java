@@ -362,4 +362,3 @@ final class Learner {
     }
 
     synchronized void clear() { words.clear(); pairs.clear(); user.clear(); own.clear(); wordsDirty = pairsDirty = userDirty = ownDirty = false; }
-}
