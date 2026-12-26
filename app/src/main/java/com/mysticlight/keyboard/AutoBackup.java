@@ -43,7 +43,7 @@ final class AutoBackup {
                 try { os = cr.openOutputStream(doc, "wt"); } catch (Exception e) { os = null; }
             }
             if (os == null) {
-                doc = DocumentsContract.createDocument(cr, DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree)), "application/octet-stream", "lightboard-auto.lbk");
+                doc = DocumentsContract.createDocument(cr, DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree)), "application/octet-stream", "mysticlight-auto.lbk");
                 if (doc == null) return;
                 os = cr.openOutputStream(doc, "wt");
             }

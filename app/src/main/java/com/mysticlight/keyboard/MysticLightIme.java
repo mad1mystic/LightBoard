@@ -461,6 +461,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         split = state.getBoolean("split", false);
     floating = state.getBoolean("floating", false);
         if (bootLocked) learnLocked = true; else loadLearned();
+        if (!bootLocked) AutoBackup.maybeRun(this, cfg, state);
         swipe = new SwipeDecoder();
         swipe.setLearner(learner);
         emoji = null; emojiShown = false; emojiSearch = false; clipPanel = null; clipShown = false; side = null; num = null; numOpen = false; ohApplied = -1; ohMode = 0; autofill = null; bgView = null; bgLoaded = 0L;
