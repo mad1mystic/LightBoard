@@ -8,7 +8,7 @@ final class Theme {
     static final int ACCENT = Color.rgb(0, 122, 255), ACCENT_DOWN = Color.rgb(0, 98, 214);
 
     boolean dark, blur;
-    int panelPct = 60;
+    int panelPct = 60, keyPct = 100;
     int key, keyDown, spec, specDown, space, text, muted, div, shadow, pop, panelTop, panelBot;
     int accent = ACCENT, onAccent = Color.WHITE;
     int panelHue, panelInt, keyHue, keyInt, keyText, keyMuted;
@@ -18,11 +18,11 @@ final class Theme {
 
     Theme() { update(); }
 
-    boolean set(boolean dark, boolean blur, int panelPct) { return set(dark, blur, panelPct, 0, 0, 0, 0); }
+    boolean set(boolean dark, boolean blur, int panelPct) { return set(dark, blur, panelPct, 0, 0, 0, 0, 100); }
 
-    boolean set(boolean dark, boolean blur, int panelPct, int pHue, int pInt, int kHue, int kInt) {
-        if (this.dark == dark && this.blur == blur && this.panelPct == panelPct && panelHue == pHue && panelInt == pInt && keyHue == kHue && keyInt == kInt) return false;
-        this.dark = dark; this.blur = blur; this.panelPct = panelPct;
+    boolean set(boolean dark, boolean blur, int panelPct, int pHue, int pInt, int kHue, int kInt, int keyPct) {
+        if (this.dark == dark && this.blur == blur && this.panelPct == panelPct && this.keyPct == keyPct && panelHue == pHue && panelInt == pInt && keyHue == kHue && keyInt == kInt) return false;
+        this.dark = dark; this.blur = blur; this.panelPct = panelPct; this.keyPct = keyPct;
         panelHue = pHue; panelInt = pInt; keyHue = kHue; keyInt = kInt;
         update();
         return true;
@@ -156,7 +156,7 @@ final class Theme {
     }
 
     private void update() {
-        int pa = blur ? Math.round(255f * panelPct / 100f) : 250;
+        int pa = Math.round(255f * panelPct / 100f);
         if (dark) {
             panelTop = Color.argb(pa, 46, 48, 60);
             panelBot = Color.argb(Math.min(255, pa + 10), 36, 38, 48);
@@ -182,6 +182,13 @@ final class Theme {
         }
         keyText = text; keyMuted = muted;
         if (panelInt > 0 || keyInt > 0) tint();
+        fadeKeys();
+    }
+
+    private void fadeKeys() {
+        if (keyPct >= 100) return;
+        float f = keyPct / 100f;
+        key = fade(key, f); space = fade(space, f); spec = fade(spec, f); keyDown = fade(keyDown, f); specDown = fade(specDown, f);
     }
 
     static int fade(int c, float f) {
@@ -219,10 +226,13 @@ final class Theme {
         }
     }
 
-    void setMaterial(Context c, boolean dark, String scheme) { setMaterial(c, dark, scheme, 0, 0, 0, 0); }
+    boolean setMaterial(Context c, boolean dark, String scheme) { return setMaterial(c, dark, scheme, 0, 0, 0, 0, 100, 100); }
 
-    void setMaterial(Context c, boolean dark, String scheme, int pHue, int pInt, int kHue, int kInt) {
-        this.dark = dark; this.blur = false;
+    private int sig() { return java.util.Arrays.hashCode(new int[]{dark ? 1 : 0, panelPct, keyPct, panelTop, panelBot, key, spec, text, muted, div, accent, onAccent, panelHue, panelInt, keyHue, keyInt}); }
+
+    boolean setMaterial(Context c, boolean dark, String scheme, int pHue, int pInt, int kHue, int kInt, int panelPct, int keyPct) {
+        int h0 = sig();
+        this.dark = dark; this.blur = false; this.panelPct = panelPct; this.keyPct = keyPct;
         int panel, keyC, specC, txt, mut, dv, acc, onAcc;
         if (dark) {
             panel = Color.rgb(27, 28, 32); keyC = Color.rgb(52, 54, 59); specC = Color.rgb(68, 71, 78);
@@ -264,5 +274,8 @@ final class Theme {
         keyText = txt; keyMuted = mut;
         panelHue = pHue; panelInt = pInt; keyHue = kHue; keyInt = kInt;
         if (pInt > 0 || kInt > 0) tint();
+        if (panelPct < 100) { panelTop = fade(panelTop, panelPct / 100f); panelBot = fade(panelBot, panelPct / 100f); }
+        fadeKeys();
+        return sig() != h0;
     }
 }

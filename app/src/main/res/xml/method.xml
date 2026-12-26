@@ -3,9 +3,15 @@
     android:supportsSwitchingToNextInputMethod="true"
     android:supportsInlineSuggestions="true">
     <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="en_US" android:imeSubtypeMode="keyboard" android:isAsciiCapable="true"/>
+<<<<<<< HEAD
     <subtype android:label="@string/subtype_hinglish" android:imeSubtypeLocale="hi-Latn" android:imeSubtypeMode="keyboard" android:isAsciiCapable="true"/>
     <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="uk_UA" android:imeSubtypeMode="keyboard" android:isAsciiCapable="false"/>
     <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="be_BY" android:imeSubtypeMode="keyboard" android:isAsciiCapable="false"/>
+=======
+    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="ru_RU" android:imeSubtypeMode="keyboard"/>
+    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="uk_UA" android:imeSubtypeMode="keyboard"/>
+    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="be_BY" android:imeSubtypeMode="keyboard"/>
+>>>>>>> upstream/main
     <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="de_DE" android:imeSubtypeMode="keyboard" android:isAsciiCapable="true"/>
     <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="fr_FR" android:imeSubtypeMode="keyboard" android:isAsciiCapable="true"/>
     <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="es_ES" android:imeSubtypeMode="keyboard" android:isAsciiCapable="true"/>
@@ -24,8 +30,8 @@
     <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="nb_NO" android:imeSubtypeMode="keyboard" android:isAsciiCapable="true"/>
     <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="fi_FI" android:imeSubtypeMode="keyboard" android:isAsciiCapable="true"/>
     <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="id_ID" android:imeSubtypeMode="keyboard" android:isAsciiCapable="true"/>
-    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="el_GR" android:imeSubtypeMode="keyboard" android:isAsciiCapable="false"/>
-    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="he_IL" android:imeSubtypeMode="keyboard" android:isAsciiCapable="false"/>
+    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="el_GR" android:imeSubtypeMode="keyboard"/>
+    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="he_IL" android:imeSubtypeMode="keyboard"/>
     <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="ca_ES" android:imeSubtypeMode="keyboard" android:isAsciiCapable="true"/>
     <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="et_EE" android:imeSubtypeMode="keyboard" android:isAsciiCapable="true"/>
     <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="lv_LV" android:imeSubtypeMode="keyboard" android:isAsciiCapable="true"/>
@@ -41,12 +47,12 @@
     <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="gl_ES" android:imeSubtypeMode="keyboard" android:isAsciiCapable="true"/>
     <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="vi_VN" android:imeSubtypeMode="keyboard" android:isAsciiCapable="true"/>
     <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="bs_BA" android:imeSubtypeMode="keyboard" android:isAsciiCapable="true"/>
-    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="bg_BG" android:imeSubtypeMode="keyboard" android:isAsciiCapable="false"/>
-    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="sr_RS" android:imeSubtypeMode="keyboard" android:isAsciiCapable="false"/>
-    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="mk_MK" android:imeSubtypeMode="keyboard" android:isAsciiCapable="false"/>
-    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="kk_KZ" android:imeSubtypeMode="keyboard" android:isAsciiCapable="false"/>
-    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="ar" android:imeSubtypeMode="keyboard" android:isAsciiCapable="false"/>
-    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="fa" android:imeSubtypeMode="keyboard" android:isAsciiCapable="false"/>
+    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="bg_BG" android:imeSubtypeMode="keyboard"/>
+    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="sr_RS" android:imeSubtypeMode="keyboard"/>
+    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="mk_MK" android:imeSubtypeMode="keyboard"/>
+    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="kk_KZ" android:imeSubtypeMode="keyboard"/>
+    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="ar" android:imeSubtypeMode="keyboard"/>
+    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="fa" android:imeSubtypeMode="keyboard"/>
     <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="br" android:imeSubtypeMode="keyboard" android:isAsciiCapable="true"/>
     <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="cy" android:imeSubtypeMode="keyboard" android:isAsciiCapable="true"/>
     <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="ga" android:imeSubtypeMode="keyboard" android:isAsciiCapable="true"/>
@@ -68,24 +74,24 @@
     <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="mi" android:imeSubtypeMode="keyboard" android:isAsciiCapable="true"/>
     <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="fy" android:imeSubtypeMode="keyboard" android:isAsciiCapable="true"/>
     <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="tk" android:imeSubtypeMode="keyboard" android:isAsciiCapable="true"/>
-    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="ky" android:imeSubtypeMode="keyboard" android:isAsciiCapable="false"/>
-    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="mn" android:imeSubtypeMode="keyboard" android:isAsciiCapable="false"/>
-    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="tg" android:imeSubtypeMode="keyboard" android:isAsciiCapable="false"/>
-    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="tt" android:imeSubtypeMode="keyboard" android:isAsciiCapable="false"/>
-    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="ba" android:imeSubtypeMode="keyboard" android:isAsciiCapable="false"/>
-    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="ce" android:imeSubtypeMode="keyboard" android:isAsciiCapable="false"/>
-    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="cv" android:imeSubtypeMode="keyboard" android:isAsciiCapable="false"/>
-    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="os" android:imeSubtypeMode="keyboard" android:isAsciiCapable="false"/>
-    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="ab" android:imeSubtypeMode="keyboard" android:isAsciiCapable="false"/>
-    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="kv" android:imeSubtypeMode="keyboard" android:isAsciiCapable="false"/>
-    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="hy" android:imeSubtypeMode="keyboard" android:isAsciiCapable="false"/>
-    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="ka" android:imeSubtypeMode="keyboard" android:isAsciiCapable="false"/>
-    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="th" android:imeSubtypeMode="keyboard" android:isAsciiCapable="false"/>
-    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="hi" android:imeSubtypeMode="keyboard" android:isAsciiCapable="false"/>
-    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="bn" android:imeSubtypeMode="keyboard" android:isAsciiCapable="false"/>
-    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="ta" android:imeSubtypeMode="keyboard" android:isAsciiCapable="false"/>
-    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="te" android:imeSubtypeMode="keyboard" android:isAsciiCapable="false"/>
-    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="ml" android:imeSubtypeMode="keyboard" android:isAsciiCapable="false"/>
-    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="si" android:imeSubtypeMode="keyboard" android:isAsciiCapable="false"/>
-    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="ur" android:imeSubtypeMode="keyboard" android:isAsciiCapable="false"/>
+    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="ky" android:imeSubtypeMode="keyboard"/>
+    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="mn" android:imeSubtypeMode="keyboard"/>
+    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="tg" android:imeSubtypeMode="keyboard"/>
+    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="tt" android:imeSubtypeMode="keyboard"/>
+    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="ba" android:imeSubtypeMode="keyboard"/>
+    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="ce" android:imeSubtypeMode="keyboard"/>
+    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="cv" android:imeSubtypeMode="keyboard"/>
+    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="os" android:imeSubtypeMode="keyboard"/>
+    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="ab" android:imeSubtypeMode="keyboard"/>
+    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="kv" android:imeSubtypeMode="keyboard"/>
+    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="hy" android:imeSubtypeMode="keyboard"/>
+    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="ka" android:imeSubtypeMode="keyboard"/>
+    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="th" android:imeSubtypeMode="keyboard"/>
+    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="hi" android:imeSubtypeMode="keyboard"/>
+    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="bn" android:imeSubtypeMode="keyboard"/>
+    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="ta" android:imeSubtypeMode="keyboard"/>
+    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="te" android:imeSubtypeMode="keyboard"/>
+    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="ml" android:imeSubtypeMode="keyboard"/>
+    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="si" android:imeSubtypeMode="keyboard"/>
+    <subtype android:label="@string/subtype_generic" android:imeSubtypeLocale="ur" android:imeSubtypeMode="keyboard"/>
 </input-method>

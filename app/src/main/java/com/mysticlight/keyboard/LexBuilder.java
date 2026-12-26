@@ -17,7 +17,7 @@ import java.util.Locale;
 final class LexBuilder {
     private LexBuilder() { }
 
-    static final int MAGIC = 0x4C455834;
+    static final int MAGIC = 0x4C455835, MAGIC_V4 = 0x4C455834;
 
     static int sc(char c) {
         if ((c >= 'a' && c <= 'z') || (c >= 0xC0 && c <= 0x24F) || (c >= 0x1E00 && c <= 0x1EFF)) return 1;
@@ -43,10 +43,12 @@ final class LexBuilder {
         return t == Character.NON_SPACING_MARK || t == Character.COMBINING_SPACING_MARK;
     }
 
+    static boolean joiner(char c) { return c == '-' || c == '\''; }
+
     private static boolean ok(String w, int script, int rank) {
         int n = w.length();
         if (n < 1 || n > 24 || (n == 1 && rank > 300)) return false;
-        for (int i = 0; i < n; i++) { char c = w.charAt(i); if (c >= 0x2000 || !(Character.isLetter(c) || (script >= 8 && mark(c))) || sc(c) != script) return false; }
+        for (int i = 0; i < n; i++) { char c = w.charAt(i); if (joiner(c) && i > 0 && i < n - 1 && !joiner(w.charAt(i - 1))) continue; if (c >= 0x2000 || !(Character.isLetter(c) || (script >= 8 && mark(c))) || sc(c) != script) return false; }
         return true;
     }
 
@@ -89,15 +91,17 @@ final class LexBuilder {
         String line;
         int rank = 0, lines = 0;
         while (words.size() < cap && lines++ < MAX_LINES && (line = readLine(br)) != null) {
-            int sp = line.indexOf(' ');
-            String w = (sp < 0 ? line : line.substring(0, sp)).trim().toLowerCase(Locale.ROOT);
+            if (lines == 1 && !line.isEmpty() && line.charAt(0) == '\uFEFF') line = line.substring(1);
+            int sp = -1;
+            for (int q = 0; q < line.length() && sp < 0; q++) { char ch = line.charAt(q); if (ch == ' ' || ch == '\t' || ch == ',' || ch == ';' || ch == '/') sp = q; }
+            String w = (sp < 0 ? line : line.substring(0, sp)).replace("\"", "").trim().toLowerCase(Locale.ROOT).replace('\u2019', '\'').replace('\u02BC', '\'');
             long cv = -1L;
-            if (sp > 0) { try { cv = Long.parseLong(line.substring(sp + 1).trim()); } catch (NumberFormatException e) { cv = -1L; } }
+            if (sp > 0) { try { cv = Long.parseLong(line.substring(sp + 1).replace("\"", "").trim()); } catch (NumberFormatException e) { cv = -1L; } }
             rank++;
             if (ok(w, script, rank) && seen.add(w)) {
                 words.add(w); cn.add(cv);
                 if (cv < 0L) allCnt = false;
-                else { if (cv > prevC) { unsorted = true; cap = 1_500_000; } prevC = cv; }
+                else { if (cv > prevC) { unsorted = true; cap = 500_000; } prevC = cv; }
             }
         }
         if (allCnt && unsorted) {
@@ -145,21 +149,24 @@ final class LexBuilder {
             fr[k] = (byte) Math.max(1, 255 - (int) Math.round(14 * Math.log(i + 1) / Math.log(2)));
             int p = 0, mm = Math.min(w.length(), prev.length());
             while (p < mm && w.charAt(p) == prev.charAt(p)) p++;
-            pl.write(p);
+            int tail = w.length() - p;
+            pl.write((Math.min(p, 15) << 4) | (tail < 16 ? tail : 0));
+            if (p >= 15) pl.write(p - 15);
+            if (tail >= 16) pl.write(tail);
             for (int j = p; j < w.length(); j++) pl.write(idx[w.charAt(j)]);
-            pl.write(0);
             total += w.length();
             prev = w;
         }
         File tmp = new File(out.getPath() + ".tmp");
         boolean done = false;
-        try (DataOutputStream o = new DataOutputStream(new java.io.BufferedOutputStream(new FileOutputStream(tmp), 1 << 16))) {
-            o.writeInt(MAGIC); o.writeInt(n); o.writeInt(total); o.writeInt(pl.size());
-            o.writeByte(m);
-            for (char c : alpha) o.writeChar(c);
-            o.write(fr);
-            pl.writeTo(o);
-            o.flush();
+        try {
+            try (DataOutputStream o = new DataOutputStream(new java.io.BufferedOutputStream(new java.util.zip.GZIPOutputStream(new FileOutputStream(tmp), 1 << 14), 1 << 15))) {
+                o.writeInt(MAGIC); o.writeInt(n); o.writeInt(total); o.writeInt(pl.size());
+                o.writeByte(m);
+                for (char c : alpha) o.writeChar(c);
+                o.write(fr);
+                pl.writeTo(o);
+            }
             done = true;
         } finally { if (!done) tmp.delete(); }
         if (!tmp.renameTo(out)) { tmp.delete(); throw new IOException("cannot rename"); }

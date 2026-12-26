@@ -1,5 +1,6 @@
 -allowaccessmodification
 -repackageclasses ''
+-overloadaggressively
 
 -assumenosideeffects class android.util.Log {
     public static int v(...);

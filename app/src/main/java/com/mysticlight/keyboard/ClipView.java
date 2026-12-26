@@ -7,7 +7,6 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Shader;
-import android.graphics.Typeface;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
@@ -73,7 +72,7 @@ final class ClipView extends View {
     private int[] sIdx = new int[0];
     private float offText, offHead;
 
-    private final Runnable frame = new Runnable() { @Override public void run() { step(); } };
+    private final Runnable frame = () -> { step(); };
 
     ClipView(Context c, Theme theme, int heightPx) {
         super(c);
@@ -83,7 +82,7 @@ final class ClipView extends View {
         pStroke.setStyle(Paint.Style.STROKE); pStroke.setStrokeWidth(1.6f * den);
         pStroke.setStrokeCap(Paint.Cap.ROUND); pStroke.setStrokeJoin(Paint.Join.ROUND);
         pText.setTextSize(14.5f * den);
-        pHead.setTextSize(15f * den); pHead.setTypeface(Typeface.DEFAULT_BOLD); pHead.setTextAlign(Paint.Align.CENTER);
+        pHead.setTextSize(15f * den); pHead.setTypeface(Ui.kBold()); pHead.setTextAlign(Paint.Align.CENTER);
         Paint.FontMetrics f = pText.getFontMetrics(); offText = -(f.ascent + f.descent) / 2f;
         f = pHead.getFontMetrics(); offHead = -(f.ascent + f.descent) / 2f;
     }
@@ -92,7 +91,15 @@ final class ClipView extends View {
 
     void setSwipe(boolean on, boolean deleteLeft) { swipeOn = on; delLeft = deleteLeft; }
 
+<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/ClipView.java
     void themeChanged() { shaderH = 0; makeShader(); invalidate(); }
+=======
+    private float bd = 1f;
+
+    void setBackdrop(boolean on) { float v = on ? Board.BACKDROP : 1f; if (bd != v) { bd = v; makeShader(); invalidate(); } }
+
+    void themeChanged() { makeShader(); invalidate(); }
+>>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/ClipView.java
 
     void open(ClipStore s, boolean historyOn) {
         store = s; enabled = historyOn;
@@ -108,11 +115,16 @@ final class ClipView extends View {
 
     private int shaderH;
     private void makeShader() {
+<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/ClipView.java
         // Built once at full height: a shorter (search) panel just shows the top
         // portion of the same gradient. Never rebuilt per resize frame.
         if (H == 0 || shaderH == fixedH) return;
         shaderH = fixedH;
         pPanel.setShader(new LinearGradient(0, 0, 0, fixedH, th.panelTop, th.panelBot, Shader.TileMode.CLAMP));
+=======
+        if (H == 0) return;
+        pPanel.setShader(new LinearGradient(0, 0, 0, H, Theme.fade(th.panelTop, bd), Theme.fade(th.panelBot, bd), Shader.TileMode.CLAMP));
+>>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/ClipView.java
     }
 
     @Override protected void onMeasure(int w, int h) {
@@ -346,6 +358,7 @@ final class ClipView extends View {
         float rad = Ui.panelR * den;
         c.drawRoundRect(0, 0, W, H + rad, rad, rad, pPanel);
         boolean has = store != null && store.size() > 0;
+<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/ClipView.java
         if (searchP > 0.01f) {
             drawSearchHeader(c);
         } else {
@@ -379,11 +392,17 @@ final class ClipView extends View {
                 pStroke.setStrokeWidth(sw0);
             }
         }
+=======
+        pill(c, abcR, B_ABC, th.muted, "ABC");
+        pHead.setColor(th.text); pHead.setTextAlign(Paint.Align.CENTER);
+        c.drawText(L10n.t("Буфер обмена"), W / 2f, HEAD_H * den / 2f + offHead, pHead);
+        if (has && enabled) pill(c, clrR, B_CLEAR, th.muted, L10n.t("Очистить"));
+>>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/ClipView.java
         if (!enabled) {
-            String[] l1 = wrap(KbText.t("История буфера выключена"), W - 48 * den);
+            String[] l1 = wrap(L10n.t("История буфера выключена"), W - 48 * den);
             float lh = LINE * den, bh = 42 * den, gap = 16 * den;
             pHead.setTextAlign(Paint.Align.CENTER);
-            String label = KbText.t("Включить");
+            String label = L10n.t("Включить историю");
             float bw = Math.max(130 * den, pHead.measureText(label) + 48 * den);
             float y = (HEAD_H * den + H) / 2f - (l1.length * lh + gap + bh) / 2f + lh / 2f;
             pText.setTextAlign(Paint.Align.CENTER);
@@ -404,8 +423,8 @@ final class ClipView extends View {
             return;
         }
         if (!has && gN == 0) {
-            String msg = KbText.t("Скопированное появится здесь");
-            String sub = KbText.t("Закреплённые записи хранятся всегда");
+            String msg = L10n.t("Скопированное появится здесь");
+            String sub = L10n.t("Закреплённые записи хранятся всегда");
             float maxW = W - 48 * den;
             String[] l1 = wrap(msg, maxW), l2 = sub.isEmpty() ? new String[0] : wrap(sub, maxW);
             float lh = LINE * den, gap = l2.length > 0 ? 8 * den : 0f;
@@ -471,21 +490,21 @@ final class ClipView extends View {
         pFill.setColor(fade(th.panelBot, confP));
         c.drawRoundRect(cardR, 0f, 0f, pFill);
         pHead.setTextAlign(Paint.Align.CENTER); pHead.setColor(fade(th.text, confP));
-        c.drawText(KbText.t("Очистить историю?"), cardR.centerX(), cardR.top + 30 * den + offHead, pHead);
+        c.drawText(L10n.t("Очистить историю?"), cardR.centerX(), cardR.top + 30 * den + offHead, pHead);
         pText.setTextAlign(Paint.Align.CENTER); pText.setColor(fade(th.muted, confP));
-        c.drawText(KbText.t("Закреплённые записи останутся"), cardR.centerX(), cardR.top + 58 * den + offText, pText);
+        c.drawText(L10n.t("Закреплённые записи останутся"), cardR.centerX(), cardR.top + 58 * den + offText, pText);
         pText.setTextAlign(Paint.Align.LEFT);
         float rr = 0f;
         float pc = pressBtn == B_CANCEL ? pressP : 0f, po = pressBtn == B_OK ? pressP : 0f;
         pFill.setColor(fade(pc > 0.01f ? th.keyDown : th.key, confP));
         c.drawRoundRect(cancelR, rr, rr, pFill);
         pHead.setColor(fade(th.text, confP));
-        c.drawText(KbText.t("Отмена"), cancelR.centerX(), cancelR.centerY() + offHead, pHead);
+        c.drawText(L10n.t("Отмена"), cancelR.centerX(), cancelR.centerY() + offHead, pHead);
         pFill.setColor(fade(RED, confP));
         c.drawRoundRect(okR, rr, rr, pFill);
         if (po > 0.01f) { pFill.setColor(fade(0x33000000, confP * po)); c.drawRoundRect(okR, rr, rr, pFill); }
         pHead.setColor(fade(0xFFFFFFFF, confP));
-        c.drawText(KbText.t("Очистить"), okR.centerX(), okR.centerY() + offHead, pHead);
+        c.drawText(L10n.t("Очистить"), okR.centerX(), okR.centerY() + offHead, pHead);
         c.restore();
     }
 

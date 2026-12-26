@@ -17,17 +17,21 @@ final class MaterialView extends BoardView {
     /** Right/left edge reserved for both pinned buttons: outer slot + step + radius + breathing room. */
     private static final float PIN_EDGE_BOTH = 34 + PIN_STEP + PIN_R + 5;
 
+<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/MaterialView.java
 private boolean logoOn;
 
     private int spaceInk;
 
 MaterialView(Context c, Theme theme) {
+=======
+    MaterialView(Context c, Theme theme) {
+>>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/MaterialView.java
         super(c);
         th = theme;
         den = c.getResources().getDisplayMetrics().density;
         for (int i = 0; i < MAXP; i++) {
             final int s = i; psug[i] = -1;
-            lp[i] = new Runnable() { @Override public void run() { longPress(s); } };
+            lp[i] = () -> { longPress(s); };
         }
         pStroke.setStyle(Paint.Style.STROKE); pStroke.setStrokeWidth(d(1.8f));
         pStroke.setStrokeCap(Paint.Cap.ROUND); pStroke.setStrokeJoin(Paint.Join.ROUND);
@@ -36,7 +40,6 @@ MaterialView(Context c, Theme theme) {
         offLetter = off(pLetter); offMid = off(pMid); offSug = off(pSug); offPop = off(pPop);
     }
 
-    @Override public void setLogo(boolean on) { if (logoOn != on) { logoOn = on; invalidate(); } }
 
     private float hsEff() { return hs * (numpad != 0 && numRow ? 1.25f : 1f); }
 
@@ -164,16 +167,16 @@ void draw0(Canvas c) {
         slowTick = false;
         boolean anim = tick(now);
         float rad = d(Ui.panelR);
-        pFill.setColor(th.panelTop);
-        c.drawRoundRect(0, 0, W, H + rad, rad, rad, pFill);
+        pFill.setColor(Theme.fade(th.panelTop, bd));
+        c.drawRoundRect(0, 0, W, H + (floating ? 0 : rad), rad, rad, pFill);
         drawStrip(c);
         float pe = Anim.ease(pageP);
         boolean sa = Math.abs(spP - (split ? 1f : 0f)) > 0.002f && numpad == 0;
         if (sa) splitFrame(true);
-        for (Key k : keys) drawKey(c, k, pe, now);
+        for (Key k : keys) if (!digitKeyHidden(k)) drawKey(c, k, pe, now);
         if (sa) splitFrame(false);
         drawPops(c);
-        if (menuP > 0f) drawMenu(c);
+        if (menuP > 0f) drawMenu(c, Color.argb(60, 0, 0, 0), d(14), th.accent, th.onAccent);
         if (clearSlot >= 0) drawClearArc(c, now);
         long trNow = SystemClock.uptimeMillis();
         if (lineOn && Trail.live(trT, gn, trNow)) drawTrail(c, trNow);
@@ -181,7 +184,7 @@ void draw0(Canvas c) {
     }
 
     private void drawStrip(Canvas c) {
-        if (!showWords) return;
+        if (!showWords || bare) return;
         float cy = d(STRIP) / 2f + d(1), sp = Anim.ease(sugP), u = den;
         float bx = menuSwap ? W - d(27) : d(27);
         if (toolsP < 1f) Icons.apps(c, pFill, rf, bx, cy, u, Theme.fade(th.text, 1f - toolsP));
@@ -212,7 +215,11 @@ void draw0(Canvas c) {
         }
 
         float x0 = sx0(), x1 = sx1();
+<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/MaterialView.java
         if (toolsP > 0f) MenuBar.draw(c, pStroke, pFill, rf, x0, x1, cy, u, th.text, th.accent, onP, spP, toolsP, menuPressed(), micInMenu(), listening);
+=======
+        if (toolsP > 0f) MenuBar.draw(c, pStroke, pFill, rf, x0, x1, cy, u, th.text, th.accent, onP, spP, flP, toolsP, menuPressed());
+>>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/MaterialView.java
         if (toolsP >= 1f || stripHidden) return;
         sp *= 1f - toolsP;
         if (clipText != null) {
@@ -240,18 +247,7 @@ void draw0(Canvas c) {
         }
         if (toolsP <= 0f && drawApps(c, cy)) return;
         fitSug(pSug, x0, x1, d(14));
-        for (int i = 0; i < 3; i++) {
-            String s = sug[i];
-            if (s == null || s.isEmpty()) continue;
-            float cx = (sugE[i] + sugE[i + 1]) / 2f;
-            float sz = pSug.getTextSize(), k = sugK[i];
-            if (k < 1f) pSug.setTextSize(sz * k);
-            txt(c, sugDisp[i], cx, cy + (1f - sp) * d(3), pSug, offSug * k, Theme.fade(th.text, sp));
-            pSug.setTextSize(sz);
-        }
-        if (toolsP >= 0.34f) return;
-        pFill.setColor(Theme.fade(th.div, 1f - toolsP * 3f));
-        for (int i = 1; i < 3; i++) { float x = sugE[i]; c.drawRect(x - d(0.5f), cy - d(10), x + d(0.5f), cy + d(10), pFill); }
+        drawSugWords(c, cy, sp, d(3), d(10));
     }
 
     private void drawKey(Canvas c, Key k, float pe, long now) {
@@ -267,8 +263,13 @@ void draw0(Canvas c) {
         int bc = borderOf(nk, nc), onN = nc == 0 ? 0 : (sg ? nc : Theme.onColor(nc));
         if (nc != 0) { base = sg ? signBody(nc) : nc; down = Theme.mix(nc, Color.BLACK, sg ? 0.7f : 0.3f); }
         float dy = (1f - pe) * d(4), sq = Shape.squeeze(round), kw2 = k.r - k.l, kh2 = k.b - k.t;
+<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/MaterialView.java
         float ix = kw2 > kh2 && kw2 <= 1.6f * kh2 ? (kw2 - kh2) * sq / 2f : 0f, iy = kh2 > kw2 ? (kh2 - kw2) * sq / 2f : 0f;
         float fb = ((keyBg || accent || nc != 0) && k.row != 5) ? pe : pe * k.p;
+=======
+        float ix = (kw2 > kh2 && kw2 <= 1.6f * kh2 ? (kw2 - kh2) * sq / 2f : 0f) + kw2 * (100 - padW) / 200f, iy = (kh2 > kw2 ? (kh2 - kw2) * sq / 2f : 0f) + kh2 * (100 - padH) / 200f;
+        float fb = ((keyBg || accent) && k.row != 5) ? pe : pe * k.p;
+>>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/MaterialView.java
         if (fb > 0.01f) {
             pFill.setColor(Theme.fade(Theme.mix(base, down, k.p), fb));
             c.drawRoundRect(k.l + ix, k.t + dy + iy, k.r - ix, k.b + dy - iy, k.rad, k.rad, pFill);
@@ -337,30 +338,6 @@ void draw0(Canvas c) {
         pFill.setColor(Theme.fade(Color.argb(60, 0, 0, 0), a)); c.drawRoundRect(l, t + d(2), l + bw, b + d(2), rr, rr, pFill);
         pFill.setColor(Theme.fade(th.pop, a)); c.drawRoundRect(l, t, l + bw, b, rr, rr, pFill);
         txt(c, text, l + bw / 2f, (t + b) / 2f, pPop, offPop, Theme.fade(th.keyText, a));
-        c.restore();
-    }
-
-    private void drawMenu(Canvas c) {
-        final boolean open = menuOn;
-        float bp = MenuFx.body(menuP, open), sc = 0.5f + 0.5f * bp, a = Math.min(1f, menuP * 2.4f), rr = d(14);
-        float px = Math.max(menuL, Math.min(menuR, menuAx));
-        c.save(); c.scale(sc, sc, px, menuB + d(8));
-        pFill.setColor(Theme.fade(Color.argb(60, 0, 0, 0), a)); c.drawRoundRect(menuL, menuT + d(1 + 2 * bp), menuR, menuB + d(1 + 2 * bp), rr, rr, pFill);
-        pFill.setColor(Theme.fade(th.pop, a)); c.drawRoundRect(menuL, menuT, menuR, menuB, rr, rr, pFill);
-        if (menuSel >= 0 && menuSel < menuItems.length) {
-            pFill.setColor(Theme.fade(th.accent, a * Math.min(1f, MenuFx.item(menuP, open, 0) * 2f)));
-            c.drawCircle(fx.hx, fx.hy, (Math.min(menuCell, menuCellH) / 2f - d(3)) * fx.hlScale(), pFill);
-        }
-        for (int j = 0; j < menuItems.length; j++) {
-            float ip = MenuFx.item(menuP, open, j % menuCols + j / menuCols);
-            if (ip <= 0f) continue;
-            float cx = menuR - (j % menuCols + 0.5f) * menuCell, cy = menuB - (j / menuCols + 0.5f) * menuCellH;
-            boolean on = j == menuSel;
-            float gs = (0.35f + 0.65f * Anim.back(ip)) * (on ? 1.12f : 1f), ga = a * Math.min(1f, ip * 1.8f);
-            c.save(); c.scale(gs, gs, cx, cy);
-            txt(c, menuItems[j], cx, cy, pLetter, offLetter, Theme.fade(on ? th.onAccent : th.keyText, ga));
-            c.restore();
-        }
         c.restore();
     }
 

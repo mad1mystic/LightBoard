@@ -124,6 +124,12 @@ final class Icons {
         c.drawPath(p, fill);
     }
 
+    static void search(Canvas c, Paint stroke, float cx, float cy, float u, int color) {
+        stroke.setColor(color);
+        c.drawCircle(cx - 2 * u, cy - 2 * u, 6.2f * u, stroke);
+        c.drawLine(cx + 2.4f * u, cy + 2.4f * u, cx + 8 * u, cy + 8 * u, stroke);
+    }
+
     static void gear(Canvas c, Paint stroke, float cx, float cy, float u, int color) {
         stroke.setColor(color);
         c.drawCircle(cx, cy, 6.2f * u, stroke);
@@ -153,6 +159,28 @@ final class Icons {
         c.drawLine(cx + 10 * u, cy, cx + 3 * u, cy, stroke);
         c.drawLine(cx + 3 * u, cy, cx + 6.5f * u, cy - 3.5f * u, stroke);
         c.drawLine(cx + 3 * u, cy, cx + 6.5f * u, cy + 3.5f * u, stroke);
+    }
+
+    static void copy(Canvas c, Paint stroke, RectF rf, float cx, float cy, float u, int color) {
+        stroke.setColor(color);
+        rf.set(cx - 7 * u, cy - 4 * u, cx + 3 * u, cy + 8 * u); c.drawRoundRect(rf, 2.5f * u, 2.5f * u, stroke);
+        rf.set(cx - 3 * u, cy - 8 * u, cx + 7 * u, cy + 4 * u); c.drawRoundRect(rf, 2.5f * u, 2.5f * u, stroke);
+    }
+
+    static void select(Canvas c, Paint stroke, RectF rf, float cx, float cy, float u, int color) {
+        stroke.setColor(color);
+        rf.set(cx - 9 * u, cy - 4 * u, cx + 9 * u, cy + 4 * u); c.drawRoundRect(rf, 2 * u, 2 * u, stroke);
+        c.drawLine(cx - 9 * u, cy - 4 * u, cx - 9 * u, cy - 8.5f * u, stroke);
+        c.drawLine(cx + 9 * u, cy + 4 * u, cx + 9 * u, cy + 8.5f * u, stroke);
+        c.drawCircle(cx - 9 * u, cy - 10 * u, 1.6f * u, stroke);
+        c.drawCircle(cx + 9 * u, cy + 10 * u, 1.6f * u, stroke);
+    }
+
+    static void floating(Canvas c, Paint stroke, RectF rf, float cx, float cy, float u, int color) {
+        stroke.setColor(color);
+        rf.set(cx - 10 * u, cy - 8 * u, cx + 6 * u, cy + 2 * u); c.drawRoundRect(rf, 2.5f * u, 2.5f * u, stroke);
+        c.drawLine(cx - 6 * u, cy + 6.5f * u, cx + 10 * u, cy + 6.5f * u, stroke);
+        c.drawLine(cx - 2 * u, cy + 10 * u, cx + 6 * u, cy + 10 * u, stroke);
     }
 
     static void chevron(Canvas c, Path p, Paint stroke, float cx, float cy, float u, int color) {

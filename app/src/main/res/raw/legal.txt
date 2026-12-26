@@ -1,0 +1,284 @@
+
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+LICENSE
+
+LightBoard is free, open-source software.
+Copyright 2026 The LightBoard contributors.
+
+The program is distributed under the Apache License, Version 2.0. You may use, modify and redistribute it under the terms of the license. The full text is in the "Apache License 2.0" section and at https://www.apache.org/licenses/LICENSE-2.0.
+
+A contribution (code, translations, fixes) that you intentionally submit to the project is considered submitted under the same license (section 5 of the license) unless you state otherwise explicitly.
+
+The program is provided "as is", without warranties (see the license). A keyboard receives everything you type, so you decide whether to use it in sensitive fields.
+
+Names and trademarks of other companies and products belong to their owners and are mentioned only to describe compatibility and visual style. The project is independent, is not affiliated with these companies and is not endorsed by them.
+THIRD-PARTY COMPONENTS AND DATA
+
+1. The app builds a dictionary on your device from a frequency list that you choose yourself. One common source is FrequencyWords (author Hermit Dave, https://github.com/hermitdave/FrequencyWords; license CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/; data derived from OpenSubtitles subtitles and the OPUS corpus). If you redistribute dictionaries you built, follow the license of the source list: attribution and sharing under the same terms.
+
+2. The emoji list is based on Unicode data (Copyright © Unicode, Inc.) under the Unicode License v3: https://www.unicode.org/license.txt. The glyph images themselves are drawn by your system font.
+
+3. System services of the device (speech recognition, spell checking, autofill, clipboard) belong to their owners and work under their terms.
+PRIVACY POLICY
+
+LightBoard does not collect, transmit or sell your data. The app has no internet permission, no analytics, no ads and no third-party tracking services.
+
+What is stored on the device (only in the app's private folder):
+• words and word pairs the keyboard remembered for suggestions (stored encrypted with a key held in the system key store; you can view, forget or reset them; they are not remembered in password, e-mail, address and name fields, in fields that forbid learning, or in incognito mode);
+• clipboard history (on by default; retention and clearing are configurable; stored encrypted with a key held in the system key store; strings that look like passwords or one-time codes are not recorded; not recorded in incognito mode; images and screenshots never enter the history);
+• settings and the dictionaries you built.
+A backup is created only on your command and saved to a file you choose. A backup that contains learned words or the clipboard is always encrypted with your password (AES-256-GCM, key derived with PBKDF2-SHA256, 600,000 iterations, password of at least 10 characters); only settings can be saved unencrypted. The clipboard is included by default; you can turn this off in the Backup section.
+
+Kept in memory only, for seconds or minutes:
+• the Undo button: deleted or pasted text is held in memory for up to 10 seconds, is never written to disk, and is not remembered in password fields or in incognito mode;
+• an SMS code: up to 5 minutes, removed after pasting.
+
+Permissions requested only when a feature is turned on:
+• microphone — voice input; recognition is done by your device's speech service (on recent Android versions the on-device recognizer is tried first); if a network recognizer is selected on the device, audio may be sent to its provider's servers (for example Google) under their rules, while LightBoard itself has no internet access; the microphone is disabled in password fields;
+• word suggestions for languages without their own dictionary come from the system spell checker, which receives the word being typed (never in password, e-mail or address fields, or in incognito mode);
+• SMS (receive) — "SMS codes": only the code is taken from the message, message text is not stored;
+• photos/storage (read) — "Recent screenshots": a thumbnail is shown in the suggestions and is never saved.
+
+The keyboard sees the text you type but processes it only on the device. Apps you type into receive the text as usual. For per-app settings only the package names of the apps you selected are stored.
+Data is deleted when you clear the app's data or uninstall it.
+ЛИЦЕНЗИЯ
+
+LightBoard — свободное программное обеспечение с открытым исходным кодом.
+Copyright 2026 участники проекта LightBoard (The LightBoard contributors).
+
+Программа распространяется на условиях лицензии Apache License, версия 2.0. Её можно использовать, изменять и распространять, соблюдая условия лицензии. Полный текст — в разделе «Лицензия Apache 2.0» и по адресу https://www.apache.org/licenses/LICENSE-2.0.
+
+Вклад в проект (код, переводы, исправления), который вы сознательно передаёте в проект, считается переданным на условиях той же лицензии (раздел 5 лицензии), если вы явно не указали иное.
+
+Программа предоставляется «как есть», без гарантий (см. лицензию). Клавиатура получает весь вводимый вами текст, поэтому вы сами решаете, использовать ли её в чувствительных полях.
+
+Названия и товарные знаки других компаний и продуктов принадлежат их владельцам и упоминаются только для описания совместимости и внешнего стиля. Проект независим, не связан с этими компаниями и не одобрен ими.
+СТОРОННИЕ КОМПОНЕНТЫ И ДАННЫЕ
+
+1. Приложение собирает словарь на вашем устройстве из частотного списка, который вы выбрали сами. Один из распространённых источников — FrequencyWords (автор Hermit Dave, https://github.com/hermitdave/FrequencyWords; лицензия CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/; данные получены из субтитров OpenSubtitles и корпуса OPUS). Если вы распространяете собранные словари, соблюдайте лицензию исходного списка: указание авторства и распространение на тех же условиях.
+
+2. Список эмодзи основан на данных Unicode (Copyright © Unicode, Inc.), лицензия Unicode License v3: https://www.unicode.org/license.txt. Сами изображения символов рисует шрифт вашей системы.
+
+3. Системные службы устройства (распознавание речи, проверка орфографии, автозаполнение, буфер обмена) принадлежат их правообладателям и работают на их условиях.
+ПОЛИТИКА КОНФИДЕНЦИАЛЬНОСТИ
+
+LightBoard не собирает, не передаёт и не продаёт ваши данные. У приложения нет разрешения на доступ в интернет, нет аналитики, рекламы и сторонних сервисов слежения.
+
+Что хранится на устройстве (только в закрытой папке приложения):
+• слова и пары слов, которые клавиатура запомнила для подсказок (хранятся в зашифрованном виде, ключ — в защищённом хранилище ключей системы; можно посмотреть, забыть или сбросить; не запоминаются в полях паролей, e-mail, адресов и имён, в полях с запретом обучения и в режиме инкогнито);
+• история буфера обмена (по умолчанию включена, срок хранения и очистка настраиваются; хранится в зашифрованном виде, ключ — в защищённом хранилище ключей системы; строки, похожие на пароли и одноразовые коды, в историю не записываются; в режиме инкогнито не пишется; изображения и скриншоты в историю не попадают);
+• настройки и собранные вами словари.
+Резервная копия создаётся только по вашей команде и сохраняется в выбранный вами файл. Копия со словарём самообучения или с буфером обмена всегда шифруется вашим паролем (AES-256-GCM, ключ из пароля — PBKDF2-SHA256, 600 000 итераций, пароль не короче 10 символов); без шифрования можно сохранить только настройки. Буфер обмена по умолчанию включён в копию; это отключается в разделе «Резервная копия».
+
+Только в памяти, не дольше нескольких секунд или минут:
+• кнопка «Отменить»: стёртый или вставленный текст хранится в памяти до 10 секунд, на диск не пишется, в полях паролей и в режиме инкогнито не запоминается;
+• код из СМС — до 5 минут, удаляется после вставки.
+
+Разрешения, которые запрашиваются только при включении функции:
+• микрофон — голосовой ввод; распознавание выполняет системная служба речи вашего устройства (на новых версиях Android сначала распознаватель на устройстве); если на устройстве выбран сетевой распознаватель, звук может передаваться на серверы его поставщика (например, Google) по их правилам, сам LightBoard доступа в интернет не имеет; в полях паролей микрофон отключается;
+• подсказки слов для языков без своего словаря берутся у системной проверки орфографии: набираемое слово передаётся ей (в полях паролей, e-mail, адресов и в режиме инкогнито — нет);
+• СМС (приём) — «Коды из СМС»: из сообщения берётся только код, текст сообщений не сохраняется;
+• фото/память (чтение) — «Недавние скриншоты»: миниатюра показывается в подсказках и нигде не сохраняется.
+
+Клавиатура видит текст, который вы вводите, но обрабатывает его только на устройстве. Приложения, в которые вы печатаете, получают введённый текст как обычно. Для настроек отдельных приложений хранятся только названия пакетов выбранных вами приложений.
+Данные удаляются при очистке данных приложения или его удалении.

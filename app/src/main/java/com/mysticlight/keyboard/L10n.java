@@ -1,5 +1,9 @@
 package com.mysticlight.keyboard;
 
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Locale;
 
@@ -8,6 +12,7 @@ final class L10n {
 
     static final String[] LANGS = {"ru", "en", "uk", "de", "es", "pt", "fr", "it", "tr", "pl", "id", "vi"};
 
+<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/L10n.java
     private static final String[][] T = {
         {"Начало", "Home", "Початок", "Start", "Inicio", "Início", "Accueil", "Home", "Başlangıç", "Start", "Awal", "Bắt đầu"},
         {"Вид", "Look", "Вигляд", "Aussehen", "Aspecto", "Aparência", "Apparence", "Aspetto", "Görünüm", "Wygląd", "Tampilan", "Giao diện"},
@@ -300,17 +305,32 @@ final class L10n {
         {"TON / USDT (TON)", "TON / USDT (TON)", "TON / USDT (TON)", "TON / USDT (TON)", "TON / USDT (TON)", "TON / USDT (TON)", "TON / USDT (TON)", "TON / USDT (TON)", "TON / USDT (TON)", "TON / USDT (TON)", "TON / USDT (TON)", "TON / USDT (TON)"},
         {"Неон, рамки и цвета символов", "Neon, borders and symbol colors", "Неон, рамки та кольори символів", "Neon, Rahmen und Symbolfarben", "Neón, bordes y colores de símbolos", "Néon, bordas e cores dos símbolos", "Néon, bordures et couleurs des symboles", "Neon, bordi e colori dei simboli", "Neon, kenarlıklar ve sembol renkleri", "Neon, obramowania i kolory symboli", "Neon, bingkai dan warna simbol", "Neon, viền phím và màu biểu tượng"},
     };
+=======
+    private static BufferedReader reader() {
+        return new BufferedReader(new InputStreamReader(L10n.class.getResourceAsStream("/l10n.tsv"), StandardCharsets.UTF_8));
+    }
+>>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/L10n.java
 
     private static HashMap<String, String> map;
+    private static String cur;
 
     static void set(String pref) {
-        String l = pref;
-        if (l == null || l.equals("auto")) l = Locale.getDefault().getLanguage();
+        String l = pref == null || pref.equals("auto") ? Locale.getDefault().getLanguage() : pref;
+        if (l.equals("in")) l = "id";
+        if (l.equals(cur)) return;
+        cur = l;
         int col = 1;
         for (int i = 1; i < LANGS.length; i++) if (LANGS[i].equals(l)) { col = i; break; }
         if (col == 0) { map = null; return; }
-        map = new HashMap<>(T.length * 2);
-        for (String[] r : T) map.put(r[0], r[col]);
+        HashMap<String, String> m = new HashMap<>(640);
+        try (BufferedReader br = reader()) {
+            String[] keys = br.readLine().split("\t", -1);
+            String line = null;
+            for (int i = 0; i < col; i++) line = br.readLine();
+            String[] values = line.split("\t", -1);
+            for (int i = 0; i < keys.length && i < values.length; i++) m.put(keys[i], values[i]);
+        } catch (IOException | RuntimeException ignored) { }
+        map = m;
     }
 
     static String t(String ru) {

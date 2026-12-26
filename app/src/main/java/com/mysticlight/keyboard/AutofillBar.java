@@ -14,11 +14,8 @@ import android.widget.LinearLayout;
 import android.widget.inline.InlineContentView;
 import android.widget.inline.InlinePresentationSpec;
 
-import androidx.autofill.inline.UiVersions;
-import androidx.autofill.inline.common.TextViewStyle;
-import androidx.autofill.inline.common.ViewStyle;
-import androidx.autofill.inline.v1.InlineSuggestionUi;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
@@ -36,16 +33,32 @@ final class AutofillBar {
 
     AutofillBar(Context c, FrameLayout root, Cb cb) { ctx = c; this.root = root; this.cb = cb; }
 
+    private static final String UI_V1 = "androidx.autofill.inline.ui.version:v1";
+
+    private static Bundle textStyle(int color, float size) {
+        Bundle b = new Bundle();
+        b.putBoolean("text_view_style", true);
+        b.putFloat("text_size", size);
+        b.putInt("text_color", color);
+        return b;
+    }
+
     static InlineSuggestionsRequest request(int heightPx, float den, int textColor, int hintColor) {
         Size min = new Size((int) (60 * den), (int) (32 * den)), max = new Size((int) (260 * den), Math.max(heightPx, (int) (36 * den)));
 
-        ViewStyle chip = new ViewStyle.Builder().setBackgroundColor(android.graphics.Color.TRANSPARENT).setPadding((int) (10 * den), 0, (int) (10 * den), 0).build();
-        InlineSuggestionUi.Style style = InlineSuggestionUi.newStyleBuilder()
-                .setChipStyle(chip).setSingleIconChipStyle(chip)
-                .setTitleStyle(new TextViewStyle.Builder().setTextColor(textColor).setTextSize(15f).build())
-                .setSubtitleStyle(new TextViewStyle.Builder().setTextColor(hintColor).setTextSize(12f).build())
-                .build();
-        Bundle styles = UiVersions.newStylesBuilder().addStyle(style).build();
+        Bundle chip = new Bundle();
+        chip.putBoolean("view_style", true);
+        chip.putInt("background_color", android.graphics.Color.TRANSPARENT);
+        chip.putIntArray("padding", new int[]{(int) (10 * den), 0, (int) (10 * den), 0});
+        Bundle style = new Bundle();
+        style.putBoolean("style_v1", true);
+        style.putBundle("chip_style", chip);
+        style.putBundle("single_icon_chip_style", chip);
+        style.putBundle("title_style", textStyle(textColor, 15f));
+        style.putBundle("subtitle_style", textStyle(hintColor, 12f));
+        Bundle styles = new Bundle();
+        styles.putBundle(UI_V1, style);
+        styles.putStringArrayList("androidx.autofill.inline.ui.version:key", new ArrayList<>(Collections.singletonList(UI_V1)));
         InlinePresentationSpec spec = new InlinePresentationSpec.Builder(min, max).setStyle(styles).build();
         return new InlineSuggestionsRequest.Builder(Collections.singletonList(spec)).setMaxSuggestionCount(6).build();
     }

@@ -5,7 +5,6 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
-import android.graphics.Typeface;
 import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
@@ -59,7 +58,7 @@ final class NavBarView extends View {
             icon(c, i, cx, cy, col);
             c.restore();
             pText.setColor(col);
-            pText.setTypeface(i == sel || Ui.appBold ? Typeface.DEFAULT_BOLD : Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            pText.setTypeface(Ui.appTf(i == sel || Ui.appBold));
             c.drawText(labels[i], 62 * den, cy + 5.5f * den, pText);
         }
         if (moving || bounce < 1f) postInvalidateOnAnimation();
@@ -94,7 +93,7 @@ final class NavBarView extends View {
             icon(c, i, cx, iy, col);
             c.restore();
             pText.setColor(col);
-            pText.setTypeface(i == sel || Ui.appBold ? Typeface.DEFAULT_BOLD : Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            pText.setTypeface(Ui.appTf(i == sel || Ui.appBold));
             c.drawText(labels[i], cx, 61 * den, pText);
         }
         if (moving || bounce < 1f) postInvalidateOnAnimation();

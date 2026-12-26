@@ -11,12 +11,18 @@ final class Layouts {
         final boolean lex;
         final int cols;
         private final String[] alts;
+        private final String altRaw;
         private final Locale loc;
 
         L(String id, String name, String space, String tag, String cur, String r1, String r2, String r3, String alts, boolean lex, Locale loc) {
             this.id = id; this.name = name; this.space = space; this.tag = tag; this.cur = cur;
             this.r1 = r1; this.r2 = r2; this.r3 = r3;
+<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/Layouts.java
             this.lex = lex; this.loc = loc;
+=======
+            this.lex = lex; this.ru = id.equals("ru"); this.loc = loc;
+            this.altRaw = alts;
+>>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/Layouts.java
             this.alts = alts.isEmpty() ? new String[0] : alts.split(";");
             this.cols = Math.max(Math.max(r1.length(), r2.length()), r3.length() + 2);
         }
@@ -54,13 +60,17 @@ final class Layouts {
         EN, HINGLISH,
         new L("uk", "Українська", "Пробіл", "uk-UA", "$", "йцукенгшщзхї", "фівапролджє", "ячсмитьбю", "г:ґ;ь:'", false, Locale.ROOT),
         new L("be", "Беларуская", "Прабел", "be-BY", "$", "йцукенгшўзх'", "фывапролджэ", "ячсмітьбю", "е:ё", false, Locale.ROOT),
-        new L("de", "Deutsch", "Leerzeichen", "de-DE", "€", "qwertzuiopü", "asdfghjklöä", "yxcvbnm", "s:ß;e:é|è|ê|ë;a:à|á|â;o:ó|ò|ô;u:ú|ù|û;i:í|ì|î", false, Locale.ROOT),
+        new L("de", "Deutsch", "Leerzeichen", "de-DE", "€", "qwertzuiop", AS, "yxcvbnm", "a:ä|à|á|â;o:ö|ó|ò|ô;u:ü|ú|ù|û;s:ß;e:é|è|ê|ë;i:í|ì|î", false, Locale.ROOT),
         new L("fr", "Français", "espace", "fr-FR", "€", "azertyuiop", "qsdfghjklm", "wxcvbn", "e:é|è|ê|ë;a:à|â|æ;u:ù|û|ü;i:î|ï;o:ô|œ;c:ç;y:ÿ", false, Locale.ROOT),
         new L("es", "Español", "espacio", "es-ES", "€", QW, "asdfghjklñ", ZX, "a:á|à|ä|â;e:é|è|ë|ê;i:í|ï|ì|î;o:ó|ö|ò|ô;u:ú|ü|ù|û;c:ç", false, Locale.ROOT),
         new L("it", "Italiano", "spazio", "it-IT", "€", QW, AS, ZX, "a:à|á;e:è|é|ê|ë;i:ì|í|î;o:ò|ó|ô;u:ù|ú|û", false, Locale.ROOT),
         new L("pt", "Português", "espaço", "pt-BR", "$", QW, AS, ZX, "a:á|à|â|ã|ä;e:é|ê|è;i:í|ì;o:ó|ô|õ|ò;u:ú|ü|ù;c:ç", false, Locale.ROOT),
         new L("pl", "Polski", "spacja", "pl-PL", "$", QW, AS, ZX, "a:ą;c:ć;e:ę;l:ł;n:ń;o:ó;s:ś;z:ż|ź", false, Locale.ROOT),
+<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/Layouts.java
         new L("tr", "Türkçe", "boşluk", "tr-TR", "$", "qwertyuıopğü", "asdfghjklşi", "zxcvbnmöç", "a:â;e:ê;i:î;o:ô;u:û", false, Locale.forLanguageTag("tr")),
+=======
+        new L("tr", "Türkçe", "boşluk", "tr-TR", "₺", QW, AS, ZX, "c:ç;g:ğ;i:ı|î;o:ö|ô;s:ş;u:ü|û;a:â;e:ê", false, Locale.forLanguageTag("tr")),
+>>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/Layouts.java
         new L("nl", "Nederlands", "spatie", "nl-NL", "€", QW, AS, ZX, "e:é|è|ê|ë;a:á|à|ä|â;i:í|ï|î;o:ó|ö|ô;u:ú|ü|û", false, Locale.ROOT),
         new L("cs", "Čeština", "mezerník", "cs-CZ", "$", "qwertzuiop", AS, "yxcvbnm", "a:á;c:č|ć;d:ď;e:é|ě;i:í;n:ň;o:ó;r:ř;s:š;t:ť;u:ú|ů;y:ý;z:ž", false, Locale.ROOT),
         new L("sk", "Slovenčina", "medzerník", "sk-SK", "€", "qwertzuiop", AS, "yxcvbnm", "a:á|ä;c:č|ć;d:ď;e:é;i:í;l:ĺ|ľ;n:ň;o:ó|ô;r:ŕ|ř;s:š;t:ť;u:ú;y:ý;z:ž", false, Locale.ROOT),
@@ -81,6 +91,25 @@ final class Layouts {
     private static final String[] PAD_NUM = {",", ".", "-", "+"}, PAD_PHONE = {"*", "#", "+", "-"}, PAD_DATE = {"/", ":", "-", " "};
 
     static String[] pad(int mode) { return mode == 2 ? PAD_PHONE : mode == 3 ? PAD_DATE : PAD_NUM; }
+
+    private static final java.util.HashMap<String, L> vars = new java.util.HashMap<>();
+
+    static synchronized L variant(L l, String v) {
+        L b = byLang(l.id);
+        if (b == null) b = l;
+        if (v == null || v.equals("auto")) return b;
+        String all = b.r1 + b.r2 + b.r3;
+        if (all.length() != 26) return b;
+        for (char c = 'a'; c <= 'z'; c++) if (all.indexOf(c) < 0) return b;
+        String key = b.id + "|" + v;
+        L r = vars.get(key);
+        if (r == null || r.altRaw != b.altRaw || !r.name.equals(b.name)) {
+            String[] rows = v.equals("azerty") ? new String[]{"azertyuiop", "qsdfghjklm", "wxcvbn"} : v.equals("qwertz") ? new String[]{"qwertzuiop", "asdfghjkl", "yxcvbnm"} : new String[]{QW, AS, ZX};
+            r = rows[0].equals(b.r1) && rows[1].equals(b.r2) ? b : new L(b.id, b.name, b.space, b.tag, b.cur, rows[0], rows[1], rows[2], b.altRaw, b.lex, b.loc);
+            vars.put(key, r);
+        }
+        return r;
+    }
 
     static L byId(String id) {
         if (id != null) for (L l : ALL) if (l.id.equals(id)) return l;

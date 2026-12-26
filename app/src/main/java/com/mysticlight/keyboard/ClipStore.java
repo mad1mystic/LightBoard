@@ -128,19 +128,11 @@ final class ClipStore {
         return bo.toByteArray();
     }
 
-    static void write(File f, byte[] plain) throws IOException { Vault.writeFile(f, plain, 0L); }
-
     static void write(File f, byte[] plain, long seq) throws IOException { Vault.writeFile(f, plain, seq); }
 
     boolean locked;
 
     void touchAll(long nowMin) { for (Item it : items) it.minute = nowMin; }
-
-    boolean mergeFrom(File f) {
-        ClipStore o = new ClipStore();
-        o.loadFrom(f);
-        return mergeLoaded(o);
-    }
 
     boolean wasLegacy;
 

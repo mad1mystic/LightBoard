@@ -17,6 +17,7 @@
         <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
         <intent><action android:name="android.intent.action.OPEN_DOCUMENT"/><category android:name="android.intent.category.OPENABLE"/><data android:mimeType="*/*"/></intent>
         <intent><action android:name="android.intent.action.CREATE_DOCUMENT"/><category android:name="android.intent.category.OPENABLE"/><data android:mimeType="*/*"/></intent>
+        <intent><action android:name="android.speech.RecognitionService"/></intent>
         <intent><action android:name="android.settings.INPUT_METHOD_SETTINGS"/></intent>
         <intent><action android:name="android.settings.INPUT_METHOD_SUBTYPE_SETTINGS"/></intent>
         <intent><action android:name="android.settings.APPLICATION_DETAILS_SETTINGS"/><data android:scheme="package"/></intent>
@@ -58,13 +59,6 @@
             android:taskAffinity=""
             android:exported="false"/>
 
-        <receiver
-            android:name=".SmsReceiver"
-            android:exported="true"
-            android:permission="android.permission.BROADCAST_SMS">
-            <intent-filter><action android:name="android.provider.Telephony.SMS_RECEIVED"/></intent-filter>
-        </receiver>
-
         <provider android:name=".DictPageProvider" android:authorities="${applicationId}.dictpage" android:exported="false" android:grantUriPermissions="true"/>
 
         <provider android:name=".PrefsProvider" android:authorities="${applicationId}.prefs" android:exported="false"/>
@@ -73,6 +67,7 @@
             android:name=".MysticLightIme"
             android:label="@string/app_name"
             android:permission="android.permission.BIND_INPUT_METHOD"
+            android:directBootAware="true"
             android:exported="true">
             <intent-filter><action android:name="android.view.InputMethod"/></intent-filter>
             <meta-data android:name="android.view.im" android:resource="@xml/method"/>

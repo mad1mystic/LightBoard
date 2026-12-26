@@ -7,11 +7,9 @@ This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
 1. The app builds a dictionary on your device from a frequency list that you choose yourself. One common source is FrequencyWords (author Hermit Dave, https://github.com/hermitdave/FrequencyWords; license CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/; data derived from OpenSubtitles subtitles and the OPUS corpus). If you redistribute dictionaries you built, follow the license of the source list: attribution and sharing under the same terms.
 
-2. androidx.autofill — Copyright © The Android Open Source Project. Apache License 2.0; the full text is in the "Apache License 2.0" section and at https://www.apache.org/licenses/LICENSE-2.0.
+2. The emoji list is based on Unicode data (Copyright © Unicode, Inc.) under the Unicode License v3: https://www.unicode.org/license.txt. The glyph images themselves are drawn by your system font.
 
-3. The emoji list is based on Unicode data (Copyright © Unicode, Inc.) under the Unicode License v3: https://www.unicode.org/license.txt. The glyph images themselves are drawn by your system font.
-
-4. System services of the device (speech recognition, spell checking, autofill, clipboard) belong to their owners and work under their terms.
+3. System services of the device (speech recognition, spell checking, autofill, clipboard) belong to their owners and work under their terms.
 
 Names and trademarks of other companies and products belong to their owners and are mentioned only to describe compatibility and visual style. The project is independent, is not affiliated with these companies and is not endorsed by them.
 

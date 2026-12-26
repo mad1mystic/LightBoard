@@ -152,9 +152,22 @@ final class Lexicon {
 
     static InputStream open(Context c, String lang) throws IOException {
         File f = file(c, lang);
-        if (f.exists()) return new FileInputStream(f);
-        if (builtin(c, lang)) return c.getAssets().open("lex/lex_" + lang + ".lex");
+        if (f.exists()) return unpack(new FileInputStream(f));
+        if (builtin(c, lang)) return unpack(c.getAssets().open("lex/lex_" + lang + ".lex"));
         throw new java.io.FileNotFoundException(lang);
+    }
+
+    private static InputStream unpack(InputStream raw) throws IOException {
+        BufferedInputStream in = new BufferedInputStream(raw, 1 << 14);
+        try {
+            in.mark(2);
+            boolean packed = in.read() == 0x1F && in.read() == 0x8B;
+            in.reset();
+            return packed ? new java.util.zip.GZIPInputStream(in, 1 << 14) : in;
+        } catch (IOException e) {
+            in.close();
+            throw e;
+        }
     }
 
     static java.util.List<String> ids(Context c) {
@@ -219,16 +232,14 @@ final class Lexicon {
             loadingLang = lang; g = gen;
         }
         final Context app = c.getApplicationContext();
-        Thread t = new Thread(new Runnable() {
-            @Override public void run() {
+        Thread t = new Thread(() -> {
                 Lexicon l = null;
                 try { l = load(app, lang); if (l != null) l.warm(); } catch (RuntimeException | OutOfMemoryError ignored) { }
                 synchronized (Lexicon.class) {
-                    if (g == gen) { if (l != null) { cur = l; curLang = lang; } loadingLang = null; }
+                    if (g == gen && lang.equals(loadingLang)) { if (l != null) { cur = l; curLang = lang; } loadingLang = null; }
                 }
                 if (onDone != null) new Handler(Looper.getMainLooper()).post(onDone);
-            }
-        }, "lex-load");
+            }, "lex-load");
         t.setPriority(Thread.MIN_PRIORITY);
         t.start();
     }
@@ -264,7 +275,9 @@ final class Lexicon {
 
     private static Lexicon read(InputStream in, long stamp, String lang) throws IOException {
         DataInputStream di = new DataInputStream(in);
-        if (di.readInt() != MAGIC) throw new IOException("bad lexicon");
+        int magic = di.readInt();
+        if (magic != MAGIC && magic != LexBuilder.MAGIC_V4) throw new IOException("bad lexicon");
+        boolean old = magic == LexBuilder.MAGIC_V4;
         int n = di.readInt(), total = di.readInt(), plen = di.readInt(), m = di.readUnsignedByte();
         if (n < 0 || n > 1_000_000 || total < 0 || total > 16_000_000 || plen < 0 || plen > 16_000_000 || m < 1 || m > 254) throw new IOException("bad lexicon header");
         char[] alpha = new char[m + 1];
@@ -277,20 +290,23 @@ final class Lexicon {
         int q = 0, pos = 0, prevS = 0, prevL = 0;
         for (int i = 0; i < n; i++) {
             if (q >= plen) throw new IOException("bad lexicon data");
-            int pre = pl.read();
+            int head = pl.read();
             q++;
-            if (pre < 0) throw new IOException("bad lexicon eof");
-            if (pre > prevL || pos + pre > total) throw new IOException("bad lexicon prefix");
+            if (head < 0) throw new IOException("bad lexicon eof");
+            int pre = old ? head : head >> 4, tail = old ? -1 : head & 15;
+            if (!old && pre == 15) { pre += pl.read(); q++; }
+            if (tail == 0) { tail = pl.read(); q++; }
+            if (pre < 0 || pre > prevL || pos + pre > total) throw new IOException("bad lexicon prefix");
             System.arraycopy(ch, prevS, ch, pos, pre);
             int s = pos;
             pos += pre;
-            while (true) {
+            for (int k = 0; old || k < tail; k++) {
                 if (q >= plen) throw new IOException("bad lexicon end");
                 int b = pl.read();
                 q++;
                 if (b < 0) throw new IOException("bad lexicon eof");
-                if (b == 0) break;
-                if (pos >= total || b > m) throw new IOException("bad lexicon size");
+                if (old && b == 0) break;
+                if (pos >= total || b == 0 || b > m) throw new IOException("bad lexicon size");
                 ch[pos++] = (byte) b;
             }
             off[i + 1] = pos; prevS = s; prevL = pos - s;
@@ -300,6 +316,9 @@ final class Lexicon {
     }
 
     char at(int i) { return alpha[ch[i] & 0xFF]; }
+    int ci(int i) { return ch[i] & 0xFF; }
+    int foldOf(int a) { return fold[a]; }
+    int foldOfChar(char c) { int i = indexOf(c); return i > 0 ? fold[i] : 0; }
 
     String word(int i) {
         int s = off[i], l = off[i + 1] - s;
@@ -412,7 +431,7 @@ final class Lexicon {
                 }
                 float t;
                 if (j <= i - 1 + band) { t = p1[j] + (i > 1 && q[i - 1] == q[i - 2] ? DUP : 1f); if (t < v) v = t; }
-                if (j - 1 >= i - band) { t = cur[j - 1] + (j > 1 && ch[bs + j - 1] == ch[bs + j - 2] ? DUP : 1f); if (t < v) v = t; }
+                if (j - 1 >= i - band) { t = cur[j - 1] + (at(bs + j - 1) == '\'' ? APO : j > 1 && ch[bs + j - 1] == ch[bs + j - 2] ? DUP : 1f); if (t < v) v = t; }
                 if (i > 1 && j > 1 && ac == (ch[bs + j - 2] & 0xFF) && q[i - 2] == bb) {
                     t = p2[j - 2] + 0.7f; if (t < v) v = t;
                 }
@@ -429,8 +448,6 @@ final class Lexicon {
 
     String correct(String w, long budgetNs) { return search(w, budgetNs, false, null); }
 
-    String correct(String w, long budgetNs, Touch t) { return search(w, budgetNs, false, t); }
-
     String correct(String w, long budgetNs, boolean[] timedOut) { return search(w, budgetNs, false, null, timedOut, null); }
 
     interface Ctx {
@@ -438,13 +455,9 @@ final class Lexicon {
         int own(String[] w, int[] cnt);
     }
 
-    String correct(String w, long budgetNs, Touch t, Ctx x) { return search(w, budgetNs, false, t, null, x); }
-
     String autoCorrect(String w, long budgetNs, Touch t, Ctx x) { return search(w, budgetNs, true, t, null, x); }
 
     String autoCorrect(String w, long budgetNs) { return search(w, budgetNs, true, null); }
-
-    String autoCorrect(String w, long budgetNs, Touch t) { return search(w, budgetNs, true, t); }
 
     private float[] touchCosts(String w, Touch t) {
         final int a = alpha.length, wl = w.length();
@@ -467,19 +480,27 @@ final class Lexicon {
 
     private String search(String w, long budgetNs, boolean auto, Touch t) { return search(w, budgetNs, auto, t, null, null); }
 
+    String correctBoth(String w, long budgetNs, Touch t, Ctx x, boolean[] timedOut, String[] both) {
+        both[0] = null; both[1] = null;
+        search(w, budgetNs, true, t, timedOut, x, both);
+        return both[1];
+    }
+
     private static final int CK = 4;
 
-    private static final float RWC = 5f, WC = 3f, WF = 0.0495f, GATE = 4f, MARGIN = 1.5f, WL = 1.2f, UN = 1f, DUP = 0.6f, NS = 0.1f, L4 = 1f, L5 = 1.2f, L8 = 1.55f, RARE = 2.5f, RCOST = 0.8f, RMAXF = 70f;
+    private static final float RWC = 5f, WC = 3f, WF = 0.0346f, GATE = 2.8f, MARGIN = 1.5f, WL = 1.2f, UN = 1.4f, DUP = 0.6f, APO = 0.2f, NS = 0.1f, L4 = 1f, L5 = 1.2f, L8 = 1.55f, RARE = 3.5f, RCOST = 0.8f, RMAXF = 49f;
 
     private static float sc(float cost, int f) { return RWC * cost + WF * (255 - f); }
 
-    private String search(String w, long budgetNs, boolean auto, Touch t, boolean[] timedOut, Ctx ctx) {
+    private String search(String w, long budgetNs, boolean auto, Touch t, boolean[] timedOut, Ctx ctx) { return search(w, budgetNs, auto, t, timedOut, ctx, null); }
+
+    private String search(String w, long budgetNs, boolean auto, Touch t, boolean[] timedOut, Ctx ctx, String[] both) {
         final long deadline = budgetNs > 0 ? System.nanoTime() + budgetNs : 0L;
         int wl = w.length();
         if (n == 0 || wl < 3 || wl > 20) return null;
         final int self = find(w);
         final boolean rare = self >= 0;
-        if (rare && (!auto || wl < 4)) return null;
+        if (rare && ((!auto && both == null) || wl < 4)) return null;
         final int selfF = rare ? freq[self] & 0xFF : 0;
         if (rare && selfF > RMAXF) return null;
         final float limit = wl <= 4 ? L4 : wl < 8 ? L5 : L8;
@@ -531,7 +552,7 @@ final class Lexicon {
                 if (cost > limit) continue;
                 int x0 = indexOf(p.charAt(0));
                 if (!(p.charAt(0) == c0 || (q0 > 0 && (fold[x0] == q0 || fold[q0] == x0)))) cost += NS;
-                if (cost > limit) continue;
+                if (cost > limit || find(p) >= 0) continue;
                 int f = 110 + Math.min(80, 8 * oc[k]);
                 float score = sc(cost, f);
                 if (cn == CK && score >= cS[CK - 1]) continue;
@@ -545,6 +566,16 @@ final class Lexicon {
             if (cW[j] == null) cW[j] = word(cI[j]);
             float sc = cS[j] - (ctx != null ? ctx.bonus(cW[j]) * RWC : 0f);
             if (sc < bs) { b2 = bs; bs = sc; pick = j; } else if (sc < b2) b2 = sc;
+        }
+        if (both != null) {
+            if (!rare) both[0] = cW[pick];
+            boolean ok = !(cn > 1 && b2 - bs < MARGIN) && !(rare && (WF * (cF[pick] - selfF) < RARE || cC[pick] > RCOST));
+            if (ok) {
+                int un = unseenTriples(w);
+                ok = !(un >= 0 && WF * (255 - cF[pick]) + WC * cC[pick] - WL * wl - UN * un > GATE);
+            }
+            if (ok) both[1] = cW[pick];
+            return both[1];
         }
         if (auto && cn > 1 && b2 - bs < MARGIN) return null;
         if (rare && (WF * (cF[pick] - selfF) < RARE || cC[pick] > RCOST)) return null;
@@ -564,18 +595,35 @@ final class Lexicon {
 
     int find(String w) { int i = lowerBound(w); return i < n && compare(i, w) == 0 ? i : -1; }
 
-    String split(String w) {
+    String split(String w) { return split(w, 70, 5); }
+
+    String split(String w, int minF, int minLen) {
         int wl = w.length();
-        if (n == 0 || wl < 5 || wl > 24) return null;
-        int best = -1, bestF = 0;
+        if (n == 0 || wl < minLen || wl > 24) return null;
+        int best = -1, bestF = 0, bestS = 0;
         for (int k = 2; k <= wl - 2; k++) {
             int i = find(w.substring(0, k));
             if (i < 0) continue;
             int j = find(w.substring(k));
             if (j < 0) continue;
-            int f = Math.min(freq[i] & 0xFF, freq[j] & 0xFF);
-            if (f > bestF) { bestF = f; best = k; }
+            int fi = freq[i] & 0xFF, fj = freq[j] & 0xFF;
+            if ((k < 3 && fi < 150) || (wl - k < 3 && fj < 150)) continue;
+            int f = Math.min(fi, fj), sum = fi + fj;
+            if (f > bestF || (f == bestF && sum > bestS)) { bestF = f; bestS = sum; best = k; }
         }
-        return best < 0 || bestF < 70 ? null : w.substring(0, best) + " " + w.substring(best);
+        if (best >= 0 && bestF >= minF) return w.substring(0, best) + " " + w.substring(best);
+        if (wl < 9) return null;
+        int b1 = -1, b2 = -1, bf = 0;
+        for (int k1 = 3; k1 <= wl - 6; k1++) {
+            int i = find(w.substring(0, k1));
+            if (i < 0 || (freq[i] & 0xFF) < minF + 20) continue;
+            for (int k2 = k1 + 3; k2 <= wl - 3; k2++) {
+                int j = find(w.substring(k1, k2)), l = j < 0 ? -1 : find(w.substring(k2));
+                if (l < 0) continue;
+                int f = Math.min(freq[i] & 0xFF, Math.min(freq[j] & 0xFF, freq[l] & 0xFF));
+                if (f > bf) { bf = f; b1 = k1; b2 = k2; }
+            }
+        }
+        return b1 < 0 || bf < minF + 20 ? null : w.substring(0, b1) + " " + w.substring(b1, b2) + " " + w.substring(b2);
     }
 }

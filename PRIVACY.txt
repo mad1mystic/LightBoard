@@ -6,7 +6,7 @@ MysticLight не собирает, не передаёт и не продаёт 
 • слова и пары слов, которые клавиатура запомнила для подсказок (хранятся в зашифрованном виде, ключ — в защищённом хранилище ключей системы; можно посмотреть, забыть или сбросить; не запоминаются в полях паролей, e-mail, адресов и имён, в полях с запретом обучения и в режиме инкогнито);
 • история буфера обмена (по умолчанию включена, срок хранения и очистка настраиваются; хранится в зашифрованном виде, ключ — в защищённом хранилище ключей системы; строки, похожие на пароли и одноразовые коды, в историю не записываются; в режиме инкогнито не пишется; изображения и скриншоты в историю не попадают);
 • настройки и собранные вами словари.
-Резервная копия создаётся только по вашей команде и сохраняется в выбранный вами файл. Копия со словарём самообучения или с буфером обмена всегда шифруется вашим паролем (AES-256-GCM, ключ из пароля — PBKDF2-SHA256, 600 000 итераций, пароль не короче 10 символов); без шифрования можно сохранить только настройки. По умолчанию буфер обмена в копию не входит.
+Резервная копия создаётся только по вашей команде и сохраняется в выбранный вами файл. Копия со словарём самообучения или с буфером обмена всегда шифруется вашим паролем (AES-256-GCM, ключ из пароля — PBKDF2-SHA256, 600 000 итераций, пароль не короче 10 символов); без шифрования можно сохранить только настройки. Буфер обмена по умолчанию включён в копию; это отключается в разделе «Резервная копия».
 
 Только в памяти, не дольше нескольких секунд или минут:
 • кнопка «Отменить»: стёртый или вставленный текст хранится в памяти до 10 секунд, на диск не пишется, в полях паролей и в режиме инкогнито не запоминается;
@@ -31,7 +31,7 @@ What is stored on the device (only in the app's private folder):
 • words and word pairs the keyboard remembered for suggestions (stored encrypted with a key held in the system key store; you can view, forget or reset them; they are not remembered in password, e-mail, address and name fields, in fields that forbid learning, or in incognito mode);
 • clipboard history (on by default; retention and clearing are configurable; stored encrypted with a key held in the system key store; strings that look like passwords or one-time codes are not recorded; not recorded in incognito mode; images and screenshots never enter the history);
 • settings and the dictionaries you built.
-A backup is created only on your command and saved to a file you choose. A backup that contains learned words or the clipboard is always encrypted with your password (AES-256-GCM, key derived with PBKDF2-SHA256, 600,000 iterations, password of at least 10 characters); only settings can be saved unencrypted. The clipboard is not included by default.
+A backup is created only on your command and saved to a file you choose. A backup that contains learned words or the clipboard is always encrypted with your password (AES-256-GCM, key derived with PBKDF2-SHA256, 600,000 iterations, password of at least 10 characters); only settings can be saved unencrypted. The clipboard is included by default; you can turn this off in the Backup section.
 
 Kept in memory only, for seconds or minutes:
 • the Undo button: deleted or pasted text is held in memory for up to 10 seconds, is never written to disk, and is not remembered in password fields or in incognito mode;

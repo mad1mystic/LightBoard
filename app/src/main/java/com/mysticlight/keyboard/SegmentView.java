@@ -4,7 +4,6 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
-import android.graphics.Typeface;
 import android.view.MotionEvent;
 import android.view.View;
 
@@ -29,7 +28,7 @@ final class SegmentView extends View {
         this.labels = labels; this.sel = sel; pos = sel;
         this.accent = accent; this.onAccent = onAccent; this.tonal = tonal; this.text = text;
         edges = new float[labels.length + 1];
-        pText.setTextAlign(Paint.Align.CENTER); pText.setTypeface(Ui.appBold ? Typeface.DEFAULT_BOLD : Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        pText.setTextAlign(Paint.Align.CENTER); pText.setTypeface(Ui.appTf(Ui.appBold));
     }
 
     void setListener(Listener l) { lis = l; }

@@ -2,8 +2,8 @@ package com.mysticlight.keyboard;
 
 final class SwipeDecoder {
     private static final int N = 24, K = 32, BAND = 3;
-    private static final float WEND = 2f, WF = 0.40f;
-    private static final float CW = 0.5f, KW = 0.3f;
+    private static final float WEND = 2.4f, WF = 0.34f;
+    private static final float CW = 0.6f, KW = 0.25f;
     private final float[] ux = new float[N], uy = new float[N], tx = new float[N], ty = new float[N];
     private final float[] wx = new float[32], wy = new float[32], poolS = new float[K], poolG = new float[K];
     private final int[] poolI = new int[K], poolF = new int[K];
@@ -20,7 +20,7 @@ final class SwipeDecoder {
 
     private volatile String prev;
     private volatile boolean contr;
-    private float bx, by;
+    private volatile float bx, by;
     private float[] sx = new float[256], sy = new float[256];
 
     void setContractions(boolean on) { contr = on; }
@@ -43,7 +43,15 @@ final class SwipeDecoder {
         hk[i] = c; hv[i] = (short) (v + 1);
     }
 
-    private static char norm(char c) { return c == '\u0451' ? '\u0435' : c; }
+    private final int[] aKey = new int[256];
+    private Lexicon curLex;
+
+    private int kc(char c) {
+        int k = mapGet(c);
+        if (k >= 0 || curLex == null) return k;
+        int b = curLex.foldOfChar(c);
+        return b > 0 ? mapGet(curLex.alpha[b]) : -1;
+    }
 
     int decode(Lexicon lex, String letters, float[] lcx, float[] lcy, float pitch,
                float[] px, float[] py, int n, String[] out) {
@@ -68,6 +76,13 @@ final class SwipeDecoder {
 
         java.util.Arrays.fill(hv, (short) 0);
         for (int i = 0; i < nl; i++) mapPut(letters.charAt(i), i);
+        curLex = lex;
+        final char[] al = lex.alpha;
+        for (int i = 1; i < al.length && i < 256; i++) {
+            int k = mapGet(al[i]);
+            if (k < 0) { int b = lex.foldOf(i); if (b > 0) k = mapGet(al[b]); }
+            aKey[i] = k;
+        }
         final boolean[] okF = fOk, okL = lOk;
         for (int attempt = 0; attempt < 2; attempt++) {
         float r = pitch * (attempt == 0 ? 1.1f : 1.6f);
@@ -80,22 +95,20 @@ final class SwipeDecoder {
         int[] off = lex.off;
         for (int fi = 0; fi < nl; fi++) {
             if (!okF[fi]) continue;
-            char fc = letters.charAt(fi);
-            for (int pass = 0; pass < (fc == '\u0435' ? 2 : 1); pass++) {
-                char c = pass == 0 ? fc : '\u0451';
+            for (int ai = 1; ai < al.length && ai < 256; ai++) {
+                if (aKey[ai] != fi) continue;
+                char c = al[ai];
                 int lo = lex.lowerBound(String.valueOf(c)), hi = lex.lowerBound(String.valueOf((char) (c + 1)));
                 for (int wi = lo; wi < hi; wi++) {
                     int s = off[wi], e = off[wi + 1], L = e - s;
                     if (L < 2 || L > 24) continue;
-                    char lc = norm(lex.at(e - 1));
-                    int li = mapGet(lc);
+                    int li = aKey[lex.ci(e - 1)];
                     if (li < 0 || !okL[li]) continue;
                     int m = 0, pk = -1;
                     boolean bad = false;
                     for (int i = s; i < e; i++) {
-                        char x = norm(lex.at(i));
-                        int k = mapGet(x);
-                        if (k < 0) { bad = true; break; }
+                        int k = aKey[lex.ci(i)];
+                        if (k < 0) { if (LexBuilder.joiner(lex.at(i))) continue; bad = true; break; }
                         if (k == pk) continue;
                         wx[m] = lcx[k]; wy[m] = lcy[k]; m++; pk = k;
                     }
@@ -106,13 +119,12 @@ final class SwipeDecoder {
             }
         }
         if (learner != null) {
-            int xn = learner.own(ownW, ownC);
+            int xn = learner.swipeOwn(ownW, ownC);
             for (int q = 0; q < xn; q++) {
                 String w = ownW[q];
                 int L = w.length();
-                if (L < 2 || L > 24) continue;
-                char f0 = norm(w.charAt(0)), l0 = norm(w.charAt(L - 1));
-                int fi = mapGet(f0), li = mapGet(l0);
+                if (L < 2 || L > 24 || lex.contains(w)) continue;
+                int fi = kc(w.charAt(0)), li = kc(w.charAt(L - 1));
                 if (fi < 0 || li < 0 || !okF[fi] || !okL[li]) continue;
                 int m = fill(w, lcx, lcy);
                 if (m < 2) continue;
@@ -240,9 +252,8 @@ final class SwipeDecoder {
     private int fill(String w, float[] lcx, float[] lcy) {
         int m = 0, pk = -1;
         for (int i = 0; i < w.length(); i++) {
-            char x = norm(w.charAt(i));
-            int k = mapGet(x);
-            if (k < 0) return 0;
+            int k = kc(w.charAt(i));
+            if (k < 0) { if (LexBuilder.joiner(w.charAt(i))) continue; return 0; }
             if (k == pk) continue;
             wx[m] = lcx[k]; wy[m] = lcy[k]; m++; pk = k;
         }

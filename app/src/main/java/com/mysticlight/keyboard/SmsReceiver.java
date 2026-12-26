@@ -65,7 +65,6 @@ public final class SmsReceiver extends BroadcastReceiver {
     @Override public void onReceive(Context c, Intent in) {
         if (in == null || !"android.provider.Telephony.SMS_RECEIVED".equals(in.getAction())) return;
         try {
-            if (!c.getSharedPreferences("lb", Context.MODE_PRIVATE).getBoolean("sms", false)) return;
             SmsMessage[] ms = Telephony.Sms.Intents.getMessagesFromIntent(in);
             if (ms == null || ms.length == 0) return;
             StringBuilder sb = new StringBuilder();

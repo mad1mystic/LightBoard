@@ -5,11 +5,19 @@ android {
     compileSdk 36
 
     defaultConfig {
+<<<<<<< HEAD
         applicationId 'com.mysticlight.keyboard'
         minSdk 23
         targetSdk 36
         versionCode 85
         versionName '1.7.9-75'
+=======
+        applicationId 'com.lightboard.keyboard'
+        minSdk 24
+        targetSdk 36
+        versionCode 6
+        versionName '1.4.0'
+>>>>>>> upstream/main
     }
 
     compileOptions {
@@ -46,6 +54,7 @@ android {
         release {
             minifyEnabled true
             shrinkResources true
+            vcsInfo.include false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             signingConfig ksFile.exists() ? signingConfigs.release : signingConfigs.debug
         }
@@ -55,7 +64,10 @@ android {
 }
 
 dependencies {
+<<<<<<< HEAD
     implementation 'androidx.autofill:autofill:1.3.0'
+=======
+>>>>>>> upstream/main
     testImplementation 'junit:junit:4.13.2'
 }
 

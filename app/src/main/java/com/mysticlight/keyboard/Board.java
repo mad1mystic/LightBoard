@@ -4,7 +4,7 @@ import android.view.View;
 
 interface Board {
 
-    int MENU_ONEHAND = 1, MENU_SPLIT = 2, MENU_CLIP = 3;
+    int MENU_ONEHAND = 1, MENU_SPLIT = 2, MENU_CLIP = 3, MENU_COPY = 4, MENU_SELECT = 5, MENU_FLOAT = 6, MENU_UNDO = 7, MENU_REDO = 8, MENU_SELECT_ALL = 9;
 
     View view();
     void setListener(KeyboardView.Listener l);
@@ -30,6 +30,13 @@ interface Board {
     /** Board height in pixels at a given key scale and bottom padding in dp. */
     int heightFor(float scale, int padDp);
     void setSpaceCursor(boolean on);
+    void setFloating(boolean on);
+    void setBackdrop(boolean on);
+    void setBare(boolean on);
+    void setBareDigits(boolean on);
+    int[] digitBand();
+    void setPad(int w, int h);
+    float BACKDROP = 0.55f;
     void setSpaceLang(boolean on, boolean vertical, int distDp);
     void setClearAll(boolean on, int holdMs);
     void setListening(boolean on);
@@ -55,6 +62,7 @@ interface Board {
     void setMic(boolean on);
     void setIncognito(boolean allowed, boolean active);
     void setHints(boolean num, boolean sym);
+    void setHintDia(boolean on);
     void setToolsOpen(boolean open);
     void setPopup(boolean on);
     int headNeeded();
@@ -66,6 +74,8 @@ interface Board {
     void setOverlay(android.view.View v);
     void setLine(boolean on);
     void setLogo(boolean on);
+    void setFontFamily(String fam);
+    void setNumLong(boolean on);
     void setMicPos(int p);
 
     /** Puts the clipboard icon to the right of the mic icon instead of the left. */

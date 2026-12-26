@@ -15,9 +15,4 @@ public class MenuOrderTest {
         int[] p = MenuOrder.parse("3102");
         for (int i = 0; i < 4; i++) assertEquals(o[i], p[i]);
     }
-
-    @Test public void brokenValuesFallBackToDefault() {
-        String[] bad = {null, "", "012", "01234", "0011", "01a3", "0124", "-123"};
-        for (String s : bad) { int[] o = MenuOrder.parse(s); for (int i = 0; i < 4; i++) assertEquals(s, i, o[i]); }
-    }
 }

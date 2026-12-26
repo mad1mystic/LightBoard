@@ -54,7 +54,7 @@ final class RemotePrefs implements SharedPreferences {
     }
 
     void flush() {
-        try { IO.submit(new Runnable() { @Override public void run() { } }).get(3, TimeUnit.SECONDS); }
+        try { IO.submit(() -> { }).get(3, TimeUnit.SECONDS); }
         catch (Exception ignored) { }
     }
 
@@ -129,13 +129,13 @@ final class RemotePrefs implements SharedPreferences {
         @Override public void apply() {
             final PrefsDelta x = take();
             if (x.isEmpty()) return;
-            IO.execute(new Runnable() { @Override public void run() {
+            IO.execute(() -> {
                 if (send(x, false)) return;
                 for (int i = 0; i < 4; i++) {
                     try { Thread.sleep(250L); } catch (InterruptedException e) { Thread.currentThread().interrupt(); return; }
                     if (send(new PrefsDelta(), false)) return;
                 }
-            } });
+            });
         }
     }
 }

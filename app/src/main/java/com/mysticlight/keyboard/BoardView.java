@@ -35,6 +35,8 @@ abstract class BoardView extends View implements Board {
     int numpad;
     int round = Shape.DEFAULT;
     int oneHand;
+    boolean floating;
+    float flP;
     boolean popupOn = true;
     boolean lineOn = true;
     boolean swapIcons;
@@ -54,7 +56,6 @@ abstract class BoardView extends View implements Board {
     long lastFrame;
     long langT;
     float pageP = 1f;
-    float trailA = 0f;
     float sugP = 1f;
     final boolean[] used = new boolean[MAXP];
     final boolean[] fired = new boolean[MAXP];
@@ -67,6 +68,7 @@ abstract class BoardView extends View implements Board {
     final float[] downX = new float[MAXP];
     final float[] lastCx = new float[MAXP];
     final float[] downY = new float[MAXP];
+    final float[] curX = new float[MAXP], curY = new float[MAXP];
     final float[] lastCy = new float[MAXP];
     final boolean[] cursorMode = new boolean[MAXP];
     final Path trail = new Path();
@@ -87,7 +89,7 @@ abstract class BoardView extends View implements Board {
     BoardView(Context c) { super(c); }
 
     static final class Key {
-        final int type, target, row; String label, alt, upper, hint;
+        final int type, target, row; boolean small; int hintN; String label, alt, upper, hint, hint2;
         float l, t, r, b, rad, p, ol, orr, sl, sr; boolean down;
         Key(int type, String label, String alt, int target, int row) {
             this.type = type; this.label = label; this.alt = alt; this.target = target; this.row = row;
@@ -105,11 +107,12 @@ abstract class BoardView extends View implements Board {
 
     final Paint pHint = new Paint(Paint.ANTI_ALIAS_FLAG);
     float offHint;
-    boolean hintNum, hintSym;
+    boolean hintNum, hintSym, hintDia = true;
 
     void applyHints(int firstRow, boolean numRow, boolean pad) {
         if ((!hintNum && !hintSym) || pad || page != 0) return;
         int[] n = new int[3];
+        boolean[] any = new boolean[3];
         for (Key k : keys) {
             if (k.type != T_CHAR || k.upper == null) continue;
             int rr = k.row - firstRow;
@@ -117,12 +120,20 @@ abstract class BoardView extends View implements Board {
             int pos = n[rr]++;
             String h = KeyPlan.hint(rr, pos, numRow, hintNum, hintSym);
             if (h == null) continue;
+<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/BoardView.java
             // The currency hint follows the active currency (₹ on Hinglish) instead of
             // always showing the dollar sign; the glide menu still lists the full set.
             if (h.length() == 1 && KeyPlan.CUR_CHARS.indexOf(h.charAt(0)) >= 0) h = Layouts.currency(lay);
+=======
+            any[rr] = true;
+>>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/BoardView.java
             String extra = rr == 0 && !numRow && hintNum && hintSym ? KeyPlan.topSym(pos) : null;
-            k.hint = h;
-            k.alt = (extra != null ? h + "|" + extra : h) + (k.alt == null ? "" : "|" + k.alt);
+            k.hint = h; k.hint2 = extra;
+            k.hintN = extra != null ? 2 : 1;
+        }
+        for (Key k : keys) {
+            int rr = k.row - firstRow;
+            if (k.type == T_CHAR && k.hint == null && rr >= 0 && rr <= 2 && any[rr]) k.small = true;
         }
     }
 
@@ -151,6 +162,21 @@ abstract class BoardView extends View implements Board {
     final float[] sugE = new float[4];
     boolean sugFit;
     float sugX0, sugX1;
+
+    void drawSugWords(Canvas c, float cy, float sp, float lift, float divH) {
+        for (int i = 0; i < 3; i++) {
+            String s = sug[i];
+            if (s == null || s.isEmpty()) continue;
+            float cx = (sugE[i] + sugE[i + 1]) / 2f;
+            float sz = pSug.getTextSize(), k = sugK[i];
+            if (k < 1f) pSug.setTextSize(sz * k);
+            txt(c, sugDisp[i], cx, cy + (1f - sp) * lift, pSug, offSug * k, Theme.fade(th.text, sp));
+            pSug.setTextSize(sz);
+        }
+        if (toolsP >= 0.34f) return;
+        pFill.setColor(Theme.fade(th.div, 1f - toolsP * 3f));
+        for (int i = 1; i < 3; i++) { float x = sugE[i]; c.drawRect(x - d(0.5f), cy - divH, x + d(0.5f), cy + divH, pFill); }
+    }
 
     void fitSug(Paint p, float x0, float x1, float pad) {
         if (sugFit && sugX0 == x0 && sugX1 == x1) return;
@@ -245,7 +271,7 @@ float offLetter, offMid, offSug, offPop;
     final RectF rf = new RectF();
 
     void setup(Paint p, float sp) {
-        p.setTextSize(d(sp)); p.setTextAlign(Paint.Align.CENTER); p.setTypeface(Typeface.DEFAULT);
+        p.setTextSize(d(sp)); p.setTextAlign(Paint.Align.CENTER); p.setTypeface(Ui.tf(fam, Typeface.NORMAL));
     }
 
     static float off(Paint p) { Paint.FontMetrics f = p.getFontMetrics(); return -(f.ascent + f.descent) / 2f; }
@@ -273,14 +299,44 @@ float offLetter, offMid, offSug, offPop;
 
     void drawLetter(Canvas c, Paint pLetter, Key k, float cx, float cy, int color, int hintColor) {
         String s = (shift != 0 && page == 0) ? k.upper : k.label;
-        if (k.hint == null) { txt(c, s, cx, cy, pLetter, offLetter, color); return; }
+        if (k.hint == null && !k.small) { txt(c, s, cx, cy, pLetter, offLetter, color); return; }
         float w = k.r - k.l, h = k.b - k.t, lx = cx - w * 0.035f, ly = cy + h * 0.08f;
         c.save();
         c.scale(0.9f, 0.9f, lx, ly);
         txt(c, s, lx, ly, pLetter, offLetter, color);
         c.restore();
+<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/BoardView.java
         int hc = Theme.sym(Theme.SYM_HINT);
         txt(c, k.hint, k.r - w * 0.2f, k.t + h * 0.2f, pHint, offHint, hc != 0 ? Theme.fade(hc, Color.alpha(hintColor) / 255f + 0.15f) : hintColor);
+=======
+        if (k.hint != null) txt(c, k.hint, k.r - w * 0.2f, k.t + h * 0.2f, pHint, offHint, hintColor);
+    }
+
+    void drawMenu(Canvas c, int shadow, float rr, int accent, int onAccent) {
+        final boolean open = menuOn;
+        float bp = MenuFx.body(menuP, open), sc = 0.5f + 0.5f * bp, a = Math.min(1f, menuP * 2.4f);
+        float px = Math.max(menuL, Math.min(menuR, menuAx));
+        c.save(); c.scale(sc, sc, px, menuB + d(8));
+        pFill.setColor(Theme.fade(shadow, a));
+        c.drawRoundRect(menuL, menuT + d(1 + 2 * bp), menuR, menuB + d(1 + 2 * bp), rr, rr, pFill);
+        pFill.setColor(Theme.fade(th.pop, a));
+        c.drawRoundRect(menuL, menuT, menuR, menuB, rr, rr, pFill);
+        if (menuSel >= 0 && menuSel < menuItems.length) {
+            pFill.setColor(Theme.fade(accent, a * Math.min(1f, MenuFx.item(menuP, open, 0) * 2f)));
+            c.drawCircle(fx.hx, fx.hy, (Math.min(menuCell, menuCellH) / 2f - d(3)) * fx.hlScale(), pFill);
+        }
+        for (int j = 0; j < menuItems.length; j++) {
+            float ip = MenuFx.item(menuP, open, j % menuCols + j / menuCols);
+            if (ip <= 0f) continue;
+            float cx = menuR - (j % menuCols + 0.5f) * menuCell, cy = menuB - (j / menuCols + 0.5f) * menuCellH;
+            boolean on = j == menuSel;
+            float gs = (0.35f + 0.65f * Anim.back(ip)) * (on ? 1.12f : 1f), ga = a * Math.min(1f, ip * 1.8f);
+            c.save(); c.scale(gs, gs, cx, cy);
+            txt(c, menuItems[j], cx, cy, pLetter, offLetter, Theme.fade(on ? onAccent : th.keyText, ga));
+            c.restore();
+        }
+        c.restore();
+>>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/BoardView.java
     }
 
     /** Label colour for a letter key: neon colour on the symbols page when one is set. */
@@ -366,9 +422,16 @@ float offLetter, offMid, offSug, offPop;
         return swEx;
     }
 
-    void startSwipe() {
+    void startSwipe() { runSwipe(false); }
+
+    private void runSwipe(final boolean live) {
         final SwipeDecoder sd = swipe;
         if (sd == null || lis == null || gn < 2) return;
+<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/BoardView.java
+=======
+        if (live) liveBusy = true;
+        final boolean r = lay.ru;
+>>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/BoardView.java
         final Lexicon lex = Lexicon.peek(lay.id);
         sd.setBias(ox(), oy());
         sd.setContractions("en".equals(lay.id));
@@ -378,23 +441,62 @@ float offLetter, offMid, offSug, offPop;
         final float[] cx = java.util.Arrays.copyOf(lcx, nl), cy = java.util.Arrays.copyOf(lcy, nl);
         final float[] px = java.util.Arrays.copyOf(trX, n), py = java.util.Arrays.copyOf(trY, n);
         final long[] pt = java.util.Arrays.copyOf(trT, n);
-        try { swExec().execute(new Runnable() { @Override public void run() {
+        final java.util.concurrent.FutureTask<Runnable> task = new java.util.concurrent.FutureTask<>(() -> {
             final String[] out = new String[3];
             int c = 0;
             try { c = sd.decode(lex, lt, cx, cy, pitch, px, py, pt, n, out); }
             catch (RuntimeException ex) { Diag.saveOnce(getContext(), ex); }
             final int cc = c;
-            if (cc > 0) h.post(new Runnable() { @Override public void run() { if (gen == swGen && lis != null) lis.onSwipe(out, cc); } });
-        } }); } catch (java.util.concurrent.RejectedExecutionException ignored) { }
+            return () -> {
+                if (live) liveBusy = false;
+                if (gen != swGen || lis == null) return;
+                if (live) { if (gesturing && cc > 0) lis.onSwipeLive(out, cc); }
+                else if (cc > 0) lis.onSwipe(out, cc);
+                else lis.onSwipeLive(null, 0);
+            };
+        });
+        if (!live) swQ.add(task);
+        try { swExec().execute(() -> {
+            task.run();
+            h.post(() -> {
+                if (!live) { drainSwipe(0L); return; }
+                try { task.get().run(); }
+                catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+                catch (java.util.concurrent.ExecutionException e) { liveBusy = false; }
+            });
+        }); } catch (java.util.concurrent.RejectedExecutionException ignored) { swQ.remove(task); if (live) liveBusy = false; }
+    }
+
+    private static final long SWIPE_WAIT_MS = 600L;
+    private final java.util.ArrayDeque<java.util.concurrent.FutureTask<Runnable>> swQ = new java.util.ArrayDeque<>();
+
+    private void drainSwipe(long waitMs) {
+        java.util.concurrent.FutureTask<Runnable> t;
+        while ((t = swQ.peek()) != null) {
+            if (waitMs <= 0L && !t.isDone()) return;
+            Runnable r = null;
+            try { r = t.get(waitMs, java.util.concurrent.TimeUnit.MILLISECONDS); }
+            catch (java.util.concurrent.TimeoutException e) { return; }
+            catch (InterruptedException e) { Thread.currentThread().interrupt(); return; }
+            catch (java.util.concurrent.ExecutionException ignored) { }
+            if (swQ.poll() == t && r != null) r.run();
+        }
+    }
+
+    @Override protected void onWindowVisibilityChanged(int visibility) {
+        super.onWindowVisibilityChanged(visibility);
+        if (visibility != VISIBLE) cancelTouches();
     }
 
     @Override protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         swGen++;
         h.removeCallbacksAndMessages(null);
-        for (int i = 0; i < MAXP; i++) { pk[i] = null; used[i] = false; }
+        swQ.clear();
+        for (int i = 0; i < MAXP; i++) { if (pk[i] != null) pk[i].down = false; pk[i] = null; used[i] = false; psug[i] = -1; }
+        gSlot = -1; gesturing = false; menuOn = false; menuSlot = -1; clearSlot = -1; delSlot = -1; delWords = 0;
         clearPops();
-        repSlot = -1; lastFrame = 0;
+        repSlot = -1; lastFrame = 0; liveBusy = false;
     }
 
     void onSized() { }
@@ -407,6 +509,7 @@ float offLetter, offMid, offSug, offPop;
 
     @Override protected void onSizeChanged(int w, int hh, int ow, int oh) {
         W = w; H = hh; sugDisp[0] = sugDisp[1] = sugDisp[2] = null; sugFit = false; clipDisp = null;
+        restyle();
         onSized();
         build();
     }
@@ -453,6 +556,8 @@ float offLetter, offMid, offSug, offPop;
         float tgT = toolsOpen ? 1f : 0f, tgO = oneHand != 0 ? 1f : 0f, tgS = split ? 1f : 0f;
         if (toolsP != tgT) { toolsP = Anim.step(toolsP, tgT, dt, 230f); a = true; }
         if (onP != tgO) { onP = Anim.step(onP, tgO, dt, 220f); a = true; }
+        float tgF = floating ? 1f : 0f;
+        if (flP != tgF) { flP = Anim.step(flP, tgF, dt, 220f); a = true; }
         if (spP != tgS || spV != 0f) { spP = Anim.spring(spP, spV, tgS, dt, 240f, 0.84f); spV = Anim.sv; a = true; }
         if (tickPops(dt)) a = true;
         if (menuOn) { menuP = Anim.step(menuP, 1f, dt, MenuFx.OPEN); a = true; }
@@ -479,7 +584,19 @@ float offLetter, offMid, offSug, offPop;
             gn = half;
         }
         trX[gn] = x; trY[gn] = y; trT[gn] = evT != 0L ? evT : SystemClock.uptimeMillis(); gn++;
-    }
+        }
+
+    private static final long LIVE_MS = 200L;
+    private int liveN;
+    private final Runnable liveTick = new Runnable() {
+        @Override public void run() {
+            if (!gesturing) return;
+            if (gn >= 8 && gn != liveN && !liveBusy) { liveN = gn; runSwipe(true); }
+            h.postDelayed(this, LIVE_MS);
+        }
+    };
+
+    private boolean liveBusy;
 
     public void setSpaceCursor(boolean on) { spaceCursor = on; }
 
@@ -587,7 +704,7 @@ float offLetter, offMid, offSug, offPop;
     void onKeyReleased(int s) { endPop(s); }
 
     void onKeyLong(int s, Key k) {
-        if (k.alt != null || k.type == T_PUNCT) endPop(s);
+        if (k.alt != null || k.hint != null || k.type == T_PUNCT) endPop(s);
     }
 
     boolean tickPops(float dt) {
@@ -621,8 +738,11 @@ float offLetter, offMid, offSug, offPop;
         int s = -1, active = 0;
         for (int i = 0; i < MAXP; i++) { if (used[i]) active++; else if (s < 0) s = i; }
         if (s < 0) return;
+        drainSwipe(SWIPE_WAIT_MS);
+        rollOver();
+        curX[s] = x; curY[s] = y;
         used[s] = true; pid[s] = id; fired[s] = false; pk[s] = null; psug[s] = -1; downX[s] = x; downY[s] = y; cursorMode[s] = false;
-        if (y < stripBottomY()) { psug[s] = stripZoneAt(x); invalidate(); return; }
+        if (y < stripBottomY()) { psug[s] = stripZoneAt(x); if (psug[s] < 3 || psug[s] >= 20) h.postDelayed(lp[s], 500); invalidate(); return; }
         Key k = hitAt(x - ox(), y - oy());
         press(s, k);
         if (swipeOn && swipe != null && page == 0 && active == 0 && k != null && k.type == T_CHAR && letterRow(k)) {
@@ -635,21 +755,26 @@ float offLetter, offMid, offSug, offPop;
         if (k == null) return;
         k.down = true;
         onKeyPressed(s, k);
-        buzz(HapticFeedbackConstants.KEYBOARD_TAP);
         if (lis != null) lis.onKeySound(soundKind(k));
+        buzz(HapticFeedbackConstants.KEYBOARD_TAP);
         if (k.type == T_BACK) {
             if (lis != null) lis.onBack();
             repSlot = s; repCount = 0; h.removeCallbacks(rep); h.postDelayed(rep, 400);
+<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/BoardView.java
         } else if (k.alt != null || k.type == T_EMOJI || k.type == T_ENTER || (k.type == T_SPACE && incoAllowed)) h.postDelayed(lp[s], k.type == T_SPACE || k.type == T_ENTER ? 600 : lpMs);
+=======
+        } else if (k.alt != null || k.hint != null || k.type == T_EMOJI || k.type == T_ENTER || (k.type == T_SPACE && incoAllowed) || (k.type == T_PAGE && numLong && page == 0)) h.postDelayed(lp[s], k.type == T_SPACE || k.type == T_ENTER ? 600 : 350);
+>>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/BoardView.java
         invKey(k);
     }
 
     void release(int s) {
         cursorMode[s] = false;
         if (clearSlot == s) { clearSlot = -1; h.removeCallbacks(clearRun); }
+        h.removeCallbacks(lp[s]);
         Key k = pk[s];
         if (k != null) {
-            k.down = false; h.removeCallbacks(lp[s]);
+            k.down = false;
             if (repSlot == s) { repSlot = -1; h.removeCallbacks(rep); }
             invKey(k);
         }
@@ -661,7 +786,16 @@ float offLetter, offMid, offSug, offPop;
         return k.type == T_BACK ? KeySounds.DELETE : (k.type == T_CHAR || k.type == T_PUNCT || (k.type == T_EMOJI && k.label != null)) ? KeySounds.KEY : KeySounds.MOD;
     }
 
+    private void stripLong(int s) {
+        int z = psug[s];
+        boolean sel = z >= 20 && MenuBar.id(z - 20) == Board.MENU_SELECT;
+        if (!(sel || z < 3)) return;
+        fired[s] = true; buzz(HapticFeedbackConstants.LONG_PRESS);
+        if (sel) { setTools(false); lis.onMenu(Board.MENU_SELECT_ALL); } else lis.onSuggestLong(z);
+    }
+
     void longPress(int s) {
+        if (used[s] && psug[s] >= 0 && lis != null) { stripLong(s); return; }
         Key k = pk[s];
         if (k == null || !used[s] || lis == null) return;
         onKeyLong(s, k);
@@ -672,16 +806,24 @@ float offLetter, offMid, offSug, offPop;
             if (incoAllowed && !fired[s] && !cursorMode[s]) { fired[s] = true; buzz(HapticFeedbackConstants.LONG_PRESS); lis.onIncognito(); }
         } else if (k.type == T_ENTER) {
             fired[s] = true; buzz(HapticFeedbackConstants.LONG_PRESS); lis.onOpenSettings();
+        } else if (k.type == T_PAGE && numLong && page == 0) {
+            fired[s] = true; buzz(HapticFeedbackConstants.LONG_PRESS); lis.onNumPad();
         } else if (k.type == T_EMOJI) {
             fired[s] = true; buzz(HapticFeedbackConstants.LONG_PRESS); lis.onEmojiKey(true);
+<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/BoardView.java
         } else if (k.alt != null) {
             fired[s] = true; buzz(HapticFeedbackConstants.LONG_PRESS); openMenu(s, k, KeyPlan.altItems(k.alt), false);
+=======
+        } else if (k.alt != null || k.hint != null) {
+            fired[s] = true; buzz(HapticFeedbackConstants.LONG_PRESS); openMenu(s, k, itemsOf(k), false);
+>>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/BoardView.java
         }
     }
 
     void move(int id, float x, float y) {
         int s = slotOf(id);
         if (s < 0) return;
+<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/BoardView.java
         if (menuOn && s == menuSlot) {
             // The default item stays selected while the finger rests on the key, so a plain long press
             // commits the key's own symbol instead of whatever cell happens to sit under the finger.
@@ -691,12 +833,21 @@ float offLetter, offMid, offSug, offPop;
             }
             int sel = menuSelAt(x, y); if (sel != menuSel) { menuSel = sel; invalidate(); } return;
         }
+=======
+        curX[s] = x; curY[s] = y;
+        if (menuOn && s == menuSlot) { int sel = menuSelAt(x, y); if (sel != menuSel) { menuSel = sel; invalidate(); } return; }
+>>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/BoardView.java
         if (cursorMode[s]) { cursorStep(s, x, y); return; }
         Key cur = pk[s];
-        if (cur != null && cur.type == T_SPACE && spaceLang) { spaceLangMove(s, x, y); return; }
-        if (cur != null && !fired[s] && cur.type == T_SPACE && spaceCursor && (Math.abs(x - downX[s]) > d(14) || Math.abs(y - downY[s]) > d(22))) {
-            cursorMode[s] = true; fired[s] = true; lastCx[s] = downX[s]; lastCy[s] = downY[s]; buzz(HapticFeedbackConstants.KEYBOARD_TAP); cursorStep(s, x, y); return;
+        if (cur != null && cur.type == T_SPACE && spaceLang) {
+            if (!spaceCursor || fired[s]) { spaceLangMove(s, x, y); return; }
+            float ax = Math.abs(x - downX[s]), ay = Math.abs(y - downY[s]);
+            float al = langVert ? ay : ax, ac = langVert ? ax : ay;
+            if (al >= d(langDist) && al >= 1.5f * ac) spaceLangMove(s, x, y);
+            else if (ac > (langVert ? d(14) : d(22)) && ac >= 1.5f * al) startCursor(s, x, y);
+            return;
         }
+        if (cur != null && !fired[s] && cur.type == T_SPACE && spaceCursor && (Math.abs(x - downX[s]) > d(14) || Math.abs(y - downY[s]) > d(22))) { startCursor(s, x, y); return; }
         if (cur != null && cur.type == T_BACK && delSlideOn && lis != null && (delSlot == s || (!fired[s] && clearSlot != s && downX[s] - x > d(30) && Math.abs(y - downY[s]) < d(30)))) {
             if (delSlot != s) { delSlot = s; fired[s] = true; h.removeCallbacks(rep); repSlot = -1; buzz(HapticFeedbackConstants.KEYBOARD_TAP); }
             int wds = downX[s] - x > d(30) ? (int) ((downX[s] - x - d(30)) / d(34)) + 1 : 0;
@@ -718,7 +869,8 @@ float offLetter, offMid, offSug, offPop;
         if (s == gSlot) {
             addPt(x, y);
             if (!gesturing && Anim.sq(x - gsx) + Anim.sq(y - gsy) > Anim.sq(d(26)) && hitKey(x, y) != gKey) {
-                gesturing = true; fired[s] = true; trailA = 1f; release(s); buzz(HapticFeedbackConstants.KEYBOARD_TAP);
+                gesturing = true; fired[s] = true; release(s); buzz(HapticFeedbackConstants.KEYBOARD_TAP);
+                liveN = 0; h.removeCallbacks(liveTick); h.postDelayed(liveTick, LIVE_MS);
             }
             if (gesturing) { invalidate(); return; }
         }
@@ -744,6 +896,11 @@ float offLetter, offMid, offSug, offPop;
     void up(int id, float x, float y) {
         int s = slotOf(id);
         if (s < 0) return;
+        try { up0(s, x, y); }
+        finally { if (used[s]) { release(s); used[s] = false; psug[s] = -1; invalidate(); } }
+    }
+
+    private void up0(int s, float x, float y) {
         if (delSlot == s) {
             int w = delWords;
             delSlot = -1; delWords = 0;
@@ -763,6 +920,7 @@ float offLetter, offMid, offSug, offPop;
             if (was) { release(s); used[s] = false; psug[s] = -1; invalidate(); return; }
         }
         if (psug[s] >= 0) {
+<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/BoardView.java
             int z0 = psug[s];
             if (z0 >= APP_ZONE && z0 < APP_ZONE + MAX_APPS && appDrag == z0 - APP_ZONE) {
                 // The icon followed the finger, so commit its new place even if it drifted off-slot.
@@ -782,21 +940,42 @@ float offLetter, offMid, offSug, offPop;
                     int item = MenuBar.id(z - 20);
                     if (item == Board.MENU_CLIP && micInMenu()) lis.onMic(); else lis.onMenu(item);
                 }
+=======
+            if (!fired[s] && y < stripBottomY() && lis != null && stripZoneAt(x) == psug[s]) {
+                int z = psug[s];
+                if (z == 10) setTools(!toolsOpen);
+                else if (z == 11) { if (micTop()) lis.onMic(); }
+                else if (z >= 20) { int mid = MenuBar.id(z - 20); if (mid != Board.MENU_UNDO && mid != Board.MENU_REDO) setTools(false); lis.onMenu(mid); }
+>>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/BoardView.java
                 else if (clipText != null) lis.onClipTap(x > chipTapX());
                 else if (undoLabel != null) lis.onUndo();
                 else lis.onSuggest(z);
             }
         } else {
             Key k = pk[s];
-            if (k != null && !fired[s]) {
-                if (k.type == T_CHAR) { recordTouch(x - ox(), y - oy(), kwPitch); learnTouch(k, x, y); }
-                commit(k);
-                tcN = 0;
-            }
+            if (k != null && !fired[s]) tap(k, x, y);
         }
         release(s); used[s] = false; psug[s] = -1;
         appDrag = -1;
         invalidate();
+    }
+
+    private void tap(Key k, float x, float y) {
+        if (k.type == T_CHAR) { recordTouch(x - ox(), y - oy(), kwPitch); learnTouch(k, x, y); }
+        commit(k);
+        tcN = 0;
+    }
+
+    private void rollOver() {
+        for (int i = 0; i < MAXP; i++) {
+            Key k = pk[i];
+            if (!used[i] || fired[i] || psug[i] >= 0 || k == null || cursorMode[i] || i == delSlot || i == clearSlot) continue;
+            if (k.type != T_CHAR && k.type != T_SPACE && k.type != T_PUNCT) continue;
+            if (i == gSlot) { gSlot = -1; gKey = null; gn = 0; }
+            fired[i] = true;
+            tap(k, curX[i], curY[i]);
+            release(i);
+        }
     }
 
     void commit(Key k) {
@@ -868,10 +1047,11 @@ String clipDisp;
 
     void restyle() {
         boolean np = numpad != 0;
-        setup(pLetter, letterPt() * ts * fs * (np ? 1.12f : 1f)); setup(pMid, 15 * ts * fs * (np ? 1.08f : 1f)); setup(pPop, 32 * ts * fs);
-        if (ts > 1f || np) { Typeface md = Typeface.create("sans-serif-medium", Typeface.NORMAL); pLetter.setTypeface(md); pMid.setTypeface(md); }
-        setup(pHint, 10 * ts * fs);
-        if (bold) { pLetter.setTypeface(Typeface.DEFAULT_BOLD); pMid.setTypeface(Typeface.DEFAULT_BOLD); pPop.setTypeface(Typeface.DEFAULT_BOLD); pHint.setTypeface(Typeface.DEFAULT_BOLD); }
+        float wf = Math.max(0.7f, Math.min(1f, W / d(300f)));
+        setup(pLetter, letterPt() * ts * fs * wf * (np ? 1.12f : 1f)); setup(pMid, 15 * ts * fs * wf * (np ? 1.08f : 1f)); setup(pPop, 32 * ts * fs);
+        if (ts > 1f || np) { Typeface md = Ui.tf("sans-serif".equals(fam) ? "sans-serif-medium" : fam, Typeface.NORMAL); pLetter.setTypeface(md); pMid.setTypeface(md); }
+        setup(pHint, 10 * ts * fs * wf);
+        if (bold) { Typeface bd = Ui.tf(fam, Typeface.BOLD); pLetter.setTypeface(bd); pMid.setTypeface(bd); pPop.setTypeface(bd); pHint.setTypeface(bd); }
         offLetter = off(pLetter); offMid = off(pMid); offPop = off(pPop); offHint = off(pHint);
     }
 
@@ -931,6 +1111,7 @@ String clipDisp;
 
     boolean bb() { return bottomBar && numpad == 0 && !tablet; }
 
+<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/BoardView.java
     /** Vertical centre of the highest key of the given type, in the board's own coordinates, or -1. */
     float topYOf(int type) {
         float best = -1f;
@@ -952,23 +1133,36 @@ String clipDisp;
     }
 
     void buzz(int c) { if (haptic) Haptic.tap(this, c); }
+=======
+    void buzz(int c) {
+        if (haptic) performHapticFeedback(c);
+    }
+>>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/BoardView.java
 
     public void cancelTouches() {
+        swGen++;
         for (int i = 0; i < MAXP; i++) { release(i); used[i] = false; psug[i] = -1; }
         gSlot = -1; gesturing = false; gn = 0; menuOn = false; menuSlot = -1;
         if (delSlot >= 0) { delSlot = -1; delWords = 0; if (lis != null) lis.onDelSel(0); }
         invalidate();
     }
 
+    private void startCursor(int s, float x, float y) {
+        cursorMode[s] = true; fired[s] = true; lastCx[s] = downX[s]; lastCy[s] = downY[s];
+        buzz(HapticFeedbackConstants.KEYBOARD_TAP);
+        cursorStep(s, x, y);
+    }
+
     void cursorStep(int s, float x, float y) {
         float step = d(11), stepV = d(26);
-        while (Math.abs(x - lastCx[s]) >= step) {
+        boolean hz = !(spaceLang && !langVert), vt = !(spaceLang && langVert);
+        while (hz && Math.abs(x - lastCx[s]) >= step) {
             int dir = x > lastCx[s] ? 1 : -1;
             lastCx[s] += dir * step;
             if (lis != null) lis.onCursor(dir);
             buzz(HapticFeedbackConstants.CLOCK_TICK);
         }
-        while (Math.abs(y - lastCy[s]) >= stepV) {
+        while (vt && Math.abs(y - lastCy[s]) >= stepV) {
             int dir = y > lastCy[s] ? 1 : -1;
             lastCy[s] += dir * stepV;
             if (lis != null) lis.onCursorV(dir);
@@ -1067,7 +1261,22 @@ String clipDisp;
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
-        try { return touch0(e); } catch (RuntimeException ex) { Diag.saveOnce(getContext(), ex); return true; }
+        try { return touch0(e); }
+        catch (RuntimeException ex) {
+            Diag.saveOnce(getContext(), ex);
+            try { cancelTouches(); } catch (RuntimeException ignored) { }
+            return true;
+        }
+    }
+
+    private String[] itemsOf(Key k) {
+        String[] a = k.alt == null ? new String[0] : k.alt.split("\\|");
+        if (k.hint == null) return a;
+        String[] o = new String[a.length + k.hintN];
+        o[0] = k.hint;
+        if (k.hintN == 2) o[1] = k.hint2;
+        System.arraycopy(a, 0, o, k.hintN, a.length);
+        return o;
     }
 
     void openMenu(int s, Key k, String[] items, boolean punct) {
@@ -1078,13 +1287,32 @@ String clipDisp;
         int rows = (it.length + menuCols - 1) / menuCols;
         menuCell = Math.min(d(44), (W - d(8)) / menuCols);
         menuCellH = d(punct ? 44 : 46);
-        float anchor = punct ? Math.min(W - d(4), k.r + d(4)) : (k.l + k.r) / 2f + menuCell / 2f;
+        int sel0 = !punct && hintDia && k.hintN > 0 && it.length > k.hintN ? k.hintN : 0;
+        float kc = (k.l + k.r) / 2f;
+        float anchor = punct ? Math.min(W - d(4), k.r + d(4)) : kc + menuCell / 2f + (sel0 % menuCols) * menuCell;
         menuR = Math.min(W - d(4), Math.max(anchor, d(4) + menuCols * menuCell));
         menuL = menuR - menuCols * menuCell;
+        int cf = punct ? 0 : (int) Math.max(0f, Math.min(Math.min(menuCols, it.length) - 1, (menuR - kc) / menuCell));
+        if (cf != sel0 % menuCols || sel0 >= menuCols) {
+            String[] pm = new String[it.length];
+            pm[cf] = it[sel0];
+            int jj = 0;
+            for (int i = 0; i < it.length; i++) {
+                if (i == sel0) continue;
+                if (jj == cf) jj++;
+                pm[jj++] = it[i];
+            }
+            menuItems = it = pm;
+            sel0 = cf;
+        }
         menuB = k.t - d(8); menuT = menuB - rows * menuCellH;
         if (menuT < 0f) { menuB -= menuT; menuT = 0f; }
         if (gSlot == s) { gSlot = -1; gn = 0; gesturing = false; gKey = null; }
+<<<<<<< HEAD:app/src/main/java/com/mysticlight/keyboard/BoardView.java
         menuSlot = s; menuSel = 0; menuArmed = false; menuOn = true;
+=======
+        menuSlot = s; menuSel = sel0; menuOn = true;
+>>>>>>> upstream/main:app/src/main/java/com/lightboard/keyboard/BoardView.java
         menuAx = (k.l + k.r) / 2f; fx.reset(); menuP = 0f;
         invalidate();
     }
@@ -1099,7 +1327,19 @@ String clipDisp;
 
     @Override public void setFontScale(float f) { if (fs != f) { fs = f; sugFit = false; restyle(); invalidate(); } }
 
-    boolean bold;
+    boolean bold, logoOn, numLong;
+
+    @Override public void setNumLong(boolean on) { numLong = on; }
+
+    @Override public void setLogo(boolean on) { if (logoOn != on) { logoOn = on; invalidate(); } }
+    private String fam = "sans-serif";
+
+    @Override public void setFontFamily(String f) {
+        if (fam.equals(f)) return;
+        fam = f; Ui.kFont = f;
+        pSug.setTypeface(Ui.tf(f, Typeface.NORMAL));
+        restyle(); invalidate();
+    }
 
     @Override public void setBold(boolean on) { if (bold != on) { bold = on; restyle(); invalidate(); } }
 
@@ -1157,6 +1397,8 @@ String clipDisp;
 
     public void setHeightScale(float v) { if (hs != v) { hs = v; requestLayout(); build(); invalidate(); } }
 
+    @Override public void setHintDia(boolean on) { hintDia = on; }
+
     @Override public void setHints(boolean num, boolean sym) { if (hintNum != num || hintSym != sym) { hintNum = num; hintSym = sym; restyle(); build(); invalidate(); } }
 
     @Override public void setIncognito(boolean allowed, boolean active) { if (incoAllowed != allowed || incoActive != active) { incoAllowed = allowed; incoActive = active; invalidate(); } }
@@ -1167,7 +1409,7 @@ String clipDisp;
 
     public void setLayout(Layouts.L l) {
         if (lay == l) return;
-        prevLay = lay; lay = l;
+        prevLay = lay; lay = l; swGen++;
         if (W > 0) { langT = SystemClock.uptimeMillis(); pageP = 0f; }
         build(); invalidate();
     }
@@ -1181,6 +1423,30 @@ String clipDisp;
     public void setNumRow(boolean v) { if (numRow != v) { numRow = v; requestLayout(); build(); invalidate(); } }
 
     public void setNumpad(int m) { if (numpad != m) { numpad = m; restyle(); requestLayout(); build(); invalidate(); } }
+
+    float bd = 1f;
+    boolean bare;
+    int padW = 100, padH = 100;
+
+    public void setPad(int w, int h) { if (padW != w || padH != h) { padW = w; padH = h; invalidate(); } }
+
+    public void setBackdrop(boolean on) { float v = on ? BACKDROP : 1f; if (bd != v) { bd = v; themeChanged(); } }
+
+    boolean bareDig;
+
+    public void setBare(boolean on) { if (bare != on) { bare = on; invalidate(); } }
+
+    public void setBareDigits(boolean on) { if (bareDig != on) { bareDig = on; invalidate(); } }
+
+    boolean digitKeyHidden(Key k) { return bareDig && numRow && k.row == hintRow() - 1; }
+
+    public int[] digitBand() {
+        float t = Float.MAX_VALUE, b = 0f;
+        for (Key k : keys) if (k.row == hintRow() - 1) { t = Math.min(t, k.t); b = Math.max(b, k.b); }
+        return b > 0f ? new int[]{(int) t, (int) b} : null;
+    }
+
+    public void setFloating(boolean on) { if (floating != on) { floating = on; invalidate(); } }
 
     public void setOneHand(int m) { if (oneHand != m) { oneHand = m; invalidate(); } }
 
@@ -1379,6 +1645,7 @@ String clipDisp;
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
             case MotionEvent.ACTION_POINTER_DOWN: {
+                if (e.getActionMasked() == MotionEvent.ACTION_DOWN) for (int q = 0; q < MAXP; q++) if (used[q]) { cancelTouches(); break; }
                 int i = e.getActionIndex(); down(e.getPointerId(i), e.getX(i), e.getY(i)); break;
             }
             case MotionEvent.ACTION_MOVE: {
