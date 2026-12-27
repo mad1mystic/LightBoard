@@ -25,6 +25,7 @@ android {
             release {
                 storeFile file(kp['storeFile']); storePassword kp['storePassword']
                 keyAlias kp['keyAlias']; keyPassword kp['keyPassword']
+                storeType kp['storeType'] ?: 'PKCS12'
             }
         }
     }
