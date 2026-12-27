@@ -2887,14 +2887,15 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             if (two != null) n = learner.next(two, nxt, 0);
             if (pv != null) n = learner.next(pv, nxt, n);
             n = unban(nxt, learner.frequent(nxt, n, 3));
-            String[] d = lay.id.equals("en") ? DEF_EN : ru ? DEF_RU : new String[0];
+            boolean latin = lay.id.equals("en") || lay.id.equals("hinglish");
+            String[] d = latin ? DEF_EN : ru ? DEF_RU : new String[0];
             for (int i = 0; n < 3 && i < d.length; i++) {
                 boolean dup = false;
                 for (int j = 0; j < n; j++) if (nxt[j].equals(d[i])) dup = true;
                 if (!dup && !banned(d[i])) nxt[n++] = d[i];
             }
             for (int i = 0; i < 3; i++) {
-                String w = shift != OFF ? cap(nxt[i]) : (lay.id.equals("en") && nxt[i].equals("i") ? "I" : nxt[i]);
+                String w = shift != OFF ? cap(nxt[i]) : (latin && nxt[i].equals("i") ? "I" : nxt[i]);
                 shown[i] = w; commit[i] = w;
             }
         } else {

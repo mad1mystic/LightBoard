@@ -26,6 +26,18 @@ public class LayoutsTest {
         assertTrue(Layouts.byLang("zh") == null && Layouts.byLang("ja") == null && Layouts.byLang("ko") == null);
     }
 
+    @Test public void hinglishLayoutIsAvailable() {
+        Layouts.L l = Layouts.byLang("hinglish");
+        assertNotNull(l);
+        assertEquals("hinglish", l.id);
+        assertEquals("₹", l.cur);
+        assertEquals(l, Layouts.byLang("hi-Latn"));
+        assertEquals(l, Layouts.byLang("hi_IN"));
+        boolean found = false;
+        for (String id : Layouts.supportedIds()) if (id.equals("hinglish")) found = true;
+        assertTrue(found);
+    }
+
     @Test public void sameLanguageIsEqualById() {
         assertEquals(Layouts.byLang("kk"), Layouts.byLang("kk"));
         assertFalse(Layouts.byLang("kk").equals(Layouts.byLang("bg")));

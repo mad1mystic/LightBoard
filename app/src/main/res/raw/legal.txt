@@ -204,6 +204,7 @@
 
 MysticLight is free, open-source software.
 Copyright 2026 The MysticLight contributors.
+Copyright 2026 The LightBoard contributors.
 
 The program is distributed under the Apache License, Version 2.0. You may use, modify and redistribute it under the terms of the license. The full text is in the "Apache License 2.0" section and at https://www.apache.org/licenses/LICENSE-2.0.
 
@@ -245,6 +246,7 @@ Data is deleted when you clear the app's data or uninstall it.
 
 MysticLight — свободное программное обеспечение с открытым исходным кодом.
 Copyright 2026 участники проекта MysticLight (The MysticLight contributors).
+Copyright 2026 участники проекта LightBoard (The LightBoard contributors).
 
 Программа распространяется на условиях лицензии Apache License, версия 2.0. Её можно использовать, изменять и распространять, соблюдая условия лицензии. Полный текст — в разделе «Лицензия Apache 2.0» и по адресу https://www.apache.org/licenses/LICENSE-2.0.
 

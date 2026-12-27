@@ -36,7 +36,7 @@ final class Layouts {
         boolean own() { return Lexicon.has(id); }
 
         String[] tabletRows() {
-            if (id.equals("en")) return new String[]{"qwertyuiop[]", "asdfghjkl;'", "zxcvbnm,./"};
+            if (id.equals("en") || id.equals("hinglish")) return new String[]{"qwertyuiop[]", "asdfghjkl;'", "zxcvbnm,./"};
             if (id.equals("ru")) return new String[]{"йцукенгшщзхъ", "фывапролджэ", "ячсмитьбю,."};
             return new String[]{r1, r2, r3 + ",."};
         }
@@ -52,10 +52,11 @@ final class Layouts {
     private static final String QW = "qwertyuiop", AS = "asdfghjkl", ZX = "zxcvbnm";
 
     static final L EN = new L("en", "English", "space", "en-US", "$", QW, AS, ZX, EN_ALT, true, Locale.ROOT);
+    static final L HINGLISH = new L("hinglish", "Hinglish", "space", "en-IN", "₹", QW, AS, ZX, EN_ALT, true, Locale.ROOT);
     static final L RU = new L("ru", "Русский", "Пробел", "ru-RU", "₽", "йцукенгшщзх", "фывапролджэ", "ячсмитьбю", RU_ALT, true, Locale.ROOT);
 
     static final L[] ALL = {
-        EN, RU,
+        EN, HINGLISH, RU,
         new L("uk", "Українська", "Пробіл", "uk-UA", "₴", "йцукенгшщзхї", "фівапролджє", "ячсмитьбю", "г:ґ;ь:'", false, Locale.ROOT),
         new L("be", "Беларуская", "Прабел", "be-BY", "$", "йцукенгшўзх'", "фывапролджэ", "ячсмітьбю", "е:ё", false, Locale.ROOT),
         new L("de", "Deutsch", "Leerzeichen", "de-DE", "€", "qwertzuiop", AS, "yxcvbnm", "a:ä|à|á|â;o:ö|ó|ò|ô;u:ü|ú|ù|û;s:ß;e:é|è|ê|ë;i:í|ì|î", false, Locale.ROOT),
@@ -213,6 +214,8 @@ final class Layouts {
 
     static L byLang(String code) {
         if (code == null) return null;
+        String all = code.toLowerCase(Locale.ROOT);
+        if (all.startsWith("hinglish") || all.startsWith("hi-latn") || all.startsWith("hi_latn") || all.startsWith("hi-in") || all.startsWith("hi_in")) return HINGLISH;
         int i = 0;
         while (i < code.length() && code.charAt(i) != '_' && code.charAt(i) != '-') i++;
         String c = code.substring(0, i).toLowerCase(Locale.ROOT);

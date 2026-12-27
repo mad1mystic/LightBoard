@@ -36,6 +36,8 @@ public class L10nTest {
         assertEquals("Từ điển", L10n.t("Словари"));
         L10n.set("ru");
         assertEquals("Словари", L10n.t("Словари"));
+        L10n.set("hinglish");
+        assertEquals("Dictionaries", L10n.t("Словари"));
     }
 
     @Test public void fallbacksAndAliases() {

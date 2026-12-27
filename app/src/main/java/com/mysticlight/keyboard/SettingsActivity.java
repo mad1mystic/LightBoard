@@ -2175,7 +2175,9 @@ public final class SettingsActivity extends Activity {
         try (android.database.Cursor c = getContentResolver().query(uri, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
             if (c != null && c.moveToFirst()) name = c.getString(0);
         } catch (RuntimeException ignored) { }
-        java.util.regex.Matcher mm = java.util.regex.Pattern.compile("^([a-z]{2,3}(?:_[a-z]{2})?)[_-]").matcher(name.toLowerCase(java.util.Locale.ROOT));
+        String low = name == null ? "" : name.toLowerCase(java.util.Locale.ROOT);
+        if (low.startsWith("hinglish_") || low.startsWith("hi-latn_") || low.startsWith("hi_latn_")) { startBuild(uri, Layouts.HINGLISH); return; }
+        java.util.regex.Matcher mm = java.util.regex.Pattern.compile("^([a-z]{2,3}(?:_[a-z]{2})?)[_-]").matcher(low);
         String code = mm.find() ? dictCode(mm.group(1)) : null;
         if (code != null) {
             Layouts.L l = Layouts.byLang(code);
@@ -2234,6 +2236,7 @@ public final class SettingsActivity extends Activity {
 
     private static String dictCode(String c) {
         if (c.equals("ze_en")) return "en";
+        if (c.equals("hi") || c.equals("hi_in")) return "hinglish";
         int u = c.indexOf('_');
         return u > 0 ? c.substring(0, u) : c;
     }
@@ -2255,7 +2258,7 @@ public final class SettingsActivity extends Activity {
             runOnUiThread(() -> {
                 busy = false;
                 setStatus("");
-                final Layouts.L l = g == null ? null : Layouts.byLang(g);
+                final Layouts.L l = g == null ? null : Layouts.byLang(g.equals("hi") ? "hinglish" : g);
                 if (l == null) { pickLang(uri); return; }
                 dlg().setTitle(l.name).setMessage(t("Похоже, это словарь этого языка. Верно?"))
                         .setPositiveButton(t("Да"), (d, x) -> { startBuild(uri, l); })
