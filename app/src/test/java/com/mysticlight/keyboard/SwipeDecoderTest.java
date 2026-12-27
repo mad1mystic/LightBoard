@@ -51,7 +51,7 @@ public class SwipeDecoderTest {
             last = to;
         }
         String[] out = new String[3];
-        int found = new SwipeDecoder().decode(false, lx, letters.toString(), lcx, lcy, PITCH, px, py, n, out);
+        int found = new SwipeDecoder().decode(lx, letters.toString(), lcx, lcy, PITCH, px, py, n, out);
         return found > 0 ? out[0] : null;
     }
 

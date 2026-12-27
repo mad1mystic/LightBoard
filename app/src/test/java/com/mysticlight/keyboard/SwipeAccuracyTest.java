@@ -36,7 +36,7 @@ public class SwipeAccuracyTest {
             lx0 = x; ly0 = y;
         }
         String[] out = new String[3];
-        return d.decode(false, lx, LETTERS, CX, CY, PITCH, px, py, n, out) > 0 ? out[0] : null;
+        return d.decode(lx, LETTERS, CX, CY, PITCH, px, py, n, out) > 0 ? out[0] : null;
     }
 
     private static void check(float noise, int percent) throws Exception {
@@ -61,7 +61,7 @@ public class SwipeAccuracyTest {
             float[] px = new float[512], py = new float[512];
             int n = r.nextInt(513);
             for (int k = 0; k < n; k++) { px[k] = r.nextFloat() * 500 - 50; py[k] = r.nextFloat() * 250 - 40; }
-            d.decode(false, lx, LETTERS, CX, CY, PITCH, px, py, n, new String[3]);
+            d.decode(lx, LETTERS, CX, CY, PITCH, px, py, n, new String[3]);
         }
     }
 }

@@ -649,10 +649,11 @@ public final class SettingsActivity extends Activity {
         return am != null && am.isAutofillSupported();
     }
 
-    private static final String[] LANG_IDS = {"auto", "ru", "en", "uk", "de", "es", "pt", "fr", "it", "tr", "pl", "id", "vi"};
-    private static final String[] LANG_NAMES = {null, "Русский", "English", "Українська", "Deutsch", "Español", "Português", "Français", "Italiano", "Türkçe", "Polski", "Bahasa Indonesia", "Tiếng Việt"};
+    private static final String[] LANG_IDS = {"auto", "en", "uk", "de", "es", "pt", "fr", "it", "tr", "pl", "id", "vi"};
+    private static final String[] LANG_NAMES = {null, "English", "Українська", "Deutsch", "Español", "Português", "Français", "Italiano", "Türkçe", "Polski", "Bahasa Indonesia", "Tiếng Việt"};
 
     private String langName(String id) {
+        if ("ru".equals(id)) id = "en";
         for (int i = 1; i < LANG_IDS.length; i++) if (LANG_IDS[i].equals(id)) return LANG_NAMES[i];
         return t("Авто");
     }
@@ -661,6 +662,7 @@ public final class SettingsActivity extends Activity {
         String[] names = new String[LANG_IDS.length];
         int cur = 0;
         String c = prefs.getString("app_lang", "auto");
+        if ("ru".equals(c)) c = "en";
         for (int i = 0; i < names.length; i++) { names[i] = i == 0 ? t("Авто") : LANG_NAMES[i]; if (LANG_IDS[i].equals(c)) cur = i; }
         dlg().setTitle(t("Язык приложения")).setSingleChoice(names, cur, new Pick() { @Override public void on(int i) { prefs.edit().putString("app_lang", LANG_IDS[i]).apply(); buildShell(true); } })
                 .setNegativeButton(t("Отмена"), null).show();
@@ -855,17 +857,14 @@ public final class SettingsActivity extends Activity {
 
         content.addView(section(t("Правовая информация")));
         LinearLayout cLaw = card();
-        String lg = prefs.getString("app_lang", "auto");
-        if (lg.equals("auto")) lg = java.util.Locale.getDefault().getLanguage();
-        int li = lg.equals("ru") || lg.equals("uk") || lg.equals("be") ? 0 : 1;
-        legalItem(cLaw, t("Лицензия"), Legal.LICENSE_RU, Legal.LICENSE_EN, li);
-        legalItem(cLaw, t("Политика конфиденциальности"), Legal.PRIVACY_RU, Legal.PRIVACY_EN, li);
-        legalItem(cLaw, t("Сторонние компоненты и словари"), Legal.NOTICES_RU, Legal.NOTICES_EN, li);
-        legalItem(cLaw, t("Лицензия Apache 2.0"), Legal.APACHE, Legal.APACHE, li);
+        legalItem(cLaw, t("Лицензия"), Legal.LICENSE_EN);
+        legalItem(cLaw, t("Политика конфиденциальности"), Legal.PRIVACY_EN);
+        legalItem(cLaw, t("Сторонние компоненты и словари"), Legal.NOTICES_EN);
+        legalItem(cLaw, t("Лицензия Apache 2.0"), Legal.APACHE);
         content.addView(cLaw);
     }
 
-    private void legalItem(LinearLayout card, final String title, final int ru, final int en, final int li) {
+    private void legalItem(LinearLayout card, final String title, final int res) {
         final LinearLayout head = (LinearLayout) action(title, null, null, false);
         final ChevronView cv = chevron(head, false);
         row(card, head);
@@ -876,7 +875,7 @@ public final class SettingsActivity extends Activity {
         card.addView(tv);
         head.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
             boolean open = tv.getVisibility() != View.VISIBLE;
-            if (open && tv.length() == 0) tv.setText(Legal.text(SettingsActivity.this, ru, en, li));
+            if (open && tv.length() == 0) tv.setText(Legal.text(SettingsActivity.this, res));
             cv.setOpen(open);
             animateOpen(tv, open);
         } });
@@ -1521,7 +1520,7 @@ public final class SettingsActivity extends Activity {
             case "onehand_w": if (i) ed.putInt(k, clampInt(x, 55, 85)); return;
             case "bg_blur": if (i) ed.putInt(k, clampInt(x, 0, 25)); return;
             case "float_s": if (i) ed.putInt(k, clampInt(x, 55, 100)); return;
-            case "app_lang": if (s && in(x.getString("v"), LANG_IDS)) ed.putString(k, x.getString("v")); return;
+            case "app_lang": if (s) { String v = x.getString("v"); if ("ru".equals(v)) v = "en"; if (in(v, LANG_IDS)) ed.putString(k, v); } return;
             case "app_theme": if (s && in(x.getString("v"), "auto", "light", "dark")) ed.putString(k, x.getString("v")); return;
             case "keybg": case "digits": case "words": case "langkey": case "globe": case "commakey": case "bold":
             case "popup": case "hintnum": case "hintsym": case "hintdia": case "bottombar": case "swapicons": case "menuswap": case "toolsauto": case "mic":
@@ -2186,7 +2185,7 @@ public final class SettingsActivity extends Activity {
         detectAndAsk(uri);
     }
 
-    private static final String[] FW = {"af", "ar", "bg", "bn", "br", "bs", "ca", "cs", "da", "de", "el", "en", "eo", "es", "et", "eu", "fa", "fi", "fr", "gl", "he", "hi", "hr", "hu", "hy", "id", "is", "it", "ka", "kk", "lt", "lv", "mk", "ml", "ms", "nl", "no", "pl", "pt", "pt_br", "ro", "ru", "si", "sk", "sl", "sq", "sr", "sv", "ta", "te", "th", "tl", "tr", "uk", "ur", "vi", "ze_en"};
+    private static final String[] FW = {"af", "ar", "bg", "bn", "br", "bs", "ca", "cs", "da", "de", "el", "en", "eo", "es", "et", "eu", "fa", "fi", "fr", "gl", "he", "hi", "hr", "hu", "hy", "id", "is", "it", "ka", "kk", "lt", "lv", "mk", "ml", "ms", "nl", "no", "pl", "pt", "pt_br", "ro", "si", "sk", "sl", "sq", "sr", "sv", "ta", "te", "th", "tl", "tr", "uk", "ur", "vi", "ze_en"};
 
     private static final String DICT_PAGE = "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><meta name=color-scheme content='light dark'>"
             + "<style>@keyframes r{to{transform:rotate(360deg)}}#s{width:34px;height:34px;margin:22px auto;border:4px solid #8884;border-top-color:#6D7FEA;border-radius:50%;animation:r .8s linear infinite}</style>"

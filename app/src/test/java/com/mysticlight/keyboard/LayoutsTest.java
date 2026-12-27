@@ -38,6 +38,12 @@ public class LayoutsTest {
         assertTrue(found);
     }
 
+    @Test public void russianLayoutIsGone() {
+        assertNull(Layouts.byLang("ru"));
+        assertNull(Layouts.byLang("ru-RU"));
+        for (String id : Layouts.supportedIds()) assertFalse(id.equals("ru"));
+    }
+
     @Test public void sameLanguageIsEqualById() {
         assertEquals(Layouts.byLang("kk"), Layouts.byLang("kk"));
         assertFalse(Layouts.byLang("kk").equals(Layouts.byLang("bg")));

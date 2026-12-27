@@ -8,14 +8,14 @@ import java.io.InputStream;
 final class Legal {
     private Legal() { }
 
-    static final int APACHE = 0, LICENSE_EN = 1, NOTICES_EN = 2, PRIVACY_EN = 3, LICENSE_RU = 4, NOTICES_RU = 5, PRIVACY_RU = 6;
+    static final int APACHE = 0, LICENSE_EN = 1, NOTICES_EN = 2, PRIVACY_EN = 3;
 
-    static String text(Context c, int ru, int en, int li) {
+    static String text(Context c, int res) {
         try (InputStream in = c.getResources().openRawResource(R.raw.legal)) {
             ByteArrayOutputStream o = new ByteArrayOutputStream(1 << 15);
             byte[] b = new byte[4096];
             for (int n; (n = in.read(b)) > 0; ) o.write(b, 0, n);
-            return part(o.toString("UTF-8"), li == 0 ? ru : en);
+            return part(o.toString("UTF-8"), res);
         } catch (IOException e) {
             return "";
         }

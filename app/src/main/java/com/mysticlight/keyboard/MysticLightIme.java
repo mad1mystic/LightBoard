@@ -50,7 +50,7 @@ import org.json.JSONObject;
 public final class MysticLightIme extends InputMethodService implements KeyboardView.Listener {
 
     private static final int OFF = 0, ON = 1, LOCK = 2;
-    private static final String[] DEF_RU = {"я", "привет", "как", "что", "не", "да"}, DEF_EN = {"i", "hello", "how", "the", "not", "yes"};
+    private static final String[] DEF_EN = {"i", "hello", "how", "the", "not", "yes"};
     private static final String SENTENCE_END = ".!?", PUNCT = ".,!?;:";
     private static final long CLIP_TTL = 60_000L;
 
@@ -437,8 +437,8 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     private final float[] tmpD2 = new float[4];
 
     private void clearWord() { wordBuf.setLength(0); tt.clear(); }
-    private boolean ru = true, suggestOn, acOn, autoSpace, clipOk, fieldOk = true;
-    private Layouts.L lay = Layouts.RU;
+    private boolean suggestOn, acOn, autoSpace, clipOk, fieldOk = true;
+    private Layouts.L lay = Layouts.EN;
     private String layVar = "auto";
     private boolean telexPref = true;
     private final Runnable scheduleR = () -> { schedule(); };
@@ -505,9 +505,10 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             Ui.migrateGlobal(getSharedPreferences("lb", MODE_PRIVATE));
         }
         cfgBase = cfg = settingsPrefs();
-        Layouts.L sl = Layouts.byLang(state.getString("lay", null));
-        if (sl == null) sl = state.contains("ru") ? (state.getBoolean("ru", true) ? Layouts.RU : Layouts.EN) : Layouts.system();
-        lay = sl; ru = lay.ru;
+        String layId = state.getString("lay", null);
+        Layouts.L sl = Layouts.byLang(layId);
+        if (sl == null) sl = (layId != null && layId.toLowerCase(Locale.ROOT).startsWith("ru")) || state.contains("ru") ? Layouts.EN : Layouts.system();
+        lay = sl;
         oneHand = state.getInt("onehand", 0);
         split = state.getBoolean("split", false);
         floating = state.getBoolean("floating", false);
@@ -1888,7 +1889,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         if (l == null || kv == null) return;
         l = Layouts.variant(l, layVar);
         if (l.id.equals(lay.id)) { if (l != lay) { lay = l; kv.setLayout(l); } return; }
-        lay = l; ru = l.ru;
+        lay = l;
         state.edit().putString("lay", l.id).apply();
         kv.setLayout(l); lastCorrFor = null; clearWord();
         applyFlags();
@@ -2888,7 +2889,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             if (pv != null) n = learner.next(pv, nxt, n);
             n = unban(nxt, learner.frequent(nxt, n, 3));
             boolean latin = lay.id.equals("en") || lay.id.equals("hinglish");
-            String[] d = latin ? DEF_EN : ru ? DEF_RU : new String[0];
+            String[] d = latin ? DEF_EN : new String[0];
             for (int i = 0; n < 3 && i < d.length; i++) {
                 boolean dup = false;
                 for (int j = 0; j < n; j++) if (nxt[j].equals(d[i])) dup = true;

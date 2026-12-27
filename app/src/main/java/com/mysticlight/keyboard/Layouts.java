@@ -8,7 +8,7 @@ final class Layouts {
 
     static final class L {
         final String id, name, space, tag, cur, r1, r2, r3;
-        final boolean lex, ru;
+        final boolean lex;
         final int cols;
         private final String[] alts;
         private final String altRaw;
@@ -17,7 +17,7 @@ final class Layouts {
         L(String id, String name, String space, String tag, String cur, String r1, String r2, String r3, String alts, boolean lex, Locale loc) {
             this.id = id; this.name = name; this.space = space; this.tag = tag; this.cur = cur;
             this.r1 = r1; this.r2 = r2; this.r3 = r3;
-            this.lex = lex; this.ru = id.equals("ru"); this.loc = loc;
+            this.lex = lex; this.loc = loc;
             this.altRaw = alts;
             this.alts = alts.isEmpty() ? new String[0] : alts.split(";");
             this.cols = Math.max(Math.max(r1.length(), r2.length()), r3.length() + 2);
@@ -37,7 +37,6 @@ final class Layouts {
 
         String[] tabletRows() {
             if (id.equals("en") || id.equals("hinglish")) return new String[]{"qwertyuiop[]", "asdfghjkl;'", "zxcvbnm,./"};
-            if (id.equals("ru")) return new String[]{"йцукенгшщзхъ", "фывапролджэ", "ячсмитьбю,."};
             return new String[]{r1, r2, r3 + ",."};
         }
 
@@ -48,15 +47,13 @@ final class Layouts {
     }
 
     private static final String EN_ALT = "a:á;e:é;i:í;o:ó;u:ú;y:ý";
-    private static final String RU_ALT = "а:а\u0301;е:ё|е\u0301;и:и\u0301;о:о\u0301;у:у\u0301;ы:ы\u0301;э:э\u0301;ю:ю\u0301;я:я\u0301;ь:ъ";
     private static final String QW = "qwertyuiop", AS = "asdfghjkl", ZX = "zxcvbnm";
 
     static final L EN = new L("en", "English", "space", "en-US", "$", QW, AS, ZX, EN_ALT, true, Locale.ROOT);
     static final L HINGLISH = new L("hinglish", "Hinglish", "space", "en-IN", "₹", QW, AS, ZX, EN_ALT, true, Locale.ROOT);
-    static final L RU = new L("ru", "Русский", "Пробел", "ru-RU", "₽", "йцукенгшщзх", "фывапролджэ", "ячсмитьбю", RU_ALT, true, Locale.ROOT);
 
     static final L[] ALL = {
-        EN, HINGLISH, RU,
+        EN, HINGLISH,
         new L("uk", "Українська", "Пробіл", "uk-UA", "₴", "йцукенгшщзхї", "фівапролджє", "ячсмитьбю", "г:ґ;ь:'", false, Locale.ROOT),
         new L("be", "Беларуская", "Прабел", "be-BY", "$", "йцукенгшўзх'", "фывапролджэ", "ячсмітьбю", "е:ё", false, Locale.ROOT),
         new L("de", "Deutsch", "Leerzeichen", "de-DE", "€", "qwertzuiop", AS, "yxcvbnm", "a:ä|à|á|â;o:ö|ó|ò|ô;u:ü|ú|ù|û;s:ß;e:é|è|ê|ë;i:í|ì|î", false, Locale.ROOT),

@@ -25,8 +25,7 @@ final class L10n {
         if (l.equals(cur)) return;
         cur = l;
         int col = 1;
-        for (int i = 0; i < LANGS.length; i++) if (LANGS[i].equals(l)) { col = i; break; }
-        if (col == 0) { map = null; return; }
+        for (int i = 1; i < LANGS.length; i++) if (LANGS[i].equals(l)) { col = i; break; }
         HashMap<String, String> m = new HashMap<>(640);
         try (BufferedReader br = reader()) {
             String[] keys = br.readLine().split("\t", -1);
