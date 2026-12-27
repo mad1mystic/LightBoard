@@ -1,15 +1,15 @@
 plugins { id 'com.android.application' }
 
 android {
-    namespace 'com.lightboard.keyboard'
+    namespace 'com.mysticlight.keyboard'
     compileSdk 36
 
     defaultConfig {
-        applicationId 'com.lightboard.keyboard'
+        applicationId 'com.mysticlight.keyboard'
         minSdk 24
         targetSdk 36
-        versionCode 6
-        versionName '1.4.0'
+        versionCode 100
+        versionName '1.8.0'
     }
 
     compileOptions {
@@ -43,6 +43,7 @@ android {
     packaging { resources.excludes += ['META-INF/*.version', 'META-INF/*.kotlin_module', 'META-INF/LICENSE*', 'META-INF/NOTICE*', 'META-INF/DEPENDENCIES', 'META-INF/AL2.0', 'META-INF/LGPL2.1', 'META-INF/maven/**', 'META-INF/com/android/build/gradle/**', 'kotlin/**', '**/*.kotlin_*', 'DebugProbesKt.bin'] }
 
     buildTypes {
+        debug { applicationIdSuffix '.debug' }
         release {
             minifyEnabled true
             shrinkResources true
@@ -73,11 +74,11 @@ tasks.register('packLex') {
         cls.mkdirs()
         def jc = javax.tools.ToolProvider.getSystemJavaCompiler()
         if (jc == null) throw new GradleException('packLex: нужен JDK (компилятор Java), а не JRE')
-        def srcs = [file('src/main/java/com/lightboard/keyboard/LexBuilder.java'), file('tools/LexTool.java'), file('tools/stub/Layouts.java')]
+        def srcs = [file('src/main/java/com/mysticlight/keyboard/LexBuilder.java'), file('tools/LexTool.java'), file('tools/stub/Layouts.java')]
         def args = ['-d', cls.path, '-encoding', 'UTF-8'] + srcs.collect { it.path }
         if (jc.run(null, null, null, args as String[]) != 0) throw new GradleException('packLex: не удалось скомпилировать инструмент')
         def loader = new URLClassLoader([cls.toURI().toURL()] as URL[], (ClassLoader) null)
-        def pack = loader.loadClass('com.lightboard.keyboard.LexTool').getMethod('pack', String, File, File)
+        def pack = loader.loadClass('com.mysticlight.keyboard.LexTool').getMethod('pack', String, File, File)
         outDir.mkdirs()
         lists.each { f ->
             def id = f.name.replaceAll(/\.(txt|lex)$/, '').replaceFirst(/^lex_/, '')

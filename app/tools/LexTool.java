@@ -1,4 +1,4 @@
-package com.lightboard.keyboard;
+package com.mysticlight.keyboard;
 
 import java.io.File;
 import java.io.FileInputStream;
