@@ -292,7 +292,61 @@ float offLetter, offMid, offSug, offPop;
         c.scale(0.9f, 0.9f, lx, ly);
         txt(c, s, lx, ly, pLetter, offLetter, color);
         c.restore();
-        if (k.hint != null) txt(c, k.hint, k.r - w * 0.2f, k.t + h * 0.2f, pHint, offHint, hintColor);
+        int hc = Theme.sym(Theme.SYM_HINT);
+        if (k.hint != null) txt(c, k.hint, k.r - w * 0.2f, k.t + h * 0.2f, pHint, offHint, hc != 0 ? Theme.fade(hc, Color.alpha(hintColor) / 255f + 0.15f) : hintColor);
+    }
+
+    int labelInk(Key k, int ink, float alpha) {
+        int sc = Theme.sym(Theme.SYM_PAGE);
+        return page != 0 && sc != 0 && (k.type == T_CHAR || k.type == T_PUNCT) ? Theme.fade(sc, alpha) : ink;
+    }
+
+    void keyFx(Canvas c, Paint stroke, float l, float t, float r, float b, float rad, int nc, int bc, float a) {
+        int gc = bc != 0 ? bc : nc;
+        if (gc == 0 || a <= 0.01f) return;
+        float ow = stroke.getStrokeWidth();
+        int g = Theme.glow;
+        if (g > 0) {
+            float gs = g / 100f * 1.2f;
+            for (int i = 3; i >= 1; i--) {
+                float grow = d(1.1f * i * gs);
+                stroke.setStrokeWidth(d(1.6f * gs) + d(0.4f * i));
+                stroke.setColor(Theme.fade(gc, (0.34f - 0.09f * i) * Math.min(1f, g / 40f) * a));
+                c.drawRoundRect(l - grow, t - grow, r + grow, b + grow, rad + grow, rad + grow, stroke);
+            }
+        }
+        if (bc != 0) {
+            float w = d(Theme.borderHalfDp / 2f);
+            stroke.setStrokeWidth(w);
+            stroke.setColor(Theme.fade(bc, a));
+            c.drawRoundRect(l + w / 2f, t + w / 2f, r - w / 2f, b - w / 2f, Math.max(0f, rad - w / 2f), Math.max(0f, rad - w / 2f), stroke);
+        }
+        stroke.setStrokeWidth(ow);
+    }
+
+    int borderOf(int nk, int nc) {
+        int own = nk >= 0 ? Theme.border(nk) : Theme.border(Theme.BORDER_OTHER);
+        if (own == 0) own = Theme.border(Theme.BORDER_ALL);
+        if (own == 0 && nk >= 0 && Theme.sign) own = nc;
+        return own;
+    }
+
+    static int signBody(int nc) { return Theme.mix(nc, Color.BLACK, 0.84f); }
+
+    int neonKind(Key k) {
+        switch (k.type) {
+            case T_SHIFT: return Theme.NEON_SHIFT;
+            case T_TAB: return Theme.NEON_TAB;
+            case T_ENTER: return Theme.NEON_ENTER;
+            case T_SPACE: return Theme.NEON_SPACE;
+            case T_PAGE: return Theme.NEON_PAGE;
+            case T_BACK: return Theme.NEON_BACK;
+            case T_PUNCT:
+                if (",".equals(k.label)) return Theme.NEON_COMMA;
+                return ".".equals(k.label) || k.label == null ? Theme.NEON_PERIOD : -1;
+            case T_EMOJI: return commaKey && page == 0 ? Theme.NEON_COMMA : -1;
+            default: return -1;
+        }
     }
 
     void drawMenu(Canvas c, int shadow, float rr, int accent, int onAccent) {

@@ -48,6 +48,8 @@ final class KeyboardView extends BoardView {
 
 private float zoneTop;
 
+    private int spaceInk, spaceName;
+
     private long enterStart;
 
 private final Paint pPanel = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -367,18 +369,25 @@ private float rowFactor(int row, long now) {
         else if (k.type == T_CHAR || (!tablet && k.type == T_SHIFT && shift != 0)) { base = th.key; downC = th.keyDown; }
         else if (k.type == T_SPACE) { base = th.space; downC = th.keyDown; }
         else { base = th.spec; downC = th.specDown; }
+        int nk = neonKind(k), nc = nk < 0 ? 0 : Theme.neon(nk);
+        boolean sg = nc != 0 && Theme.sign;
+        int bc = borderOf(nk, nc), onN = nc == 0 ? 0 : (sg ? nc : Theme.onColor(nc));
+        if (nc != 0) { base = sg ? signBody(nc) : nc; downC = Theme.mix(nc, Color.BLACK, sg ? 0.7f : 0.3f); }
 
         float sq = Shape.squeeze(round), kw2 = k.r - k.l, kh2 = k.b - k.t;
         float ix = (kw2 > kh2 && kw2 <= 1.6f * kh2 ? (kw2 - kh2) * sq / 2f : 0f) + kw2 * (100 - padW) / 200f, iy = (kh2 > kw2 ? (kh2 - kw2) * sq / 2f : 0f) + kh2 * (100 - padH) / 200f;
-        float fb = (keyBg || (k.type == T_ENTER && enterLabel != null && numpad == 0)) ? fa : fa * k.p;
+        float fb = (keyBg || (k.type == T_ENTER && enterLabel != null && numpad == 0) || nc != 0) ? fa : fa * k.p;
         if (fb > 0.01f) {
             pFill.setColor(Theme.fade(th.shadow, fb));
             c.drawRoundRect(k.l + ix, k.t + d(1) + iy, k.r - ix, k.b + d(1) - iy, rk, rk, pFill);
             pFill.setColor(Theme.fade(Theme.mix(base, downC, k.p), fb));
             c.drawRoundRect(k.l + ix, k.t + iy, k.r - ix, k.b - iy, rk, rk, pFill);
         }
+        if (nc != 0 || bc != 0) keyFx(c, pStroke, k.l + ix, k.t + iy, k.r - ix, k.b - iy, rk, nc, bc, fa);
 
-        int tc = Theme.fade(th.keyText, fa);
+        int tc = Theme.fade(nc != 0 ? onN : th.keyText, fa);
+        if (nc == 0) tc = labelInk(k, tc, fa);
+        if (sg && Theme.glow > 0) { float gr = d(6f * Theme.glow / 100f); pLetter.setShadowLayer(gr, 0, 0, Theme.fade(nc, 0.9f)); pMid.setShadowLayer(gr, 0, 0, Theme.fade(nc, 0.9f)); }
         switch (k.type) {
             case T_CHAR:
                 drawLetter(c, pLetter, k, cx, cy, tc, Theme.fade(th.keyMuted, 0.85f * fa));
@@ -398,6 +407,8 @@ private float rowFactor(int row, long now) {
             case T_RIGHT: Icons.triangle(c, path, pFill, cx, cy, u, false, tc); break;
             case T_SPACE:
                 if (incoActive) Icons.incognito(c, pStroke, k.l + d(24), cy, u * 0.8f, Theme.fade(th.keyMuted, fa));
+                spaceInk = nc != 0 ? onN : th.keyMuted;
+                spaceName = nc != 0 ? onN : th.keyText;
                 drawSpaceLabel(c, cx, cy, fa, now); break;
             case T_SHIFT: {
                 float sc = 1f;
@@ -410,18 +421,19 @@ private float rowFactor(int row, long now) {
             case T_BACK: Icons.back(c, path, pStroke, cx, cy, u, tc); break;
             case T_ENTER:
                 if (numpad != 0) Icons.check(c, path, pStroke, cx, cy, u, tc);
-                else if (enterLabel != null) txt(c, enterLabel, cx, cy, pMid, offMid, Theme.fade(Color.WHITE, fa));
+                else if (enterLabel != null) txt(c, enterLabel, cx, cy, pMid, offMid, Theme.fade(nc != 0 ? onN : Color.WHITE, fa));
                 else Icons.enter(c, path, pStroke, cx, cy, u, tc);
                 break;
             default: break;
         }
+        if (sg) { pLetter.clearShadowLayer(); pMid.clearShadowLayer(); }
         if (saved) c.restore();
     }
 
     private void drawSpaceLabel(Canvas c, float cx, float cy, float fa, long now) {
         String cur = lay.space, prev = prevLay.space, name = lay.name;
         float t = langT == 0 ? 99999f : now - langT;
-        int mc = th.keyMuted;
+        int mc = spaceInk;
         if (t >= 1250f) {
             if (logoOn) Icons.logo(c, path, pStroke, pFill, cx, cy, uu(), Theme.fade(mc, fa));
             else txt(c, cur, cx, cy, pMid, offMid, Theme.fade(mc, fa));
@@ -430,12 +442,12 @@ private float rowFactor(int row, long now) {
         if (t < 160f) {
             float f = t / 160f;
             txt(c, prev, cx, cy, pMid, offMid, Theme.fade(mc, fa * (1f - f)));
-            txt(c, name, cx, cy, pMid, offMid, Theme.fade(th.keyText, fa * f));
+            txt(c, name, cx, cy, pMid, offMid, Theme.fade(spaceName, fa * f));
         } else if (t < 1000f) {
-            txt(c, name, cx, cy, pMid, offMid, Theme.fade(th.keyText, fa));
+            txt(c, name, cx, cy, pMid, offMid, Theme.fade(spaceName, fa));
         } else {
             float f = (t - 1000f) / 250f;
-            txt(c, name, cx, cy, pMid, offMid, Theme.fade(th.keyText, fa * (1f - f)));
+            txt(c, name, cx, cy, pMid, offMid, Theme.fade(spaceName, fa * (1f - f)));
             txt(c, cur, cx, cy, pMid, offMid, Theme.fade(mc, fa * f));
         }
     }

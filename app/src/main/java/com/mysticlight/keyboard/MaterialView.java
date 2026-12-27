@@ -11,6 +11,7 @@ final class MaterialView extends BoardView {
 
     { numRow = true; }
     private static final float PITCH = 46, STRIP = 48, PAD = 4, GAP = 4, BOT = 8, BAR = 46;
+    private int spaceInk;
 
     MaterialView(Context c, Theme theme) {
         super(c);
@@ -218,15 +219,22 @@ void draw0(Canvas c) {
         if (accent) { base = th.accent; down = Theme.mix(th.accent, th.onAccent, 0.2f); }
         else if (k.type == T_CHAR || k.type == T_SPACE || (!tablet && (k.type == T_EMOJI || k.type == T_LANG)) || k.type == T_MIC || (!tablet && k.type == T_SHIFT && shift != 0)) { base = th.key; down = th.keyDown; }
         else { base = th.spec; down = th.specDown; }
+        int nk = neonKind(k), nc = nk < 0 ? 0 : Theme.neon(nk);
+        boolean sg = nc != 0 && Theme.sign;
+        int bc = borderOf(nk, nc), onN = nc == 0 ? 0 : (sg ? nc : Theme.onColor(nc));
+        if (nc != 0) { base = sg ? signBody(nc) : nc; down = Theme.mix(nc, Color.BLACK, sg ? 0.7f : 0.3f); }
         float dy = (1f - pe) * d(4), sq = Shape.squeeze(round), kw2 = k.r - k.l, kh2 = k.b - k.t;
         float ix = (kw2 > kh2 && kw2 <= 1.6f * kh2 ? (kw2 - kh2) * sq / 2f : 0f) + kw2 * (100 - padW) / 200f, iy = (kh2 > kw2 ? (kh2 - kw2) * sq / 2f : 0f) + kh2 * (100 - padH) / 200f;
-        float fb = ((keyBg || accent) && k.row != 5) ? pe : pe * k.p;
+        float fb = ((keyBg || accent || nc != 0) && k.row != 5) ? pe : pe * k.p;
         if (fb > 0.01f) {
             pFill.setColor(Theme.fade(Theme.mix(base, down, k.p), fb));
             c.drawRoundRect(k.l + ix, k.t + dy + iy, k.r - ix, k.b + dy - iy, k.rad, k.rad, pFill);
         }
-        int tc = Theme.fade(th.keyText, pe);
+        if (nc != 0 || bc != 0) keyFx(c, pStroke, k.l + ix, k.t + dy + iy, k.r - ix, k.b + dy - iy, k.rad, nc, bc, k.row != 5 ? pe : pe * k.p);
+        int tc = Theme.fade(nc != 0 ? onN : th.keyText, pe);
+        if (nc == 0) tc = labelInk(k, tc, pe);
         if (dy != 0f) { c.save(); c.translate(0, dy); }
+        if (sg && Theme.glow > 0) { float gr = d(6f * Theme.glow / 100f); pLetter.setShadowLayer(gr, 0, 0, Theme.fade(nc, 0.9f)); pMid.setShadowLayer(gr, 0, 0, Theme.fade(nc, 0.9f)); }
         switch (k.type) {
             case T_CHAR:
                 drawLetter(c, pLetter, k, cx, cy, tc, Theme.fade(th.keyMuted, 0.85f * pe));
@@ -242,7 +250,7 @@ void draw0(Canvas c) {
             case T_MIC: Icons.mic(c, pStroke, rf, cx, cy, u, listening ? th.accent : tc); break;
             case T_ENTER:
                 if (numpad != 0) Icons.check(c, path, pStroke, cx, cy, u, Theme.fade(th.keyText, pe));
-                else Icons.enter(c, path, pStroke, cx, cy, u, Theme.fade(accent ? th.onAccent : th.keyText, pe));
+                else Icons.enter(c, path, pStroke, cx, cy, u, Theme.fade(nc != 0 ? onN : (accent ? th.onAccent : th.keyText), pe));
                 break;
             case T_LANG: Icons.globe(c, pStroke, cx, cy, u * 0.9f, tc); break;
             case T_TAB: Icons.tab(c, pStroke, cx, cy, u, tc); break;
@@ -251,7 +259,8 @@ void draw0(Canvas c) {
             case T_RIGHT: Icons.triangle(c, path, pFill, cx, cy, u, false, tc); break;
             case T_SPACE: {
                 if (incoActive) Icons.incognito(c, pStroke, k.l + d(24), cy, u * 0.8f, Theme.fade(th.keyMuted, pe));
-                if (!logoOn) { txt(c, lay.name, cx, cy, pMid, offMid, Theme.fade(th.keyMuted, pe)); break; }
+                spaceInk = nc != 0 ? onN : th.keyMuted;
+                if (!logoOn) { txt(c, lay.name, cx, cy, pMid, offMid, Theme.fade(spaceInk, pe)); break; }
                 float la = spaceLabelAlpha(now);
                 if (la < 1f) Icons.logo(c, path, pStroke, pFill, cx, cy, u, Theme.fade(th.keyMuted, pe * (1f - la)));
                 drawSpaceLabel(c, cx, cy, pe, now);
@@ -259,6 +268,7 @@ void draw0(Canvas c) {
             }
             default: break;
         }
+        if (sg) { pLetter.clearShadowLayer(); pMid.clearShadowLayer(); }
         if (dy != 0f) c.restore();
     }
 
@@ -271,7 +281,7 @@ void draw0(Canvas c) {
     private void drawSpaceLabel(Canvas c, float cx, float cy, float fa, long now) {
         float a = spaceLabelAlpha(now);
         if (a <= 0f) return;
-        txt(c, lay.name, cx, cy, pMid, offMid, Theme.fade(th.keyMuted, fa * a));
+        txt(c, lay.name, cx, cy, pMid, offMid, Theme.fade(spaceInk, fa * a));
     }
 
     @Override void drawPopup(Canvas c, Key k, String text, float p) {

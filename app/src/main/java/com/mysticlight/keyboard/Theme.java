@@ -30,6 +30,81 @@ final class Theme {
 
     static final int HUE_MAX = 380;
 
+    static final int[] NEON_COLORS = {
+        0,
+        Color.rgb(34, 245, 255),
+        Color.rgb(255, 59, 212),
+        Color.rgb(124, 255, 79),
+        Color.rgb(255, 200, 61),
+        Color.rgb(164, 107, 255),
+        Color.rgb(255, 77, 94),
+        Color.rgb(61, 139, 255),
+        Color.rgb(43, 255, 176),
+    };
+
+    static final int NEON_SHIFT = 0, NEON_TAB = 1, NEON_ENTER = 2, NEON_SPACE = 3,
+            NEON_PAGE = 4, NEON_COMMA = 5, NEON_PERIOD = 6, NEON_BACK = 7, NEON_KINDS = 8;
+
+    static final int BORDER_OTHER = NEON_KINDS, BORDER_ALL = NEON_KINDS + 1, BORDER_KINDS = NEON_KINDS + 2;
+
+    static final int SYM_HINT = 0, SYM_PAGE = 1, SYM_ALL = 2, SYM_KINDS = 3;
+
+    private static final int[] neonIdx = new int[NEON_KINDS];
+    private static final int[] borderIdx = new int[BORDER_KINDS];
+    private static final int[] symIdx = new int[SYM_KINDS];
+
+    static volatile int glow = 60, borderHalfDp = 4;
+    static volatile boolean sign;
+
+    static boolean setBorder(int kind, int idx) {
+        if (kind < 0 || kind >= BORDER_KINDS) return false;
+        if (idx < 0 || idx >= NEON_COLORS.length) idx = 0;
+        if (borderIdx[kind] == idx) return false;
+        borderIdx[kind] = idx;
+        return true;
+    }
+
+    static int border(int kind) {
+        if (kind < 0 || kind >= BORDER_KINDS) return 0;
+        return NEON_COLORS[borderIdx[kind]];
+    }
+
+    static boolean setSym(int kind, int idx) {
+        if (kind < 0 || kind >= SYM_KINDS) return false;
+        if (idx < 0 || idx >= NEON_COLORS.length) idx = 0;
+        if (symIdx[kind] == idx) return false;
+        symIdx[kind] = idx;
+        return true;
+    }
+
+    static int sym(int kind) {
+        if (kind < 0 || kind >= SYM_KINDS) return 0;
+        int own = NEON_COLORS[symIdx[kind]];
+        return own != 0 || kind == SYM_ALL ? own : NEON_COLORS[symIdx[SYM_ALL]];
+    }
+
+    static boolean setFx(int glowPct, int borderHalf, boolean signStyle) {
+        int g = Math.max(0, Math.min(100, glowPct)), b = Math.max(2, Math.min(6, borderHalf));
+        boolean ch = g != glow || b != borderHalfDp || signStyle != sign;
+        glow = g; borderHalfDp = b; sign = signStyle;
+        return ch;
+    }
+
+    static boolean setNeon(int kind, int idx) {
+        if (kind < 0 || kind >= NEON_KINDS) return false;
+        if (idx < 0 || idx >= NEON_COLORS.length) idx = 0;
+        if (neonIdx[kind] == idx) return false;
+        neonIdx[kind] = idx;
+        return true;
+    }
+
+    static int neon(int kind) {
+        if (kind < 0 || kind >= NEON_KINDS) return 0;
+        return NEON_COLORS[neonIdx[kind]];
+    }
+
+    static int onColor(int c) { return light(c) ? Color.rgb(18, 20, 26) : Color.rgb(250, 250, 255); }
+
     static int hueColor(int h) { return hue(h, 1f); }
 
     private static int hue(int h, float v) {

@@ -861,7 +861,18 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         int pp = cfg.getInt("panelPct", Ui.defPanelPct(material)), kp = cfg.getInt("keyPct", 100);
         if (material) changed = gtheme.setMaterial(this, darkNow, schemeNow(), colorOf(0), colorOf(1), colorOf(2), colorOf(3), pp, kp);
         else changed = theme.set(darkNow, blurNow, pp, colorOf(0), colorOf(1), colorOf(2), colorOf(3), kp);
-        if (changed) {
+        boolean neon = false;
+        for (int i = 0; i < Theme.NEON_KINDS; i++) {
+            neon |= Theme.setNeon(i, cfg.getInt("neon_" + Ui.NEON_IDS[i], 0));
+            neon |= Theme.setBorder(i, cfg.getInt("bd_" + Ui.NEON_IDS[i], 0));
+        }
+        neon |= Theme.setBorder(Theme.BORDER_OTHER, cfg.getInt("bd_other", 0));
+        neon |= Theme.setBorder(Theme.BORDER_ALL, cfg.getInt("bd_all", 0));
+        neon |= Theme.setSym(Theme.SYM_ALL, cfg.getInt("sym_all", 0));
+        neon |= Theme.setSym(Theme.SYM_HINT, cfg.getInt("sym_hint", 0));
+        neon |= Theme.setSym(Theme.SYM_PAGE, cfg.getInt("sym_page", 0));
+        neon |= Theme.setFx(cfg.getInt("neon_glow", 60), cfg.getInt("neon_bw", 2) * 2, cfg.getBoolean("neon_sign", false));
+        if (changed || neon) {
             kv.themeChanged();
             if (emoji != null) emoji.themeChanged();
             if (clipPanel != null) clipPanel.themeChanged();
