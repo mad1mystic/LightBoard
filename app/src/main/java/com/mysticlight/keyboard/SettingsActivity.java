@@ -507,7 +507,7 @@ public final class SettingsActivity extends Activity {
         LinearLayout c4 = card();
         String oh = prefs.getString("onehand", "off");
         plainGroup(c4, t("Режим одной руки"), oh.equals("left") ? t("Слева") : oh.equals("right") ? t("Справа") : t("Выкл"), "onehand",
-                segment(t("Режим одной руки"), "onehand", "off", null, "off", t("Выкл"), "left", t("Слева"), "right", t("Справа")), slider(t("Ширина в режиме одной руки"), "onehand_w", 80, 55, 85, " %"));
+                segment(t("Режим одной руки"), "onehand", "off", null, "off", t("Выкл"), "left", t("Слева"), "right", t("Справа")), slider(t("Ширина в режиме одной руки"), "onehand_w", 80, OneHand.MIN_PCT, OneHand.maxPct(getResources().getDisplayMetrics().widthPixels, d), " %"));
         row(c4, toggle(t("Разделённая клавиатура"), null, "split", false, null));
         toggleGroup(c4, t("Плавающая клавиатура"), null, "floating", false, slider(t("Размер плавающей клавиатуры"), "float_s", 100, 55, 100, " %"));
         content.addView(c4);
@@ -1511,7 +1511,7 @@ public final class SettingsActivity extends Activity {
 
     private static int clampInt(JSONObject x, int lo, int hi) throws JSONException { return Math.max(lo, Math.min(hi, x.getInt("v"))); }
 
-    private static void putChecked(SharedPreferences.Editor ed, String k, String type, JSONObject x, String lp) throws JSONException {
+    private void putChecked(SharedPreferences.Editor ed, String k, String type, JSONObject x, String lp) throws JSONException {
         if (k.length() > 2 && k.charAt(1) == '_' && (k.charAt(0) == 'g' || k.charAt(0) == 'i') && Ui.isGlobalKey(k.substring(2))) {
             if (!k.startsWith(lp)) return;
             k = k.substring(2);
@@ -1540,7 +1540,7 @@ public final class SettingsActivity extends Activity {
             case "micpos": if (s && in(x.getString("v"), "top", "bottom", "both")) ed.putString(k, x.getString("v")); return;
             case "design": if (s && x.getString("v").matches("[a-z]{3,9}")) ed.putString(k, Ui.cupertinoId(x.getString("v")) ? "cupertino" : "material"); return;
             case "onehand": if (s && in(x.getString("v"), "off", "left", "right")) ed.putString(k, x.getString("v")); return;
-            case "onehand_w": if (i) ed.putInt(k, clampInt(x, 55, 85)); return;
+            case "onehand_w": if (i) ed.putInt(k, clampInt(x, OneHand.MIN_PCT, OneHand.maxPct(getResources().getDisplayMetrics().widthPixels, d))); return;
             case "bg_blur": if (i) ed.putInt(k, clampInt(x, 0, 25)); return;
             case "float_s": if (i) ed.putInt(k, clampInt(x, 55, 100)); return;
             case "app_lang": if (s) { String v = x.getString("v"); if ("ru".equals(v)) v = "en"; if (in(v, LANG_IDS)) ed.putString(k, v); } return;

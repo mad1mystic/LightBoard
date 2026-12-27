@@ -182,7 +182,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         if (kvView == null || ohKw <= 0) return;
         int total = floating ? fw() : sw();
         if (!ohDrag) { ohDrag = true; ohStart = ohKw; if (ohAnim != null) ohAnim.cancel(); }
-        ohPct = Math.max(55, Math.min(85, Math.round((ohStart + (oneHand == 1 ? dx : -dx)) * 100f / total)));
+        ohPct = OneHand.clampPct(Math.round((ohStart + (oneHand == 1 ? dx : -dx)) * 100f / total), total, dn());
         setOhWidth((int) (total * ohPct / 100f), total);
     }
 
@@ -2248,7 +2248,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         int mode = (land && !Ui.tablet(this)) ? 0 : oneHand;
         kv.setOneHand(oneHand);
         if (!animate && SystemClock.uptimeMillis() > ohAnimEnd) settleOneHand(mode);
-        final int pct = Math.max(55, Math.min(85, cfg.getInt("onehand_w", 80)));
+        final int pct = OneHand.clampPct(cfg.getInt("onehand_w", 80), total, dn());
         final float frac = pct / 100f;
         int key = mode == 0 ? 0 : (pct << 24) | (mode << 20) | total;
         if (key == ohApplied) return;
