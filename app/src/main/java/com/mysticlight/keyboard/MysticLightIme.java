@@ -512,7 +512,6 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
 
     @Override public void onSuggestSwipe(int i, boolean right) {
         if (emojiSearch || i < 0 || i > 2 || commit[i] == null) return;
-        if (clipText != null && prefix.isEmpty()) return;
         if (autofill != null) return;
         String w = commit[i].toLowerCase(Locale.ROOT).trim();
         if (w.isEmpty() || w.indexOf(' ') >= 0) return;

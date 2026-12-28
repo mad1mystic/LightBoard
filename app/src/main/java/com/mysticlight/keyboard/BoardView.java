@@ -895,28 +895,26 @@ float offLetter, offMid, offSug, offPop;
                 int ai = z0 - APP_ZONE;
                 appDrag = -1;
                 if (lis != null) lis.onAppMoved(ai, ai < appFrac.length ? appFrac[ai] : -1f);
-            } else if (!fired[s] && y < stripBottomY() && lis != null && stripZoneAt(x) == psug[s]) {
-                int z = psug[s];
-                if (z >= 0 && z < 3 && clipText == null && undoLabel == null) {
-                    float sdx = x - downX[s], sdy = y - downY[s];
-                    if (Math.abs(sdx) >= d(40) && Math.abs(sdx) > Math.abs(sdy)) {
-                        fired[s] = true;
-                        lis.onSuggestSwipe(z, sdx > 0);
-                        psug[s] = -1;
-                        return;
-                    }
-                }
-                if (z == 10) setTools(!toolsOpen);
-                else if (z == 11) { if (micTop()) lis.onMic(); }
-                else if (z >= APP_ZONE && z < APP_ZONE + MAX_APPS) {
-                    int ai = z - APP_ZONE;
-                    if (ai < appPkg.length) lis.onApp(ai);
-                }
-                else if (z >= 20) { int mid = MenuBar.id(z - 20); if (mid != Board.MENU_UNDO && mid != Board.MENU_REDO) setTools(false); lis.onMenu(mid); }
-                else if (clipText != null) lis.onClipTap(x > chipTapX());
-                else if (undoLabel != null) lis.onUndo();
-                else lis.onSuggest(z);
+            } else if (!fired[s] && y < stripBottomY() && lis != null) {
+            int z = psug[s];
+            if (SwipeMath.suggestSwipe(z, x - downX[s], y - downY[s], d(40))) {
+                fired[s] = true;
+                lis.onSuggestSwipe(z, x > downX[s]);
+                psug[s] = -1;
+                return;
             }
+            if (z == 10) setTools(!toolsOpen);
+            else if (z == 11) { if (micTop()) lis.onMic(); }
+            else if (z >= APP_ZONE && z < APP_ZONE + MAX_APPS) {
+                int ai = z - APP_ZONE;
+                if (ai < appPkg.length) lis.onApp(ai);
+            }
+            else if (z >= 20) { int mid = MenuBar.id(z - 20); if (mid != Board.MENU_UNDO && mid != Board.MENU_REDO) setTools(false); lis.onMenu(mid); }
+            else if (z >= 0 && z < 3) lis.onSuggest(z);
+            else if (clipText != null) lis.onClipTap(x > chipTapX());
+            else if (undoLabel != null) lis.onUndo();
+            else lis.onSuggest(z);
+        }
         } else {
             Key k = pk[s];
             if (k != null && !fired[s]) tap(k, x, y);
