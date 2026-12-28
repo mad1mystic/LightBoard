@@ -40,31 +40,31 @@ public class ResizeMathTest {
     };
 
     @Test public void bottomDragKeepsTheTopEdgeAndPinsAtLimits() {
-        float[] a = ResizeMath.bottomDrag(LIN, 200, 10, 0, 1f, 1f, 80, 160, 40);
+        float[] a = ResizeMath.bottomDrag(LIN, 110, 10, 0, 1f, 1f, 80, 160, 40);
         assertEquals(10f, a[0], 0.001f);
         assertEquals(100f, a[1], 0.001f);
         assertEquals(0f, a[2], 0.001f);
 
-        float[] b = ResizeMath.bottomDrag(LIN, 200, 10, 50, 1f, 1f, 80, 160, 40);
+        float[] b = ResizeMath.bottomDrag(LIN, 110, 10, 50, 1f, 1f, 80, 160, 40);
         assertEquals(0f, b[0], 0.001f);
-        assertEquals(100f, b[1], 0.001f);
+        assertEquals(110f, b[1], 0.001f);
         assertEquals(1f, b[2], 0.001f);
 
-        float[] c = ResizeMath.bottomDrag(LIN, 200, 50, 0, 1f, 1f, 80, 160, 40);
-        assertEquals(40f, c[0], 0.001f);
+        float[] c = ResizeMath.bottomDrag(LIN, 110, 50, 0, 1f, 1f, 80, 160, 40);
+        assertEquals(30f, c[0], 0.001f);
         assertEquals(80f, c[1], 0.001f);
         assertEquals(1f, c[2], 0.001f);
     }
 
     @Test public void topDragMovesTheTopEdgeAndPinsAtLimits() {
-        float[] a = ResizeMath.topDrag(LIN, 200, 10, -50, 1f, 80, 160);
+        float[] a = ResizeMath.topDrag(LIN, 160, 10, 0, 1f, 80, 160);
         assertEquals(150f, a[0], 0.001f);
-        assertEquals(260f, a[1], 0.001f);
+        assertEquals(160f, a[1], 0.001f);
         assertEquals(0f, a[2], 0.001f);
 
-        float[] b = ResizeMath.topDrag(LIN, 200, 10, 200, 1f, 80, 160);
+        float[] b = ResizeMath.topDrag(LIN, 160, 10, 100, 1f, 80, 160);
         assertEquals(80f, b[0], 0.001f);
-        assertEquals(190f, b[1], 0.001f);
+        assertEquals(90f, b[1], 0.001f);
         assertEquals(1f, b[2], 0.001f);
     }
 
