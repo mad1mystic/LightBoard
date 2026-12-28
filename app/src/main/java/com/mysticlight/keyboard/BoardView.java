@@ -777,9 +777,9 @@ float offLetter, offMid, offSug, offPop;
     private void stripLong(int s) {
         int z = psug[s];
         boolean sel = z >= 20 && z < APP_ZONE && MenuBar.id(z - 20) == Board.MENU_SELECT;
-        if (!(sel || z < 3)) return;
+        if (!sel) return;
         fired[s] = true; buzz(HapticFeedbackConstants.LONG_PRESS);
-        if (sel) { setTools(false); lis.onMenu(Board.MENU_SELECT_ALL); } else lis.onSuggestLong(z);
+        setTools(false); lis.onMenu(Board.MENU_SELECT_ALL);
     }
 
     void longPress(int s) {
@@ -897,6 +897,16 @@ float offLetter, offMid, offSug, offPop;
                 if (lis != null) lis.onAppMoved(ai, ai < appFrac.length ? appFrac[ai] : -1f);
             } else if (!fired[s] && y < stripBottomY() && lis != null && stripZoneAt(x) == psug[s]) {
                 int z = psug[s];
+                if (z >= 0 && z < 3) {
+                    float sdx = x - downX[s], sdy = y - downY[s];
+                    if (Math.abs(sdx) >= d(40) && Math.abs(sdx) > Math.abs(sdy)) {
+                        fired[s] = true;
+                        lis.onSuggestSwipe(z, sdx > 0);
+                        // fall through to return handling below
+                        psug[s] = -1;
+                        return;
+                    }
+                }
                 if (z == 10) setTools(!toolsOpen);
                 else if (z == 11) { if (micTop()) lis.onMic(); }
                 else if (z >= APP_ZONE && z < APP_ZONE + MAX_APPS) {

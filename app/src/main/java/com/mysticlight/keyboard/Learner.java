@@ -185,6 +185,12 @@ final class Learner {
         return true;
     }
 
+    synchronized boolean learnUserForce(String low) {
+        if (low.length() < 2 || !wordOk(low) || user.size() >= USER_MAX || !user.add(low)) return false;
+        userDirty = true;
+        return true;
+    }
+
     synchronized String best(String prefixLow) {
         String best = null;
         int bc = OWN_AT - 1;

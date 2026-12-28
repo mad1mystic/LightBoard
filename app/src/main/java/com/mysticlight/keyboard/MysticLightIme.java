@@ -301,6 +301,38 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         cfg.edit().putString("ban", android.text.TextUtils.join(" ", ban)).apply();
         schedule();
     }
+
+    @Override public void onSuggestSwipe(int i, boolean right) {
+        if (i < 0 || i > 2 || commit[i] == null) return;
+        String w = commit[i].toLowerCase(Locale.ROOT).trim();
+        if (w.isEmpty() || w.indexOf(' ') >= 0) return;
+        if (pwdField || incoOn) {
+            if (right) android.widget.Toast.makeText(this, L10n.t("Нельзя сохранять в этом поле"), android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (right) {
+            boolean ok = learner.learnUserForce(w);
+            if (ok) {
+                ban.remove(w);
+                cfg.edit().putString("ban", android.text.TextUtils.join(" ", ban)).apply();
+                saveLearned();
+                android.widget.Toast.makeText(this, L10n.t("Добавлено"), android.widget.Toast.LENGTH_SHORT).show();
+            } else {
+                android.widget.Toast.makeText(this, L10n.t("Не удалось добавить"), android.widget.Toast.LENGTH_SHORT).show();
+            }
+        } else {
+            if (ban.size() >= 500) {
+                android.widget.Toast.makeText(this, L10n.t("Список блокировок полон"), android.widget.Toast.LENGTH_SHORT).show();
+                return;
+            }
+            ban.add(w);
+            learner.forget(w);
+            cfg.edit().putString("ban", android.text.TextUtils.join(" ", ban)).apply();
+            saveLearned();
+            android.widget.Toast.makeText(this, L10n.t("Заблокировано"), android.widget.Toast.LENGTH_SHORT).show();
+        }
+        schedule();
+    }
     private boolean floating;
     private View spacer, grip, holder;
 
