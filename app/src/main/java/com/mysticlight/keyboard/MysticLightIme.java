@@ -291,19 +291,11 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         return k;
     }
 
-    @Override public void onSuggestLong(int i) {
-        if (emojiSearch || i < 0 || i > 2 || commit[i] == null || ban.size() >= 500 || (clipText != null && prefix.isEmpty())) return;
-        String w = commit[i].toLowerCase(Locale.ROOT).trim();
-        if (w.isEmpty() || w.indexOf(' ') >= 0) return;
-        ban.add(w);
-        learner.forget(w);
-        lastCorrFor = lastCorr = null;
-        cfg.edit().putString("ban", android.text.TextUtils.join(" ", ban)).apply();
-        schedule();
-    }
 
     @Override public void onSuggestSwipe(int i, boolean right) {
-        if (i < 0 || i > 2 || commit[i] == null) return;
+        if (emojiSearch || i < 0 || i > 2 || commit[i] == null) return;
+        if (clipText != null && prefix.isEmpty()) return;
+        if (autofill != null) return;
         String w = commit[i].toLowerCase(Locale.ROOT).trim();
         if (w.isEmpty() || w.indexOf(' ') >= 0) return;
         if (pwdField || incoOn) {

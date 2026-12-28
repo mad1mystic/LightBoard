@@ -32,7 +32,6 @@ final class KeyboardView extends BoardView {
         void onClearAll();
         void onOpenSettings();
         void onDelSel(int words);
-        void onSuggestLong(int i);
         void onSuggestSwipe(int i, boolean right);
         void onDelCommit();
         void onMenu(int id);

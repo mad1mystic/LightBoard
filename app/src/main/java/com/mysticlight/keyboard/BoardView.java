@@ -897,7 +897,7 @@ float offLetter, offMid, offSug, offPop;
                 if (lis != null) lis.onAppMoved(ai, ai < appFrac.length ? appFrac[ai] : -1f);
             } else if (!fired[s] && y < stripBottomY() && lis != null && stripZoneAt(x) == psug[s]) {
                 int z = psug[s];
-                if (z >= 0 && z < 3) {
+                if (z >= 0 && z < 3 && clipText == null && undoLabel == null) {
                     float sdx = x - downX[s], sdy = y - downY[s];
                     if (Math.abs(sdx) >= d(40) && Math.abs(sdx) > Math.abs(sdy)) {
                         fired[s] = true;

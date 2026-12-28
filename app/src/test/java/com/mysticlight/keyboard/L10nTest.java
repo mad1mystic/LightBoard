@@ -2,6 +2,8 @@ package com.mysticlight.keyboard;
 
 import static org.junit.Assert.*;
 import java.util.HashSet;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import org.junit.Test;
 
 public class L10nTest {
@@ -48,5 +50,23 @@ public class L10nTest {
         assertEquals("Hoàn tác", L10n.t("Отменить"));
         L10n.set("in");
         assertEquals("Urungkan", L10n.t("Отменить"));
+    }
+
+    @Test public void everyL10nLiteralHasEnglishTranslation() throws Exception {
+        java.util.HashSet<String> keys = new java.util.HashSet<>();
+        try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(L10n.class.getResourceAsStream("/l10n.tsv"), java.nio.charset.StandardCharsets.UTF_8))) {
+            String header = br.readLine();
+            for (String k : header.split("\t", -1)) keys.add(k);
+        }
+        java.util.regex.Pattern p = java.util.regex.Pattern.compile("L10n\\.t\\(\\s*\"((?:\\\\.|[^\"\\\\])*)\"\\s*\\)");
+        java.io.File dir = new java.io.File("src/main/java/com/mysticlight/keyboard");
+        for (java.io.File f : dir.listFiles()) {
+            String src = new String(Files.readAllBytes(f.toPath()), java.nio.charset.StandardCharsets.UTF_8);
+            java.util.regex.Matcher m = p.matcher(src);
+            while (m.find()) {
+                String lit = m.group(1).replace("\\\"", "\"").replace("\\\\", "\\");
+                assertTrue("missing English translation for " + lit, keys.contains(lit));
+            }
+        }
     }
 }
