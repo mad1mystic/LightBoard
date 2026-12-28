@@ -420,8 +420,11 @@ final class ClipView extends View {
             pFill.setColor(fade(pressCard == i ? th.keyDown : th.key, a));
             rf.set(x0 + dx, t, x1 + dx, b); c.drawRoundRect(rf, cr, cr, pFill);
             pText.setColor(fade(th.keyText, a)); pText.setTextAlign(Paint.Align.LEFT);
-            if (searchOn && !query.isEmpty()) drawHighlighted(c, lines[i][k], x0 + dx + CARD_PAD * den, t + (CARD_PAD + LINE * (k + 0.5f)) * den + offText, a);
-            else c.drawText(lines[i][k], x0 + dx + CARD_PAD * den, t + (CARD_PAD + LINE * (k + 0.5f)) * den + offText, pText);
+            for (int k = 0; k < lines[i].length; k++) {
+                float ly = t + (CARD_PAD + LINE * (k + 0.5f)) * den + offText;
+                if (searchOn && !query.isEmpty()) drawHighlighted(c, lines[i][k], x0 + dx + CARD_PAD * den, ly, a);
+                else c.drawText(lines[i][k], x0 + dx + CARD_PAD * den, ly, pText);
+            }
             float icy = t + hgt[i] / 2f;
             Icons.pin(c, pFill, pStroke, x1 + dx - 52 * den, icy, den, it.pinned, fade(it.pinned ? th.accent : th.keyMuted, a));
             Icons.cross(c, pStroke, x1 + dx - 20 * den, icy, den * 1.1f, fade(th.keyMuted, a));
