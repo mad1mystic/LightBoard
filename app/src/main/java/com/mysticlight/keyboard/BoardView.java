@@ -902,7 +902,6 @@ float offLetter, offMid, offSug, offPop;
                     if (Math.abs(sdx) >= d(40) && Math.abs(sdx) > Math.abs(sdy)) {
                         fired[s] = true;
                         lis.onSuggestSwipe(z, sdx > 0);
-                        // fall through to return handling below
                         psug[s] = -1;
                         return;
                     }
