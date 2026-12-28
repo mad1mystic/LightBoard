@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Shader;
 import android.view.MotionEvent;
 import android.view.View;
@@ -11,39 +12,48 @@ import android.view.View;
 final class SideBar extends View {
 
     interface Listener {
-        void onExpand();
-        void onFlip();
-        void onResize(float dx);
-        void onResizeEnd();
+        void onResizeOpen();
+        void onNormal();
     }
+
+    static final int HANDLE_FREE = 0, HANDLE_NORMAL = 1;
+
+    private static final float STACK_GAP_DP = 15f;
 
     private Theme th;
     private final float den;
     private Listener lis;
     private int W, H;
-    private final Paint pPanel = new Paint(Paint.ANTI_ALIAS_FLAG), pFill = new Paint(Paint.ANTI_ALIAS_FLAG), pStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private int down = -1;
-    private float sx;
-    private boolean drag;
-    private final int slop;
-    private boolean leftSide;
+    private final Paint pPanel = new Paint(Paint.ANTI_ALIAS_FLAG), pFill = new Paint(Paint.ANTI_ALIAS_FLAG),
+            pStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path path = new Path();
+    private final float[] at = new float[2];
+    private int active = -1;
+    private float downX, downY;
+    private boolean moved;
     private View mate;
 
     SideBar(Context c, Theme theme) {
         super(c);
         th = theme;
         den = c.getResources().getDisplayMetrics().density;
-        slop = android.view.ViewConfiguration.get(c).getScaledTouchSlop();
         pStroke.setStyle(Paint.Style.STROKE); pStroke.setStrokeWidth(1.8f * den);
         pStroke.setStrokeCap(Paint.Cap.ROUND); pStroke.setStrokeJoin(Paint.Join.ROUND);
     }
 
     void setListener(Listener l) { lis = l; }
-    void setMate(View v) { mate = v; }
-
-    void setLeftSide(boolean left) { if (leftSide != left) { leftSide = left; invalidate(); } }
+    void setMate(View v) {
+        mate = v;
+        if (v != null) v.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override public void onLayoutChange(View x, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                if (b - t != ob - ot) requestLayout();
+            }
+        });
+    }
 
     void setTheme(Theme t) { th = t; }
+
+    void setLeftSide(boolean left) { }
 
     void themeChanged() { makeShader(); invalidate(); }
 
@@ -60,58 +70,88 @@ final class SideBar extends View {
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) { W = w; H = h; makeShader(); }
 
-    private float by(int i) { return H * (i == 0 ? 0.32f : 0.68f); }
+    private void layoutHandles() {
+        float r = radius();
+        float pad = r + 3 * den;
+        float top = pad;
+        if (mate instanceof BoardView) {
+            float numY = ((BoardView) mate).topYOf(BoardView.T_CHAR);
+            if (numY > 0f) top = Math.max(pad, numY);
+        }
+        float step = 2 * r + STACK_GAP_DP * den;
+        for (int i = 0; i < at.length; i++) at[i] = top + i * step;
+        if (at.length > 1 && at[1] > H - pad) at[1] = Math.max(top, H - pad);
+    }
+
+    private float by(int i) { return at[i]; }
+
+    private float radius() { return 16 * den; }
 
     private int hit(float x, float y) {
-        float r = 26 * den;
-        for (int i = 0; i < 2; i++) if (Math.abs(y - by(i)) < r && Math.abs(x - W / 2f) < Math.max(r, W / 2f)) return i;
-        return -1;
+        float r = radius() + 4 * den, best = r;
+        int found = -1;
+        for (int i = 0; i < at.length; i++) {
+            if (Math.abs(x - W / 2f) > Math.max(r, W / 2f)) continue;
+            float d = Math.abs(y - by(i));
+            if (d < best) { best = d; found = i; }
+        }
+        return found;
     }
 
     @Override protected void onDraw(Canvas c) {
-        float rad = 16 * den;
-        c.drawRoundRect(0, 0, W, H + rad, rad, rad, pPanel);
-        float cx = W / 2f, u = den, gx = leftSide ? W - 4 * u : 4 * u;
-        pFill.setColor(Theme.fade(th.muted, drag ? 0.95f : 0.55f));
-        c.drawRoundRect(gx - 2 * u, H / 2f - 18 * u, gx + 2 * u, H / 2f + 18 * u, 2 * u, 2 * u, pFill);
-        for (int i = 0; i < 2; i++) {
+        layoutHandles();
+        c.drawRect(0, 0, W, H, pPanel);
+        float cx = W / 2f, u = den;
+        for (int i = 0; i < at.length; i++) {
             float cy = by(i);
-            pFill.setColor(Theme.fade(th.key, down == i ? 0.7f : 1f));
-            c.drawCircle(cx, cy, (down == i ? 18 : 20) * u, pFill);
+            boolean on = active == i;
+            pFill.setColor(Theme.fade(th.key, on ? 0.7f : 1f));
+            c.drawCircle(cx, cy, on ? radius() - 2 * u : radius(), pFill);
             pStroke.setColor(th.keyText);
-            if (i == 0) {
-                c.drawLine(cx - 9 * u, cy, cx + 9 * u, cy, pStroke);
-                c.drawLine(cx - 9 * u, cy, cx - 5.5f * u, cy - 3.5f * u, pStroke); c.drawLine(cx - 9 * u, cy, cx - 5.5f * u, cy + 3.5f * u, pStroke);
-                c.drawLine(cx + 9 * u, cy, cx + 5.5f * u, cy - 3.5f * u, pStroke); c.drawLine(cx + 9 * u, cy, cx + 5.5f * u, cy + 3.5f * u, pStroke);
+            if (i == HANDLE_FREE) {
+                float q = 8 * u, a = 3.2f * u;
+                c.drawLine(cx - q, cy + q, cx + q, cy - q, pStroke);
+                c.drawLine(cx + q, cy - q, cx + q - a * 1.6f, cy - q, pStroke);
+                c.drawLine(cx + q, cy - q, cx + q, cy - q + a * 1.6f, pStroke);
+                c.drawLine(cx - q, cy + q, cx - q + a * 1.6f, cy + q, pStroke);
+                c.drawLine(cx - q, cy + q, cx - q, cy + q - a * 1.6f, pStroke);
             } else {
-                float dir = leftSide ? -1f : 1f, tip = cx + dir * 4 * u;
-                c.drawLine(cx + dir * 9 * u, cy - 6 * u, cx + dir * 9 * u, cy + 6 * u, pStroke);
-                c.drawLine(cx - dir * 8 * u, cy, tip, cy, pStroke);
-                c.drawLine(tip, cy, tip - dir * 3.5f * u, cy - 3.5f * u, pStroke);
-                c.drawLine(tip, cy, tip - dir * 3.5f * u, cy + 3.5f * u, pStroke);
+                float q = 9 * u, a = 3.2f * u;
+                c.drawLine(cx - q, cy, cx + q, cy, pStroke);
+                c.drawLine(cx - q, cy, cx - q + a * 1.4f, cy - a, pStroke);
+                c.drawLine(cx - q, cy, cx - q + a * 1.4f, cy + a, pStroke);
+                c.drawLine(cx + q, cy, cx + q - a * 1.4f, cy - a, pStroke);
+                c.drawLine(cx + q, cy, cx + q - a * 1.4f, cy + a, pStroke);
             }
         }
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
         switch (e.getActionMasked()) {
-            case MotionEvent.ACTION_DOWN: down = hit(e.getX(), e.getY()); sx = e.getRawX(); drag = false; invalidate(); return true;
-            case MotionEvent.ACTION_MOVE:
-                if (!drag && Math.abs(e.getRawX() - sx) > slop) { drag = true; down = -1; invalidate(); }
-                if (drag && lis != null) lis.onResize(e.getRawX() - sx);
+            case MotionEvent.ACTION_DOWN:
+                layoutHandles();
+                active = hit(e.getX(), e.getY());
+                downX = e.getRawX(); downY = e.getRawY();
+                moved = false;
+                invalidate();
                 return true;
-            case MotionEvent.ACTION_UP: {
-                if (drag) { drag = false; if (lis != null) lis.onResizeEnd(); return true; }
-                int h = hit(e.getX(), e.getY());
-                int was = down; down = -1; invalidate();
-                if (lis != null && h >= 0 && h == was) { if (h == 0) lis.onExpand(); else lis.onFlip(); }
+            case MotionEvent.ACTION_MOVE:
+                if (active >= 0 && (Math.abs(e.getRawX() - downX) > 12 * den || Math.abs(e.getRawY() - downY) > 12 * den)) {
+                    moved = true;
+                }
+                return true;
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL: {
+                int was = active;
+                active = -1; invalidate();
+                if (was >= 0 && !moved && e.getActionMasked() == MotionEvent.ACTION_UP && lis != null) {
+                    if (was == HANDLE_FREE) lis.onResizeOpen();
+                    else lis.onNormal();
+                }
                 return true;
             }
-            case MotionEvent.ACTION_CANCEL:
-                if (drag && lis != null) lis.onResizeEnd();
-                drag = false; down = -1; invalidate();
+            default:
                 return true;
-            default: return true;
         }
     }
 }

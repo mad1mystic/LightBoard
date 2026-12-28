@@ -1070,6 +1070,15 @@ String clipDisp;
         letters = sb.toString();
     }
 
+    float topYOf(int type) {
+        float best = -1f;
+        for (Key k : keys) if (k.type == type) {
+            float cy = (k.t + k.b) / 2f;
+            if (best < 0f || cy < best) best = cy;
+        }
+        return best;
+    }
+
     abstract void build();
     abstract void draw0(Canvas c);
 

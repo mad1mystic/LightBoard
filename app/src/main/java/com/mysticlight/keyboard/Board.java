@@ -55,6 +55,7 @@ interface Board {
     boolean healthy();
     void setTextScale(float s);
     void setBottomPad(int dp);
+    float heightFor(float scale, int padDp);
     void setFontScale(float f);
     void setBold(boolean on);
     void setMic(boolean on);

@@ -196,6 +196,224 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         ohApplied = -1;
         applyOneHand(false);
     }
+    private ResizeOverlay resizer;
+    private float dragL, dragR, dragPctH, dragTotalW = 1f, dragPad, dragH;
+    private boolean dragWidthChanged, dragHeightChanged, dragPadChanged, resizeDirty;
+    private int resizeHeadroomPx;
+    private final ResizeMath.HeightFn heightFn = (scale, padDp) -> kv == null ? 0f : kv.heightFor(scale * Ui.heightMul(this), padDp);
+
+    private int curMode() {
+        boolean land = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+        return (land && !Ui.tablet(this)) ? 0 : oneHand;
+    }
+
+    private float oneHandFrac() {
+        if (oneHand == 0) return 0f;
+        int total = Math.max(1, floating ? fw() : sw());
+        int pct = OneHand.clampPct(cfg.getInt("onehand_w", 80), total, dn());
+        return pct / 100f;
+    }
+
+    private float railPct() { return 100f - oneHandFrac() * 100f; }
+
+    private int heightPct() { return Math.max(80, Math.min(160, cfg.getInt("height", 100))); }
+
+    private int boardWidthPct() {
+        if (curMode() != 0) return cfg.getInt("onehand_w", 80);
+        if (cfg.contains("padl0") && cfg.contains("padr0"))
+            return Math.round(100f - cfg.getInt("padl0", 0) / 10f - cfg.getInt("padr0", 0) / 10f);
+        return Math.max(50, Math.min(100, cfg.getInt("width", 100)));
+    }
+
+    private float[] defaultPads(int mode) {
+        if (mode == 1) return new float[]{0f, railPct()};
+        if (mode == 2) return new float[]{railPct(), 0f};
+        return new float[]{0f, 0f};
+    }
+
+    private float[] padsFor(int mode) {
+        if (mode == 1 || mode == 2) {
+            float rail = railPct();
+            return mode == 1 ? new float[]{0f, rail} : new float[]{rail, 0f};
+        }
+        if (cfg.contains("padl0") && cfg.contains("padr0"))
+            return new float[]{cfg.getInt("padl0", 0) / 10f, cfg.getInt("padr0", 0) / 10f};
+        return ResizeMath.fromWidth(0, boardWidthPct());
+    }
+
+    private String resizeBadge() {
+        return Math.round(dragPctH) + "% \u00D7 " + Math.round(100f - dragL - dragR) + "%";
+    }
+
+    private void applyLive() {
+        if (kv == null || kvView == null) return;
+        kv.setHeightScale(dragPctH / 100f * Ui.heightMul(this));
+        kv.setBottomPad(Math.round(dragPad));
+        int total = Math.max(1, floating ? fw() : sw());
+        int lm = Math.round(total * dragL / 100f), rm = Math.round(total * dragR / 100f);
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) kvView.getLayoutParams();
+        lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+        lp.leftMargin = lm; lp.rightMargin = rm;
+        lp.gravity = Gravity.BOTTOM;
+        kvView.setLayoutParams(lp);
+        if (side != null && oneHand != 0) {
+            FrameLayout.LayoutParams sp = (FrameLayout.LayoutParams) side.getLayoutParams();
+            int sideW = oneHand == 2 ? lm : rm;
+            sp.width = sideW;
+            sp.gravity = (oneHand == 2 ? Gravity.START : Gravity.END) | Gravity.TOP;
+            side.setLayoutParams(sp);
+        }
+        if (resizer != null) resizer.setBottomInset(Math.round(dragPad) * getResources().getDisplayMetrics().density);
+    }
+
+    private boolean resizeBy(int handle, float dx, float dy) {
+        if (kv == null || kvView == null) return false;
+        boolean ok = true;
+        float mul = Ui.heightMul(this);
+        float den = getResources().getDisplayMetrics().density;
+        if (handle == ResizeOverlay.TOP) {
+            float[] t = ResizeMath.topDrag(heightFn, dragH, Math.round(dragPad), dy, mul, 80f, 160f);
+            if (!Float.isNaN(t[0])) {
+                if (t[2] != 0f) ok = false;
+                if (Float.compare(t[0], dragPctH) != 0) {
+                    dragPctH = t[0]; dragH = t[1]; dragHeightChanged = resizeDirty = true;
+                    applyLive();
+                }
+            }
+        } else if (handle == ResizeOverlay.BOTTOM) {
+            float[] bd = ResizeMath.bottomDrag(heightFn, dragH, dragPad, dy, den, mul, 80f, 160f, 40f);
+            if (!Float.isNaN(bd[1])) {
+                if (bd[2] != 0f) ok = false;
+                if (bd[0] != dragPad || bd[1] != dragPctH) {
+                    dragPad = bd[0]; dragPctH = bd[1]; dragHeightChanged = dragPadChanged = resizeDirty = true;
+                    applyLive();
+                }
+            }
+        }
+        if (handle == ResizeOverlay.LEFT || handle == ResizeOverlay.RIGHT) {
+            int mode = curMode();
+            float step = dx / dragTotalW * 100f;
+            if (mode == 0) {
+                if (handle == ResizeOverlay.LEFT) {
+                    float want = dragL + step;
+                    float cl = ResizeMath.clampSide(want, 0f, dragR);
+                    if (cl != want) ok = false;
+                    if (cl != dragL) { dragL = cl; dragWidthChanged = resizeDirty = true; applyLive(); }
+                } else {
+                    float want = dragR - step;
+                    float cl = ResizeMath.clampSide(want, 0f, dragL);
+                    if (cl != want) ok = false;
+                    if (cl != dragR) { dragR = cl; dragWidthChanged = resizeDirty = true; applyLive(); }
+                }
+            } else {
+                int total = Math.max(1, floating ? fw() : sw());
+                int delta = Math.round(handle == ResizeOverlay.LEFT ? -step : step);
+                int cur = cfg.getInt("onehand_w", 80);
+                int req = cur + delta;
+                int pct = OneHand.clampPct(req, total, dn());
+                if (pct != req) ok = false;
+                if (pct != cur) {
+                    cfg.edit().putInt("onehand_w", pct).apply();
+                    float rail = 100f - pct;
+                    float[] np = mode == 1 ? new float[]{0f, rail} : new float[]{rail, 0f};
+                    dragL = np[0]; dragR = np[1];
+                    dragWidthChanged = resizeDirty = true;
+                    applyLive();
+                }
+            }
+        }
+        if (resizer != null) resizer.setBadge(resizeBadge());
+        return ok;
+    }
+
+    private void commitResize() {
+        if (resizeDirty) {
+            SharedPreferences.Editor ed = cfg.edit();
+            if (dragHeightChanged) ed.putInt("height", Math.round(dragPctH));
+            if (dragPadChanged) ed.putInt("botpad", Math.round(dragPad));
+            if (dragWidthChanged) {
+                int mode = curMode();
+                if (mode == 0) {
+                    ed.putInt("padl0", Math.round(dragL * 10f)).putInt("padr0", Math.round(dragR * 10f));
+                    ed.putInt("width", Math.max(50, Math.min(100, Math.round(100f - dragL - dragR))));
+                } else {
+                    int total = Math.max(1, floating ? fw() : sw());
+                    int w = OneHand.clampPct(Math.round(100f - dragL - dragR), total, dn());
+                    ed.putInt("onehand_w", w);
+                }
+            }
+            ed.apply();
+            dragWidthChanged = dragHeightChanged = dragPadChanged = false;
+            resizeDirty = false;
+        }
+        if (resizer != null) resizer.setBadge(resizeBadge());
+    }
+
+    private void resetResize() {
+        if (kv == null || kvView == null) return;
+        int mode = curMode();
+        int total = Math.max(1, floating ? fw() : sw());
+        SharedPreferences.Editor ed = cfg.edit();
+        ed.putInt("height", 100).putInt("botpad", 0);
+        if (mode == 0) ed.putInt("padl0", 0).putInt("padr0", 0).putInt("width", 100);
+        else ed.putInt("onehand_w", OneHand.clampPct(80, total, dn()));
+        ed.apply();
+        dragPctH = 100f; dragPad = 0f;
+        float[] def = padsFor(mode);
+        dragL = def[0]; dragR = def[1];
+        dragH = kvView.getHeight();
+        dragWidthChanged = dragHeightChanged = dragPadChanged = resizeDirty = true;
+        applyLive();
+        if (resizer != null) resizer.setBadge(resizeBadge());
+    }
+
+    private void openResizer() {
+        if (root == null || kvView == null) return;
+        if (clipShown) return;
+        if (resizer != null) { resizer.bringToFront(); return; }
+        dragTotalW = Math.max(1, sw());
+        dragPctH = heightPct();
+        float[] pd0 = padsFor(curMode());
+        dragL = pd0[0]; dragR = pd0[1];
+        dragPad = Math.max(0, Math.min(40, cfg.getInt("botpad", 0)));
+        dragH = Math.max(1, kvView.getHeight());
+        dragWidthChanged = dragHeightChanged = dragPadChanged = resizeDirty = false;
+        int entryH = Math.max(1, kvView.getHeight());
+        int maxH = Math.round(entryH * (160f / Math.max(80f, dragPctH))) + Math.round(40f * getResources().getDisplayMetrics().density);
+        int screenH = getResources().getDisplayMetrics().heightPixels;
+        resizeHeadroomPx = Math.max(0, Math.min(maxH, Math.round(screenH * 0.6f)) - entryH);
+        root.setMinimumHeight(entryH + resizeHeadroomPx);
+        resizer = new ResizeOverlay(this, activeTheme(), kvView);
+        resizer.setBadge(resizeBadge());
+        resizer.setBottomInset(Math.round(dragPad) * getResources().getDisplayMetrics().density);
+        resizer.setListener(new ResizeOverlay.Listener() {
+            @Override public boolean onResize(int handle, float dx, float dy) { return resizeBy(handle, dx, dy); }
+            @Override public void onResizeEnd() { commitResize(); }
+            @Override public void onReset() { resetResize(); }
+            @Override public void onApply() { commitResize(); closeResizer(); }
+        });
+        resizer.setAlpha(0f);
+        resizer.setScaleX(0.97f);
+        resizer.setScaleY(0.97f);
+        root.addView(resizer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.BOTTOM));
+        resizer.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(200).setInterpolator(new OvershootInterpolator(0.8f)).start();
+    }
+
+    private void closeResizer() {
+        final ResizeOverlay r = resizer;
+        resizer = null;
+        resizeHeadroomPx = 0;
+        if (root != null) { root.setMinimumHeight(0); root.requestLayout(); }
+        if (r == null || root == null) return;
+        r.animate().alpha(0f).scaleX(0.98f).scaleY(0.98f).setDuration(160).setInterpolator(new DecelerateInterpolator(1.2f))
+                .withEndAction(() -> { if (root != null) root.removeView(r); }).start();
+    }
+
+    private void restoreNormal() {
+        closeResizer();
+        setOneHandMode(0);
+    }
+
     private android.widget.ImageView bgView;
     private long bgLoaded;
 
@@ -2545,17 +2763,19 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         ohKw = mode == 0 ? 0 : kw;
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) kvView.getLayoutParams();
         if (mode == 0) {
-            lp.width = ViewGroup.LayoutParams.MATCH_PARENT; lp.gravity = -1;
+            float[] pd = padsFor(0);
+            int lm = Math.round(total * pd[0] / 100f), rm = Math.round(total * pd[1] / 100f);
+            lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            lp.leftMargin = lm; lp.rightMargin = rm;
+            lp.gravity = Gravity.BOTTOM;
         } else {
             lp.width = kw; lp.gravity = (mode == 2 ? Gravity.END : Gravity.START) | Gravity.TOP;
             if (side == null) {
                 side = new SideBar(this, activeTheme());
                 side.setMate(kvView);
                 side.setListener(new SideBar.Listener() {
-                    @Override public void onExpand() { setOneHandMode(0); }
-                    @Override public void onFlip() { setOneHandMode(oneHand == 1 ? 2 : 1); }
-                    @Override public void onResize(float dx) { resizeOneHand(dx); }
-                    @Override public void onResizeEnd() { endResizeOneHand(); }
+                    @Override public void onResizeOpen() { openResizer(); }
+                    @Override public void onNormal() { restoreNormal(); }
                 });
                 root.addView(side, new FrameLayout.LayoutParams(free, ViewGroup.LayoutParams.MATCH_PARENT));
             }

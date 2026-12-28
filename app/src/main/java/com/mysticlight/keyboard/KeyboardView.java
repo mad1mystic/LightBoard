@@ -236,6 +236,10 @@ private float topH() {
         setMeasuredDimension(w, Math.round(topH() + d(4 * ROW_H * hsEff() + 3 * GAP_Y) + d((bb() ? BOT_ZONE : BOT_ZONE_OFF) + botPad)));
     }
 
+    @Override public float heightFor(float scale, int padDp) {
+        return topH() + d(4 * ROW_H * scale + 3 * GAP_Y) + d((bb() ? BOT_ZONE : BOT_ZONE_OFF) + padDp);
+    }
+
 private float rowFactor(int row, long now) {
         if (enterStart == 0) return 1f;
         float e = (now - enterStart) - row * 55f;

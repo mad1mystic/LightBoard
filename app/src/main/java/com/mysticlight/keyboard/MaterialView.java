@@ -140,6 +140,10 @@ void build() {
         setMeasuredDimension(w, Math.round(d(showWords ? STRIP : 6) + d((numRow ? PITCH : 0) + 4 * PITCH) * hs + d((bb() ? BAR : BOT) + botPad)));
     }
 
+    @Override public float heightFor(float scale, int padDp) {
+        return d(showWords ? STRIP : 6) + d((numRow ? PITCH : 0) + 4 * PITCH) * scale + d((bb() ? BAR : BOT) + padDp);
+    }
+
 void draw0(Canvas c) {
         long now = SystemClock.uptimeMillis();
         slowTick = false;

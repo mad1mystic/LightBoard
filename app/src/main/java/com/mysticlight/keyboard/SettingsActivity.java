@@ -428,6 +428,10 @@ public final class SettingsActivity extends Activity {
         }, "material", "Material", "cupertino", "Cupertino"));
         row(c1, segment(t("Тема"), p + "theme", "auto", null, "auto", t("Авто"), "light", t("Светлая"), "dark", t("Тёмная")));
         row(c1, slider(t("Высота клавиатуры"), p + "height", 100, 80, 160, " %"));
+        row(c1, slider(t("Ширина"), 50, 100, " %", false, 100, new IntStore() {
+            @Override public int get() { return prefs.getInt("width", 100); }
+            @Override public void set(int v) { prefs.edit().putInt("width", v).putInt("padl0", (100 - v) / 2).putInt("padr0", (100 - v) / 2).apply(); }
+        }));
         row(c1, slider(t("Закругление клавиатуры"), p + "panelround", 18, 0, 32, " dp"));
         row(c1, slider(t("Нижний отступ"), p + "botpad", 0, 0, 40, " dp"));
         row(c1, segment(t("Клавиша точки"), p + "dotpos", "right", null, "right", t("Обычная"), "beforecomma", t("Слева от запятой"), "left", t("Справа от запятой")));
@@ -1611,6 +1615,8 @@ public final class SettingsActivity extends Activity {
             case "popup": case "hintnum": case "hintsym": case "hintdia": case "bottombar": case "swapicons": case "menuswap": case "toolsauto": case "mic":
                 if (b) ed.putBoolean(k, x.getBoolean("v")); return;
             case "height": if (i) ed.putInt(k, clampInt(x, 80, 160)); return;
+            case "width": if (i) ed.putInt(k, clampInt(x, 50, 100)); return;
+            case "padl0": case "padr0": if (i) ed.putInt(k, clampInt(x, 0, 500)); return;
             case "round": if (i) ed.putInt(k, clampInt(x, 0, 100)); return;
             case "padw": case "padh": if (i) ed.putInt(k, clampInt(x, 60, 120)); return;
             case "botpad": if (i) ed.putInt(k, clampInt(x, 0, 40)); return;
