@@ -62,7 +62,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     private FrameLayout root;
     private EmojiView emoji;
     private ClipView clipPanel;
-    private boolean clipShown;
+    private boolean clipShown, clipSearchLayout;
     private int clipH, ohApplied = -1;
     private SideBar side;
     private int ohMode;
@@ -1098,6 +1098,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
 
     @Override public void onFinishInputView(boolean finishingInput) {
         super.onFinishInputView(finishingInput);
+        if (clipPanel != null) clipPanel.resetSearch();
         h.removeCallbacks(refreshR);
         h.removeCallbacks(appShow);
         if (kv != null) kv.setAppsShown(false);
@@ -1609,7 +1610,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
 
     private void resetFlags() { capsNeed = true; swipeAlt = false; acArmed = false; afterPunct = 0; trailAutoSpace = false; glueDash = false; clearWord(); }
 
-    @Override public void onChar(String s) { if (emojiSearch) { emoji.searchChar(s); return; } typed(); try { onCharImpl(s); } catch (RuntimeException e) { Diag.save(this, e); } }
+    @Override public void onChar(String s) { if (emojiSearch) { emoji.searchChar(s); return; } if (clipShown && clipPanel != null && clipPanel.isSearching()) { clipPanel.typeQuery(s); return; } typed(); try { onCharImpl(s); } catch (RuntimeException e) { Diag.save(this, e); } }
 
     private boolean telex(InputConnection ic, char c) {
         CharSequence b = tb(ic, 24);
@@ -1715,7 +1716,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         return lex.contains(w) || learner.isUser(w);
     }
 
-    @Override public void onBack() { if (emojiSearch) { emoji.searchBack(); return; } typed(); try { onBackImpl(); } catch (RuntimeException e) { Diag.save(this, e); } }
+    @Override public void onBack() { if (emojiSearch) { emoji.searchBack(); return; } if (clipShown && clipPanel != null && clipPanel.isSearching()) { clipPanel.backQuery(); return; } typed(); try { onBackImpl(); } catch (RuntimeException e) { Diag.save(this, e); } }
 
     private void onBackImpl() {
         if (voiceLive) endVoiceLive(null);
@@ -1781,7 +1782,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         kv.setShift(shift);
     }
 
-    @Override public void onSpace() { if (emojiSearch) { emoji.searchChar(" "); return; } typed(); try { onSpaceImpl(); } catch (RuntimeException e) { Diag.save(this, e); } }
+    @Override public void onSpace() { if (emojiSearch) { emoji.searchChar(" "); return; } if (clipShown && clipPanel != null && clipPanel.isSearching()) { clipPanel.typeQuery(" "); return; } typed(); try { onSpaceImpl(); } catch (RuntimeException e) { Diag.save(this, e); } }
 
     private void onSpaceImpl() {
         InputConnection ic = getCurrentInputConnection();
@@ -1833,7 +1834,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         schedule();
     }
 
-    @Override public void onEnter() { if (emojiSearch) return; typed(); try { onEnterImpl(); } catch (RuntimeException e) { Diag.save(this, e); } }
+    @Override public void onEnter() { if (emojiSearch) return; if (clipShown && clipPanel != null && clipPanel.isSearching()) return; typed(); try { onEnterImpl(); } catch (RuntimeException e) { Diag.save(this, e); } }
 
     private void onEnterImpl() {
         if (voiceLive) endVoiceLive(null);
@@ -1975,7 +1976,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         return true;
     }
 
-    @Override public void onSwipe(String[] words, int n) { if (emojiSearch) { if (n > 0) emoji.searchChar(words[0]); return; } typed(); try { onSwipeImpl(words, n); } catch (RuntimeException e) { Diag.save(this, e); } }
+    @Override public void onSwipe(String[] words, int n) { if (emojiSearch) { if (n > 0) emoji.searchChar(words[0]); return; } if (clipShown && clipPanel != null && clipPanel.isSearching()) { if (words != null && n > 0 && words[0] != null) clipPanel.typeQuery(words[0] + " "); return; } typed(); try { onSwipeImpl(words, n); } catch (RuntimeException e) { Diag.save(this, e); } }
 
     @Override public void onSwipeLive(String[] words, int n) {
         if (emojiSearch || !suggestOn) return;
@@ -2640,8 +2641,13 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
                     cfg.edit().putBoolean("clip_hist", true).apply();
                     if (clipPanel != null) clipPanel.open(cs(), true);
                 }
+                @Override public void onSearchMode(boolean on) {
+                    if (on) enterSearchLayout();
+                    else { clipSearchLayout = false; if (clipShown) applyClipLp(0f); }
+                }
+                @Override public void onCollapseSearch() { collapseSearchToKeyboard(); }
             });
-            root.addView(clipPanel, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            root.addView(clipPanel, clipPanelParams());
         }
         cs();
         collectClips(600);
@@ -2649,25 +2655,70 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         clipPanel.setHapticFeedbackEnabled(cfg.getBoolean("haptic", true));
         clipPanel.setSwipe(cfg.getBoolean("clip_swipe", true), !"r".equals(cfg.getString("clip_swipedir", "l")));
         clipPanel.open(clipStore, cfg.getBoolean("clip_hist", true));
+        clipSearchLayout = false; applyClipLp(0f);
         float dy = 20 * dn();
         clipPanel.animate().cancel(); kvView.animate().cancel();
         clipPanel.setVisibility(View.VISIBLE); clipPanel.setAlpha(0f); clipPanel.setTranslationY(dy);
         clipPanel.animate().alpha(1f).translationY(0f).setDuration(220).setInterpolator(new DecelerateInterpolator()).start();
         kv.cancelTouches();
-        kvView.animate().alpha(0f).setDuration(150).withEndAction(() -> { if (clipShown) kvView.setVisibility(View.INVISIBLE); }).start();
         clipShown = true;
+    }
+
+    private FrameLayout.LayoutParams clipPanelParams() {
+        FrameLayout.LayoutParams kp = kvView != null && kvView.getLayoutParams() instanceof FrameLayout.LayoutParams ? (FrameLayout.LayoutParams) kvView.getLayoutParams() : null;
+        int w = ViewGroup.LayoutParams.MATCH_PARENT, gravity = Gravity.BOTTOM;
+        if (kp != null && kp.width != ViewGroup.LayoutParams.MATCH_PARENT) {
+            w = kp.width;
+            int hg = kp.gravity & Gravity.HORIZONTAL_GRAVITY_MASK;
+            if (hg == Gravity.START) hg = Gravity.LEFT;
+            else if (hg == Gravity.END) hg = Gravity.RIGHT;
+            if (hg != 0) gravity |= hg;
+        }
+        return new FrameLayout.LayoutParams(w, Math.max(1, clipH), gravity);
+    }
+
+    private void applyClipLp(float f) {
+        if (clipPanel == null) return;
+        ViewGroup.LayoutParams cur = clipPanel.getLayoutParams();
+        FrameLayout.LayoutParams lp = cur instanceof FrameLayout.LayoutParams ? (FrameLayout.LayoutParams) cur : clipPanelParams();
+        lp.height = Math.round(clipH * (1f - 0.42f * f));
+        lp.bottomMargin = Math.round(clipH * f);
+        clipPanel.setLayoutParams(lp);
+    }
+
+    private void enterSearchLayout() {
+        if (clipSearchLayout || clipPanel == null || kvView == null) return;
+        clipSearchLayout = true;
+        applyClipLp(1f);
+        clipPanel.animate().cancel();
+        clipPanel.setTranslationY(20 * dn());
+        clipPanel.animate().translationY(0f).setDuration(340).setInterpolator(new OvershootInterpolator(0.8f)).start();
+    }
+
+    private void collapseSearchToKeyboard() {
+        if (!clipShown || clipPanel == null) return;
+        if (side != null && oneHand != 0) side.setVisibility(View.VISIBLE);
+        clipShown = false;
+        clipSearchLayout = false;
+        clipPanel.animate().cancel(); kvView.animate().cancel();
+        if (kvView != null) { kvView.setVisibility(View.VISIBLE); kvView.setAlpha(1f); }
+        float dy = 20 * dn();
+        clipPanel.animate().alpha(0f).translationY(dy).setDuration(280).setInterpolator(new DecelerateInterpolator(1.6f)).withEndAction(() -> {
+            if (clipPanel != null) { clipPanel.resetSearch(); applyClipLp(0f); clipPanel.setVisibility(View.GONE); }
+        }).start();
     }
 
     private void hideClips(boolean animate) {
         if (!clipShown || clipPanel == null) return;
+        if (side != null && oneHand != 0) side.setVisibility(View.VISIBLE);
+        clipSearchLayout = false;
         clipShown = false;
+        clipPanel.resetSearch();
         clipPanel.animate().cancel(); kvView.animate().cancel();
-        kvView.setVisibility(View.VISIBLE);
-        if (!animate) { clipPanel.setVisibility(View.GONE); kvView.setAlpha(1f); return; }
+        if (kvView != null) { kvView.setVisibility(View.VISIBLE); kvView.setAlpha(1f); }
+        if (!animate) { applyClipLp(0f); clipPanel.setVisibility(View.GONE); return; }
         float dy = 20 * dn();
-        kvView.setAlpha(0f);
-        kvView.animate().alpha(1f).setDuration(200).start();
-        clipPanel.animate().alpha(0f).translationY(dy).setDuration(170).withEndAction(() -> { if (!clipShown && clipPanel != null) clipPanel.setVisibility(View.GONE); }).start();
+        clipPanel.animate().alpha(0f).translationY(dy).setDuration(170).withEndAction(() -> { if (!clipShown && clipPanel != null) { applyClipLp(0f); clipPanel.setVisibility(View.GONE); } }).start();
     }
 
     private void observe(CharSequence before, String low) {

@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.view.HapticFeedbackConstants;
@@ -21,10 +22,12 @@ final class ClipView extends View {
         void onAbc();
         void onChanged();
         void onEnable();
+        void onSearchMode(boolean on);
+        void onCollapseSearch();
     }
 
     private static final float HEAD_H = 46, PAD = 10, GAP = 8, CARD_PAD = 11, LINE = 19, MAX_LINES = 3;
-    private static final int MAXG = 8, B_NONE = 0, B_ABC = 1, B_CLEAR = 2, B_ENABLE = 3, B_CANCEL = 4, B_OK = 5, M_NONE = 0, M_BTN = 1, M_CARD = 2, M_SCROLL = 3, RED = 0xFFE5484D;
+    private static final int MAXG = 8, B_NONE = 0, B_ABC = 1, B_CLEAR = 2, B_ENABLE = 3, B_CANCEL = 4, B_OK = 5, B_SEARCH = 6, M_NONE = 0, M_BTN = 1, M_CARD = 2, M_SCROLL = 3, RED = 0xFFE5484D;
 
     private final Theme th;
     private final int fixedH, slop;
@@ -34,7 +37,7 @@ final class ClipView extends View {
     private boolean enabled = true, swipeOn = true, delLeft = true;
 
     private int W, H, lineW;
-    private float scrollY, maxScroll;
+    private float scrollY, maxScroll, contentH, flingV;
     private ClipStore.Item[] items = new ClipStore.Item[0];
     private String[][] lines = new String[0][];
     private float[] top = new float[0], hgt = new float[0], cy = new float[0], ax = new float[0], al = new float[0], cvy = new float[0], avx = new float[0];
@@ -51,7 +54,21 @@ final class ClipView extends View {
 
     private final Paint pPanel = new Paint(Paint.ANTI_ALIAS_FLAG), pFill = new Paint(Paint.ANTI_ALIAS_FLAG),
             pStroke = new Paint(Paint.ANTI_ALIAS_FLAG), pText = new Paint(Paint.ANTI_ALIAS_FLAG), pHead = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final RectF rf = new RectF(), btn = new RectF(), abcR = new RectF(), clrR = new RectF(), cardR = new RectF(), cancelR = new RectF(), okR = new RectF();
+    private final RectF rf = new RectF(), btn = new RectF(), abcR = new RectF(), clrR = new RectF(), srchR = new RectF(), cardR = new RectF(), cancelR = new RectF(), okR = new RectF();
+    private final Path path = new Path();
+    private boolean searchOn, searchTarget, caretOn;
+    private final java.util.HashMap<ClipStore.Item, String[]> wrapCache = new java.util.HashMap<>();
+    private final java.util.HashMap<ClipStore.Item, String> lowerCache = new java.util.HashMap<>();
+    private float titleCx, titleW, searchP;
+    private final RectF fldR = new RectF();
+    private final Runnable caretBlink = new Runnable() { @Override public void run() {
+        if (!searchOn || !searchTarget) return;
+        caretOn = !caretOn;
+        invalidate();
+        postDelayed(caretBlink, 530);
+    } };
+    private String query = "";
+    private int[] sIdx = new int[0];
     private float offText, offHead;
 
     private final Runnable frame = () -> { step(); };
@@ -75,37 +92,58 @@ final class ClipView extends View {
 
     private float bd = 1f;
 
-    void setBackdrop(boolean on) { float v = on ? Board.BACKDROP : 1f; if (bd != v) { bd = v; makeShader(); invalidate(); } }
+    void setBackdrop(boolean on) { float v = on ? Board.BACKDROP : 1f; if (bd != v) { bd = v; shaderH = 0; makeShader(); invalidate(); } }
 
-    void themeChanged() { makeShader(); invalidate(); }
+    void themeChanged() { shaderH = 0; makeShader(); invalidate(); }
 
     void open(ClipStore s, boolean historyOn) {
         store = s; enabled = historyOn;
         confirm = false; confP = 0f; pressOn = false; pressP = 0f; pressBtn = B_NONE; gN = 0;
+        wrapCache.clear();
+        lowerCache.clear();
+        resetSearch();
         scrollY = 0f;
         items = new ClipStore.Item[0];
         sync(false, true);
         invalidate();
     }
 
+    private int shaderH;
+
     private void makeShader() {
-        if (H == 0) return;
-        pPanel.setShader(new LinearGradient(0, 0, 0, H, Theme.fade(th.panelTop, bd), Theme.fade(th.panelBot, bd), Shader.TileMode.CLAMP));
+        if (H == 0 || shaderH == fixedH) return;
+        shaderH = fixedH;
+        pPanel.setShader(new LinearGradient(0, 0, 0, fixedH, Theme.fade(th.panelTop, bd), Theme.fade(th.panelBot, bd), Shader.TileMode.CLAMP));
     }
 
-    @Override protected void onMeasure(int w, int h) { setMeasuredDimension(MeasureSpec.getSize(w), fixedH); }
+    @Override protected void onMeasure(int w, int h) {
+        int hh = MeasureSpec.getMode(h) == MeasureSpec.EXACTLY ? MeasureSpec.getSize(h) : fixedH;
+        setMeasuredDimension(MeasureSpec.getSize(w), hh);
+    }
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
+        boolean widthChanged = w != ow;
         W = w; H = h; makeShader();
+        if (widthChanged) wrapCache.clear();
+        if (!widthChanged && ow != 0) {
+            maxScroll = Math.max(0f, contentH - H);
+            if (scrollY > maxScroll) scrollY = maxScroll;
+            return;
+        }
         float hh = HEAD_H * den, m = 6 * den;
         abcR.set(m, m, 84 * den, hh - m);
-        clrR.set(W - 112 * den, m, W - m, hh - m);
+        float srchW = 40 * den, clrW = 86 * den;
+        srchR.set(W - m - srchW, m, W - m, hh - m);
+        clrR.set(srchR.left - 10 * den - clrW, m, srchR.left - 10 * den, hh - m);
+        titleCx = (abcR.right + clrR.left) / 2f;
+        titleW = Math.max(0f, clrR.left - abcR.right - 16 * den);
         sync(false, true);
     }
 
     @Override protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         removeCallbacks(frame);
+        removeCallbacks(caretBlink);
         running = false;
     }
 
@@ -116,7 +154,24 @@ final class ClipView extends View {
 
     private void sync(boolean ghosts, boolean snap) {
         if (W == 0 || store == null) return;
-        int n = store.size();
+        int[] matchIdx;
+        if (searchOn && !query.isEmpty()) {
+            String q = query.toLowerCase(java.util.Locale.ROOT);
+            ArrayList<Integer> mm = new ArrayList<>();
+            for (int i = 0; i < store.size(); i++) {
+                ClipStore.Item it0 = store.get(i);
+                String low = lowerCache.get(it0);
+                if (low == null) { low = it0.text.toLowerCase(java.util.Locale.ROOT); lowerCache.put(it0, low); }
+                if (low.contains(q)) mm.add(i);
+            }
+            matchIdx = new int[mm.size()];
+            for (int i = 0; i < mm.size(); i++) matchIdx[i] = mm.get(i);
+        } else {
+            matchIdx = new int[store.size()];
+            for (int i = 0; i < matchIdx.length; i++) matchIdx[i] = i;
+        }
+        int n = matchIdx.length;
+        int[] nIdx = matchIdx;
         ClipStore.Item[] oi = items;
         String[][] ol = lines;
         float[] ocy = cy, oax = ax, oal = al, ocv = cvy, oav = avx;
@@ -127,12 +182,12 @@ final class ClipView extends View {
         boolean[] kept = new boolean[oi.length];
         float y = (HEAD_H + PAD) * den, maxW = W - 2 * PAD * den - 2 * CARD_PAD * den - 78 * den;
         for (int i = 0; i < n; i++) {
-            ClipStore.Item it = store.get(i);
+            ClipStore.Item it = store.get(nIdx[i]);
             ni[i] = it;
             int j = -1;
             for (int k = 0; k < oi.length; k++) if (oi[k] == it) { j = k; break; }
             if (j >= 0) kept[j] = true;
-            nl[i] = j >= 0 && olw == W ? ol[j] : wrap(it.text, maxW);
+            nl[i] = j >= 0 && olw == W ? ol[j] : wrapCached(it, maxW);
             nt[i] = y;
             nh[i] = (2 * CARD_PAD + nl[i].length * LINE) * den;
             if (snap) { nc[i] = y; nx[i] = 0f; na[i] = 1f; }
@@ -148,8 +203,9 @@ final class ClipView extends View {
                 addGhost(ol[j], ocy[j], (2 * CARD_PAD + ol[j].length * LINE) * den, oax[j], 0f);
             }
         }
-        items = ni; lines = nl; top = nt; hgt = nh; cy = nc; ax = nx; al = na; cvy = nv; avx = nw; lineW = W;
+        items = ni; lines = nl; top = nt; hgt = nh; cy = nc; ax = nx; al = na; cvy = nv; avx = nw; lineW = W; sIdx = nIdx;
         float content = y - GAP * den + PAD * den;
+        contentH = content;
         maxScroll = Math.max(0f, content - H);
         if (scrollY > maxScroll) scrollY = maxScroll;
         dragIdx = -1; pressCard = -1;
@@ -160,6 +216,14 @@ final class ClipView extends View {
         if (gN >= MAXG) return;
         gLines[gN] = ln; gY[gN] = y; gH[gN] = h; gX[gN] = x; gX0[gN] = x; gA[gN] = 1f; gV[gN] = dir; gT[gN] = 0f;
         gN++;
+    }
+
+    private String[] wrapCached(ClipStore.Item it, float maxW) {
+        String[] hit = wrapCache.get(it);
+        if (hit != null) return hit;
+        String[] r = wrap(it.text, maxW);
+        wrapCache.put(it, r);
+        return r;
     }
 
     private String[] wrap(String raw, float maxW) {
@@ -224,6 +288,16 @@ final class ClipView extends View {
         if (Math.abs(pt - pressP) > 0.01f) { pressP += (pt - pressP) * kb; more = true; } else { pressP = pt; if (!pressOn) pressBtn = B_NONE; }
         float ct = confirm ? 1f : 0f;
         if (Math.abs(ct - confP) > 0.01f) { confP += (ct - confP) * kb; more = true; } else confP = ct;
+        float st = searchTarget ? 1f : 0f;
+        if (Math.abs(st - searchP) > 0.01f) { searchP += (st - searchP) * kb; more = true; }
+        else {
+            searchP = st;
+            if (!searchTarget && searchOn) {
+                searchOn = false; query = ""; scrollY = 0f;
+                sync(false, false);
+                if (lis != null) lis.onSearchMode(false);
+            }
+        }
         invalidate();
         if (more) postOnAnimation(frame); else running = false;
     }
@@ -253,10 +327,38 @@ final class ClipView extends View {
         float rad = Ui.panelR * den;
         c.drawRoundRect(0, 0, W, H + rad, rad, rad, pPanel);
         boolean has = store != null && store.size() > 0;
-        pill(c, abcR, B_ABC, th.muted, "ABC");
-        pHead.setColor(th.text); pHead.setTextAlign(Paint.Align.CENTER);
-        c.drawText(L10n.t("Буфер обмена"), W / 2f, HEAD_H * den / 2f + offHead, pHead);
-        if (has && enabled) pill(c, clrR, B_CLEAR, th.muted, L10n.t("Очистить"));
+        if (searchP > 0.01f) {
+            drawSearchHeader(c);
+        } else {
+            pill(c, abcR, B_ABC, th.muted, "ABC");
+            pHead.setTextAlign(Paint.Align.CENTER);
+            pHead.setColor(th.text);
+            String title = L10n.t("Буфер обмена");
+            float ts0 = pHead.getTextSize();
+            float twNow = pHead.measureText(title);
+            if (twNow > titleW && twNow > 0f) pHead.setTextSize(ts0 * titleW / twNow);
+            c.drawText(title, titleCx, HEAD_H * den / 2f + offHead, pHead);
+            pHead.setTextSize(ts0);
+            if (has && enabled) pill(c, clrR, B_CLEAR, th.muted, L10n.t("Очистить"));
+        }
+        if (has && enabled) {
+            float sp2 = pressBtn == B_SEARCH ? pressP : 0f;
+            if (sp2 > 0.01f) {
+                pFill.setColor(fade(th.key, sp2));
+                c.drawRoundRect(srchR, 0f, 0f, pFill);
+            }
+            float sw0 = pStroke.getStrokeWidth();
+            pStroke.setStrokeWidth(2.3f * den);
+            Icons.search(c, pStroke, srchR.centerX(), srchR.centerY(), den * 1.9f, searchOn ? th.accent : th.muted);
+            pStroke.setStrokeWidth(sw0);
+            if (searchOn && searchP > 0.01f) {
+                float ca = Anim.ease(Math.min(1f, searchP));
+                pStroke.setStrokeWidth(1.8f * den);
+                Icons.chevronDown(c, path, pStroke, srchR.centerX(),
+                        srchR.bottom - 2.4f * den + (1f - ca) * 2f * den, den * 0.55f, fade(th.accent, ca));
+                pStroke.setStrokeWidth(sw0);
+            }
+        }
         if (!enabled) {
             String[] l1 = wrap(L10n.t("История буфера выключена"), W - 48 * den);
             float lh = LINE * den, bh = 42 * den, gap = 16 * den;
@@ -318,7 +420,8 @@ final class ClipView extends View {
             pFill.setColor(fade(pressCard == i ? th.keyDown : th.key, a));
             rf.set(x0 + dx, t, x1 + dx, b); c.drawRoundRect(rf, cr, cr, pFill);
             pText.setColor(fade(th.keyText, a)); pText.setTextAlign(Paint.Align.LEFT);
-            for (int k = 0; k < lines[i].length; k++) c.drawText(lines[i][k], x0 + dx + CARD_PAD * den, t + (CARD_PAD + LINE * (k + 0.5f)) * den + offText, pText);
+            if (searchOn && !query.isEmpty()) drawHighlighted(c, lines[i][k], x0 + dx + CARD_PAD * den, t + (CARD_PAD + LINE * (k + 0.5f)) * den + offText, a);
+            else c.drawText(lines[i][k], x0 + dx + CARD_PAD * den, t + (CARD_PAD + LINE * (k + 0.5f)) * den + offText, pText);
             float icy = t + hgt[i] / 2f;
             Icons.pin(c, pFill, pStroke, x1 + dx - 52 * den, icy, den, it.pinned, fade(it.pinned ? th.accent : th.keyMuted, a));
             Icons.cross(c, pStroke, x1 + dx - 20 * den, icy, den * 1.1f, fade(th.keyMuted, a));
@@ -332,6 +435,73 @@ final class ClipView extends View {
         }
         c.restore();
         if (confP > 0.01f) drawConfirm(c);
+    }
+
+    private void drawSearchHeader(Canvas c) {
+        float a = Anim.ease(Math.min(1f, searchP));
+        String label = L10n.t("Найти");
+        pHead.setTextAlign(Paint.Align.LEFT);
+        pHead.setColor(fade(th.text, a));
+        float lx = abcR.left;
+        c.drawText(label, lx, HEAD_H * den / 2f + offHead, pHead);
+        float labelW = pHead.measureText(label);
+        float fx0 = lx + labelW + 10 * den;
+        float fx1 = srchR.left - 12 * den;
+        if (fx1 <= fx0) return;
+        float fw = (fx1 - fx0) * a;
+        fldR.set(fx0, srchR.top, fx1, srchR.bottom);
+        rf.set(fx0, srchR.top, fx0 + fw, srchR.bottom);
+        float rr = rf.height() / 2f;
+        pFill.setColor(fade(th.key, a));
+        c.drawRoundRect(rf, 0f, 0f, pFill);
+        pStroke.setColor(fade(th.accent, a * 0.7f));
+        c.drawRoundRect(rf, 0f, 0f, pStroke);
+        if (fw > 24 * den) {
+            c.save();
+            c.clipRect(rf);
+            pText.setTextAlign(Paint.Align.LEFT);
+            pText.setColor(fade(th.keyText, a));
+            float tx = fx0 + 12 * den;
+            if (!query.isEmpty()) c.drawText(query, tx, srchR.centerY() + offText, pText);
+            if (caretOn && searchTarget) {
+                float cx = tx + pText.measureText(query);
+                if (cx < rf.right - 4 * den) {
+                    pStroke.setColor(fade(th.accent, a));
+                    c.drawLine(cx, srchR.top + 6 * den, cx, srchR.bottom - 6 * den, pStroke);
+                }
+            }
+            c.restore();
+            pText.setTextAlign(Paint.Align.LEFT);
+        }
+    }
+
+    private void drawHighlighted(Canvas c, String ln, float x, float y, float a) {
+        int qlen = query.length();
+        float tx = x;
+        int from = 0;
+        while (from < ln.length()) {
+            int m = -1;
+            for (int s0 = from; s0 + qlen <= ln.length(); s0++) {
+                if (ln.regionMatches(true, s0, query, 0, qlen)) { m = s0; break; }
+            }
+            if (m < 0) {
+                pText.setColor(fade(th.keyText, a));
+                c.drawText(ln, from, ln.length(), tx, y, pText);
+                break;
+            }
+            if (m > from) {
+                pText.setColor(fade(th.keyText, a));
+                String seg = ln.substring(from, m);
+                c.drawText(seg, tx, y, pText);
+                tx += pText.measureText(seg);
+            }
+            pText.setColor(fade(th.accent, a));
+            String seg = ln.substring(m, Math.min(ln.length(), m + qlen));
+            c.drawText(seg, tx, y, pText);
+            tx += pText.measureText(seg);
+            from = m + Math.max(1, qlen);
+        }
+        pText.setColor(fade(th.keyText, a));
     }
 
     private void drawConfirm(Canvas c) {
@@ -373,6 +543,7 @@ final class ClipView extends View {
         if (y < HEAD_H * den) {
             if (abcR.contains(x, y)) return B_ABC;
             if (clrR.contains(x, y) && store != null && store.size() > 0 && enabled) return B_CLEAR;
+            if (srchR.contains(x, y) && store != null && store.size() > 0 && enabled) return B_SEARCH;
             return B_NONE;
         }
         if (!enabled && btn.contains(x, y)) return B_ENABLE;
@@ -480,7 +651,8 @@ final class ClipView extends View {
             confirm = false;
             if (store != null) { store.clear(); sync(true, false); changed(); }
             kick();
-        } else if (b == B_ENABLE) { if (lis != null) lis.onEnable(); }
+        else if (b == B_ENABLE) { if (lis != null) lis.onEnable(); }
+        else if (b == B_SEARCH) toggleSearch();
     }
 
     private void tapCard(float x, float y) {
@@ -496,16 +668,67 @@ final class ClipView extends View {
     private void deleteItem(int i, float dir) {
         if (store == null || i < 0 || i >= items.length) return;
         addGhost(lines[i], cy[i], hgt[i], ax[i], dir);
-        store.remove(i);
+        store.remove(sIdx[i]);
         sync(false, false);
         changed();
     }
 
     private void pinItem(int i) {
         if (store == null || i < 0 || i >= items.length) return;
-        store.togglePin(i);
+        store.togglePin(sIdx[i]);
         sync(false, false);
         changed();
+    }
+
+    boolean isSearching() { return searchOn; }
+
+    void resetSearch() {
+        boolean was = searchOn || searchTarget;
+        searchOn = false; searchTarget = false; searchP = 0f; query = "";
+        removeCallbacks(caretBlink);
+        if (was && lis != null) lis.onSearchMode(false);
+    }
+
+    private void toggleSearch() {
+        if (searchOn || searchTarget) {
+            collapseSearch();
+            return;
+        }
+        searchOn = true;
+        query = "";
+        scrollY = 0f;
+        flingV = 0f;
+        sync(false, false);
+        searchTarget = true;
+        caretOn = true;
+        removeCallbacks(caretBlink);
+        postDelayed(caretBlink, 530);
+        if (lis != null) lis.onSearchMode(true);
+        kick();
+    }
+
+    private void collapseSearch() {
+        caretOn = false;
+        removeCallbacks(caretBlink);
+        if (lis != null) lis.onCollapseSearch();
+    }
+
+    void typeQuery(String s) {
+        if (!searchOn || s == null || s.isEmpty()) return;
+        query = (query + s);
+        if (query.length() > 100) query = query.substring(query.length() - 100);
+        scrollY = 0f;
+        sync(false, false);
+        invalidate();
+    }
+
+    void backQuery() {
+        if (!searchOn) return;
+        if (query.isEmpty()) return;
+        query = query.substring(0, query.offsetByCodePoints(0, query.codePointCount(0, query.length()) - 1));
+        scrollY = 0f;
+        sync(false, false);
+        invalidate();
     }
 
     private void changed() {
