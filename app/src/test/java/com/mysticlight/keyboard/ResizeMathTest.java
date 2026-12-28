@@ -29,8 +29,8 @@ public class ResizeMathTest {
     }
 
     @Test public void solveScaleInvertsTheLinearHeight() {
-        assertEquals(0.5f, ResizeMath.solveScale(150, 100, 200), 0.0001f);
-        assertEquals(2f, ResizeMath.solveScale(300, 100, 200), 0.0001f);
+        assertEquals(1.5f, ResizeMath.solveScale(150, 100, 200), 0.0001f);
+        assertEquals(3f, ResizeMath.solveScale(300, 100, 200), 0.0001f);
         assertEquals(0.5f, ResizeMath.solveScale(50, 100, 200), 0.0001f);
         assertTrue(Float.isNaN(ResizeMath.solveScale(150, 200, 100)));
     }
