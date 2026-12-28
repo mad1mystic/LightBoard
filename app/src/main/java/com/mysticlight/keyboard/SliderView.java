@@ -9,6 +9,7 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 
 final class SliderView extends View {
     interface Listener {
@@ -23,8 +24,8 @@ final class SliderView extends View {
     private int value;
     private Listener lis;
     private boolean drag;
-    private int def = Integer.MIN_VALUE;
-    private float downX, downY, grab;
+    private float downX, downY;
+    private boolean tracking;
     private final int slop;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rf = new RectF();
@@ -34,9 +35,11 @@ final class SliderView extends View {
     SliderView(Context c, int min, int max, int value, int accent, int inactive, boolean hue) {
         super(c);
         den = c.getResources().getDisplayMetrics().density;
-        slop = android.view.ViewConfiguration.get(c).getScaledTouchSlop();
+        slop = ViewConfiguration.get(c).getScaledTouchSlop();
         this.min = min; this.max = max; this.value = value; this.accent = accent; this.inactive = inactive; this.hue = hue;
     }
+
+    void setValue(int v) { value = Math.max(min, Math.min(max, v)); invalidate(); }
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
         if (hue) {
@@ -48,8 +51,6 @@ final class SliderView extends View {
     }
 
     void setListener(Listener l) { lis = l; }
-
-    void setDefault(int d) { def = d; }
 
     @Override protected void onMeasure(int w, int h) { setMeasuredDimension(MeasureSpec.getSize(w), (int) (44 * den)); }
 
@@ -63,73 +64,89 @@ final class SliderView extends View {
         if (hue) {
             paint.setShader(rainbow);
             rf.set(l, cy - th / 2f, r, cy + th / 2f);
-            c.drawRoundRect(rf, rad, rad, paint);
+            c.drawRect(rf, paint);
             paint.setShader(null);
+            paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(2 * den);
+            paint.setColor(Theme.mix(accent, inactive, 0.5f));
+            c.drawRect(rf, paint);
+            paint.setStyle(Paint.Style.FILL);
             float cr = (drag ? 14f : 12f) * den;
             paint.setColor(Color.WHITE);
-            c.drawCircle(x, cy, cr, paint);
+            c.drawRect(x - cr, cy - cr, x + cr, cy + cr, paint);
             paint.setColor(Theme.hueColor(value));
-            c.drawCircle(x, cy, cr - 3 * den, paint);
+            c.drawRect(x - cr + 3 * den, cy - cr + 3 * den, x + cr - 3 * den, cy + cr - 3 * den, paint);
+            paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(2 * den);
+            paint.setColor(Theme.mix(accent, Color.BLACK, 0.35f));
+            c.drawRect(x - cr, cy - cr, x + cr, cy + cr, paint);
+            paint.setStyle(Paint.Style.FILL);
             return;
         }
         if (x - gap > l + 1) {
             paint.setColor(accent);
             rf.set(l, cy - th / 2f, x - gap, cy + th / 2f);
-            c.drawRoundRect(rf, rad, rad, paint);
-            rf.set(x - gap - rad * 1.2f, cy - th / 2f, x - gap, cy + th / 2f); c.drawRoundRect(rf, inner, inner, paint);
+            c.drawRect(rf, paint);
+            rf.set(x - gap - rad * 1.2f, cy - th / 2f, x - gap, cy + th / 2f); c.drawRect(rf, paint);
         }
         if (x + gap < r - 1) {
             paint.setColor(inactive);
             rf.set(x + gap, cy - th / 2f, r, cy + th / 2f);
-            c.drawRoundRect(rf, rad, rad, paint);
-            rf.set(x + gap, cy - th / 2f, x + gap + rad * 1.2f, cy + th / 2f); c.drawRoundRect(rf, inner, inner, paint);
+            c.drawRect(rf, paint);
+            rf.set(x + gap, cy - th / 2f, x + gap + rad * 1.2f, cy + th / 2f); c.drawRect(rf, paint);
         }
-        if (def != Integer.MIN_VALUE && def != value && def >= min && def <= max) {
-            float dx = Math.max(l + 4 * den, Math.min(r - 4 * den, l + (def - min) / (float) Math.max(1, max - min) * (r - l)));
-            if (Math.abs(dx - x) > gap + 3 * den) {
-                paint.setColor(hue || dx < x ? Color.WHITE : Theme.fade(accent, 0.7f));
-                c.drawCircle(dx, cy, 2.2f * den, paint);
-            }
-        }
+        paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(2 * den);
+        paint.setColor(Theme.mix(inactive, accent, 0.5f));
+        c.drawRect(l, cy - th / 2f, r, cy + th / 2f, paint);
+        paint.setStyle(Paint.Style.FILL);
         paint.setColor(accent);
         float hw = (drag ? 3f : 4f) * den, hh = 40 * den / 2f;
         rf.set(x - hw / 2f - (drag ? 0.5f * den : 0f), cy - hh, x + hw / 2f + (drag ? 0.5f * den : 0f), cy + hh);
-        c.drawRoundRect(rf, hw, hw, paint);
+        c.drawRect(rf, paint);
+        paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(2 * den);
+        paint.setColor(Theme.mix(accent, Color.BLACK, 0.3f));
+        c.drawRect(rf, paint);
+        paint.setStyle(Paint.Style.FILL);
     }
 
-    private void update(float x) {
+    private void update(float x, boolean fromUser) {
         float t = Anim.clamp((x - left()) / Math.max(1f, right() - left()), 0f, 1f);
         int v = min + Math.round(t * (max - min));
-        if (v != value) { value = v; Haptic.tick(this); invalidate(); if (lis != null) lis.onValue(v); }
-    }
-
-    private float thumbX() {
-        float t = (value - min) / (float) Math.max(1, max - min);
-        return left() + t * (right() - left());
+        if (v != value) { value = v; invalidate(); Haptic.tick(this); if (lis != null) lis.onValue(v); }
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
-        float x = e.getX(), y = e.getY();
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
-                downX = x; downY = y; drag = false;
+                downX = e.getX(); downY = e.getY();
+                tracking = false; drag = false;
+                invalidate();
                 return true;
             case MotionEvent.ACTION_MOVE:
-                if (!drag) {
-                    float dx = x - downX, dy = y - downY;
-                    if (Math.abs(dx) <= slop || Math.abs(dx) <= 1.5f * Math.abs(dy)) return true;
-                    drag = true;
+                if (!tracking) {
+                    float dx = Math.abs(e.getX() - downX), dy = Math.abs(e.getY() - downY);
+                    if (dx < slop && dy < slop) return true;
+                    if (dy > dx) {
+                        getParent().requestDisallowInterceptTouchEvent(false);
+                        return false;
+                    }
+                    tracking = true; drag = true;
                     getParent().requestDisallowInterceptTouchEvent(true);
-                    grab = thumbX() - x;
-                    invalidate();
                 }
-                update(x + grab);
+                update(e.getX(), true);
                 return true;
             case MotionEvent.ACTION_UP:
+                if (tracking) {
+                    update(e.getX(), true);
+                    if (lis != null) lis.onStop(value);
+                } else if (Math.abs(e.getX() - downX) < slop && Math.abs(e.getY() - downY) < slop) {
+                    update(e.getX(), true);
+                    if (lis != null) lis.onStop(value);
+                }
+                tracking = false; drag = false; invalidate();
+                getParent().requestDisallowInterceptTouchEvent(false);
+                return true;
             case MotionEvent.ACTION_CANCEL:
-                boolean was = drag;
-                drag = false;
-                if (was) { invalidate(); if (lis != null) lis.onStop(value); }
+                tracking = false; drag = false; invalidate();
+                getParent().requestDisallowInterceptTouchEvent(false);
                 return true;
             default:
                 return true;

@@ -6,10 +6,10 @@ android {
 
     defaultConfig {
         applicationId 'com.mysticlight.keyboard'
-        minSdk 24
+        minSdk 23
         targetSdk 36
-        versionCode 100
-        versionName '1.8.0'
+        versionCode 85
+        versionName '1.7.9-75'
     }
 
     compileOptions {
@@ -31,7 +31,7 @@ android {
     }
 
     if (!ksFile.exists()) {
-        def msg = 'LightBoard: keystore.properties не найден, релиз будет подписан DEBUG-ключом'
+        def msg = 'MysticLight: keystore.properties not found; release will be signed with the DEBUG key'
         if (project.hasProperty('lb.strictSigning')) throw new GradleException(msg)
         logger.warn('WARNING: ' + msg)
     }
@@ -43,11 +43,9 @@ android {
     packaging { resources.excludes += ['META-INF/*.version', 'META-INF/*.kotlin_module', 'META-INF/LICENSE*', 'META-INF/NOTICE*', 'META-INF/DEPENDENCIES', 'META-INF/AL2.0', 'META-INF/LGPL2.1', 'META-INF/maven/**', 'META-INF/com/android/build/gradle/**', 'kotlin/**', '**/*.kotlin_*', 'DebugProbesKt.bin'] }
 
     buildTypes {
-        debug { applicationIdSuffix '.debug' }
         release {
             minifyEnabled true
             shrinkResources true
-            vcsInfo.include false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             signingConfig ksFile.exists() ? signingConfigs.release : signingConfigs.debug
         }
@@ -57,26 +55,27 @@ android {
 }
 
 dependencies {
+    implementation 'androidx.autofill:autofill:1.3.0'
     testImplementation 'junit:junit:4.13.2'
 }
 
 tasks.register('packLex') {
-    group = 'lightboard'
+    group = 'mysticlight'
     description = 'Packs src/dictionaries/<lang>.txt into compact src/main/assets/lex/lex_<lang>.lex'
     doLast {
         def srcDir = file('src/dictionaries')
         srcDir.mkdirs()
         def outDir = file('src/main/assets/lex')
         def lists = (srcDir.listFiles() ?: new File[0]).findAll { it.isFile() && it.name ==~ /(lex_)?[a-z]{2,3}(-[A-Za-z0-9]{2,8})?\.(txt|lex)/ }
-        if (lists.isEmpty()) { logger.lifecycle('packLex: в ' + srcDir + ' нет файлов <язык>.txt'); return }
+        if (lists.isEmpty()) { logger.lifecycle('packLex: no <lang>.txt files in ' + srcDir); return }
         def cls = new File(layout.buildDirectory.get().asFile, 'lextool')
         cls.deleteDir()
         cls.mkdirs()
         def jc = javax.tools.ToolProvider.getSystemJavaCompiler()
-        if (jc == null) throw new GradleException('packLex: нужен JDK (компилятор Java), а не JRE')
+        if (jc == null) throw new GradleException('packLex: a JDK (Java compiler) is required, not a JRE')
         def srcs = [file('src/main/java/com/mysticlight/keyboard/LexBuilder.java'), file('tools/LexTool.java'), file('tools/stub/Layouts.java')]
         def args = ['-d', cls.path, '-encoding', 'UTF-8'] + srcs.collect { it.path }
-        if (jc.run(null, null, null, args as String[]) != 0) throw new GradleException('packLex: не удалось скомпилировать инструмент')
+        if (jc.run(null, null, null, args as String[]) != 0) throw new GradleException('packLex: failed to compile the tool')
         def loader = new URLClassLoader([cls.toURI().toURL()] as URL[], (ClassLoader) null)
         def pack = loader.loadClass('com.mysticlight.keyboard.LexTool').getMethod('pack', String, File, File)
         outDir.mkdirs()
@@ -84,7 +83,7 @@ tasks.register('packLex') {
             def id = f.name.replaceAll(/\.(txt|lex)$/, '').replaceFirst(/^lex_/, '')
             if (f.name.endsWith('.lex')) {
                 new File(outDir, 'lex_' + id + '.lex').bytes = f.bytes
-                println 'packLex: ' + id + ' (готовый .lex скопирован)'
+                println 'packLex: ' + id + ' (prebuilt .lex copied)'
             } else {
                 println 'packLex: ' + pack.invoke(null, id, f, outDir)
             }

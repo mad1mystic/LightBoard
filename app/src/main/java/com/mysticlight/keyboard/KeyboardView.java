@@ -18,13 +18,12 @@ final class KeyboardView extends BoardView {
         void onSpace();
         void onEnter();
         void onEmojiKey(boolean longPress);
-        void onNumPad();
+        void onHide();
         void onMic();
         void onSuggest(int i);
         void onApp(int i);
         void onAppMoved(int i, float frac);
         void onSwipe(String[] words, int n);
-        void onSwipeLive(String[] words, int n);
         void onClipTap(boolean dismiss);
         void onUndo();
         void onCursor(int dir);
@@ -32,13 +31,13 @@ final class KeyboardView extends BoardView {
         void onClearAll();
         void onOpenSettings();
         void onDelSel(int words);
-        void onSuggestSwipe(int i, boolean right);
         void onDelCommit();
         void onMenu(int id);
         void onIncognito();
         void onKeySound(int kind);
         void onLang();
         void onLangStep(int dir);
+        void onSpecial(int keyCode);
         void onCaps();
         void onToolsToggle(boolean open);
         void onBroken();
@@ -46,7 +45,6 @@ final class KeyboardView extends BoardView {
 
     private static final float MARGIN = 3, GAP_X = 6, GAP_Y = 10, SUG_ZONE = 46, BOT_ZONE = 54, ROW_H = 38;
     private static final float KEY_R = 5.5f;
-    private static final float BOT_ZONE_OFF = 10;
 
 private float zoneTop;
 
@@ -62,7 +60,7 @@ private final Paint pPanel = new Paint(Paint.ANTI_ALIAS_FLAG);
         den = c.getResources().getDisplayMetrics().density;
         for (int i = 0; i < MAXP; i++) {
             final int s = i; psug[i] = -1;
-            lp[i] = () -> { longPress(s); };
+            lp[i] = new Runnable() { @Override public void run() { longPress(s); } };
         }
         pStroke.setStyle(Paint.Style.STROKE); pStroke.setStrokeWidth(d(1.6f));
         pStroke.setStrokeCap(Paint.Cap.ROUND); pStroke.setStrokeJoin(Paint.Join.ROUND);
@@ -72,8 +70,9 @@ private final Paint pPanel = new Paint(Paint.ANTI_ALIAS_FLAG);
         offLetter = off(pLetter); offMid = off(pMid); offSug = off(pSug); offPop = off(pPop);
     }
 
-private float hsEff() { return hs; }
+    private float hsEff() { return hs; }
 
+    @Override public void setLogo(boolean on) { }
 
     @Override float letterPt() { return 21f; }
 
@@ -114,11 +113,14 @@ private float hsEff() { return hs; }
 
     @Override float chipTapX() { return sx1() - d(4) - d(46); }
 
-    @Override boolean blockSlide(Key nk, Key cur) { return (nk.type == T_BACK || nk.type == T_EMOJI || nk.type == T_MIC) && (cur == null || cur.type != nk.type); }
+    @Override boolean blockSlide(Key nk, Key cur) { return (nk.type == T_BACK || nk.type == T_EMOJI || nk.type == T_MIC || nk.type == T_HIDE) && (cur == null || cur.type != nk.type); }
 
     @Override boolean popKeyOk(Key k) { return k.row >= 0 || tablet; }
 
-    float sx1() { return W - d(MARGIN) - (menuSwap ? d(34) : (micTop() ? d(34) : 0f)); }
+    float sx1() { return W - d(MARGIN) - (menuSwap ? d(34) : stripSide()); }
+
+    /** Width reserved on the mic/clip side of the strip: one 34dp slot per pinned icon. */
+    private float stripSide() { return (micTop() ? d(34) : 0f) + (clipTop() ? d(34) : 0f); }
     public void setRound(int v) { if (round != v) { round = v; invalidate(); } }
     public int[] strip() { return new int[]{(int) sx0(), (int) (W - sx1()), (int) (d(SUG_ZONE) - d(GAP_Y) / 2f)}; }
     private float keyR(Key k) {
@@ -130,14 +132,14 @@ private float hsEff() { return hs; }
 
     private void makeShader() {
         if (H == 0) return;
-        pPanel.setShader(new LinearGradient(0, 0, 0, H, Theme.fade(th.panelTop, bd), Theme.fade(th.panelBot, bd), Shader.TileMode.CLAMP));
+        pPanel.setShader(new LinearGradient(0, 0, 0, H, th.panelTop, th.panelBot, Shader.TileMode.CLAMP));
     }
 
     void build() {
         if (W == 0) return;
         ArrayList<Key> L = new ArrayList<>(40);
         float m = d(MARGIN), gx = d(GAP_X), gy = d(GAP_Y), full = W - 2 * m;
-        float top = topH(), bz = d((bb() ? BOT_ZONE : BOT_ZONE_OFF) + botPad);
+        float top = topH(), bz = d((bb() ? BOT_ZONE : 0) + botPad);
         float rh = (H - top - bz - 3 * gy) / 4f;
         float y0 = top, y1 = top + (rh + gy), y2 = top + 2 * (rh + gy), y3 = top + 3 * (rh + gy);
         zoneTop = bb() ? y3 + rh + gy / 2f : Float.MAX_VALUE;
@@ -205,14 +207,36 @@ private float hsEff() { return hs; }
             } else add(L, new Key(T_EMOJI, null, null, 0, 4), cA - hw, it, 2 * hw, ib - it);
             if (micOn && (micPos != 0 || !showWords)) add(L, new Key(T_MIC, null, null, 0, 4), cB - hw, it, 2 * hw, ib - it);
         } else {
-            float avail = full - (langKey ? 5 : 4) * gx, tot = 100f + 62f + 190f + 56f + 86f, x = m;
-            float w123 = avail * 100f / tot, wem = avail * 62f / tot, wsp = avail * (190f - (langKey ? 62f : 0f)) / tot, wpu = avail * 56f / tot, wen = avail * 86f / tot;
-            add(L, new Key(T_PAGE, page == 0 ? "123" : "ABC", null, page == 0 ? 1 : 0, 3), x, y3, w123, rh); x += w123 + gx;
-            add(L, new Key(T_EMOJI, null, null, 0, 3), x, y3, wem, rh); x += wem + gx;
-            if (langKey) { add(L, new Key(T_LANG, null, null, 0, 3), x, y3, wem, rh); x += wem + gx; }
-            add(L, new Key(T_SPACE, null, null, 0, 3), x, y3, wsp, rh); x += wsp + gx;
-            add(L, new Key(T_PUNCT, ".", PUNCT_MENU, 0, 3), x, y3, wpu, rh); x += wpu + gx;
-            add(L, new Key(T_ENTER, null, null, 0, 3), x, y3, wen, rh);
+            // Same bottom-row recipe as the Material board: the mic replaces part of the
+            // space bar whenever the suggestion strip (its other home) is switched off.
+            boolean rowMic = micOn && !showWords;
+            ArrayList<Integer> types = new ArrayList<>(8);
+            ArrayList<Float> weights = new ArrayList<>(8);
+            types.add(T_PAGE); weights.add(100f);
+            if (punctBeforeComma) {
+                if (commaKey) { types.add(T_PUNCT); weights.add(56f); }
+                types.add(T_EMOJI); weights.add(62f);
+                if (!commaKey) { types.add(T_PUNCT); weights.add(56f); }
+            } else {
+                types.add(T_EMOJI); weights.add(62f);
+            }
+            if (langKey) { types.add(T_LANG); weights.add(62f); }
+            if (rowMic) { types.add(T_MIC); weights.add(56f); }
+            if (punctLeft && !punctBeforeComma) { types.add(T_PUNCT); weights.add(56f); }
+            types.add(T_SPACE); weights.add(190f - (langKey ? 62f : 0f) - (rowMic ? 56f : 0f));
+            if (!punctLeft && !punctBeforeComma) { types.add(T_PUNCT); weights.add(56f); }
+            types.add(T_ENTER); weights.add(86f);
+
+            float avail = full - (types.size() - 1) * gx, tot = 0f, x = m;
+            for (float wv : weights) tot += wv;
+            for (int i = 0; i < types.size(); i++) {
+                float wi = avail * weights.get(i) / tot;
+                int t = types.get(i);
+                Key k = t == T_PAGE ? new Key(T_PAGE, page == 0 ? "123" : "ABC", null, page == 0 ? 1 : 0, 3)
+                        : t == T_PUNCT ? new Key(T_PUNCT, ".", PUNCT_MENU, 0, 3) : new Key(t, null, null, 0, 3);
+                add(L, k, x, y3, wi, rh);
+                x += wi + gx;
+            }
         }
 
         finishKeys(L, gx);
@@ -223,17 +247,24 @@ private void addDigits(ArrayList<Key> L, float m, float full) {
         for (int i = 0; i < 10; i++) add(L, new Key(T_CHAR, String.valueOf((i + 1) % 10), null, 0, -1), m + i * (kwn + g5), (showWords ? d(SUG_ZONE) : 0f) + d(5), kwn, d(36) * hsEff());
     }
 
-private float topH() {
-        float z = d(SUG_ZONE), nb = z * hsEff();
+private float topH() { return topHFor(hsEff()); }
+
+    private float topHFor(float scale) {
+        float z = d(SUG_ZONE), nb = z * scale;
         if (showWords && numRow) return z + nb;
         if (showWords) return z;
         return numRow ? nb : d(8);
     }
 
+    /** Height of the board at a given key scale and bottom padding. Linear in the scale. */
+    @Override public int heightFor(float scale, int padDp) {
+        return Math.round(topHFor(scale) + d(4 * ROW_H * scale + 3 * GAP_Y) + d((bb() ? BOT_ZONE : 0) + padDp));
+    }
+
     @Override protected void onMeasure(int ws, int hSpec) {
         int w = MeasureSpec.getSize(ws);
         if (w == 0) w = getResources().getDisplayMetrics().widthPixels;
-        setMeasuredDimension(w, Math.round(topH() + d(4 * ROW_H * hsEff() + 3 * GAP_Y) + d((bb() ? BOT_ZONE : BOT_ZONE_OFF) + botPad)));
+        setMeasuredDimension(w, heightFor(hsEff(), botPad));
     }
 
 private float rowFactor(int row, long now) {
@@ -249,7 +280,7 @@ private float rowFactor(int row, long now) {
         slowTick = false;
         boolean anim = tick(now);
         float rad = d(Ui.panelR);
-        c.drawRoundRect(0, 0, W, H + (floating ? 0 : rad), rad, rad, pPanel);
+        c.drawRoundRect(0, 0, W, H + rad, rad, rad, pPanel);
 
         if (showWords) drawSuggestions(c);
 
@@ -257,7 +288,6 @@ private float rowFactor(int row, long now) {
         boolean sa = Math.abs(spP - (split ? 1f : 0f)) > 0.002f && numpad == 0;
         if (sa) splitFrame(true);
         for (Key k : keys) {
-            if (digitKeyHidden(k)) continue;
             float rf2 = rowFactor(k.row, now);
             float fa = pe * rf2;
             if (fa <= 0.01f) continue;
@@ -268,7 +298,7 @@ private float rowFactor(int row, long now) {
 
         drawPops(c);
 
-        if (menuP > 0f) drawMenu(c, Color.argb(60, 20, 25, 50), d(12), Theme.ACCENT, Color.WHITE);
+        if (menuP > 0f) drawMenu(c);
         if (clearSlot >= 0) drawClearArc(c, now);
 
         long trNow = SystemClock.uptimeMillis();
@@ -310,24 +340,57 @@ private float rowFactor(int row, long now) {
         txt(c, clipDisp, (l + r) / 2f, cy + (1f - sp) * d(4), pSug, offSug, Theme.fade(th.text, sp));
     }
 
-    @Override float sx0() { return d(MARGIN) + (menuSwap ? (micTop() ? d(34) : 0f) : d(34)); }
+    private void drawMenu(Canvas c) {
+        final boolean open = menuOn;
+        float bp = MenuFx.body(menuP, open), sc = 0.5f + 0.5f * bp, a = Math.min(1f, menuP * 2.4f), rr = d(12);
+        float px = Math.max(menuL, Math.min(menuR, menuAx));
+        c.save(); c.scale(sc, sc, px, menuB + d(8));
+        pFill.setColor(Theme.fade(Color.argb(60, 20, 25, 50), a));
+        c.drawRoundRect(menuL, menuT + d(1 + 2 * bp), menuR, menuB + d(1 + 2 * bp), rr, rr, pFill);
+        pFill.setColor(Theme.fade(th.pop, a));
+        c.drawRoundRect(menuL, menuT, menuR, menuB, rr, rr, pFill);
+        if (menuSel >= 0 && menuSel < menuItems.length) {
+            pFill.setColor(Theme.fade(Theme.ACCENT, a * Math.min(1f, MenuFx.item(menuP, open, 0) * 2f)));
+            c.drawCircle(fx.hx, fx.hy, (Math.min(menuCell, menuCellH) / 2f - d(3)) * fx.hlScale(), pFill);
+        }
+        for (int j = 0; j < menuItems.length; j++) {
+            float ip = MenuFx.item(menuP, open, j % menuCols + j / menuCols);
+            if (ip <= 0f) continue;
+            float cx = menuR - (j % menuCols + 0.5f) * menuCell, cy = menuB - (j / menuCols + 0.5f) * menuCellH;
+            boolean on = j == menuSel;
+            float gs = (0.35f + 0.65f * Anim.back(ip)) * (on ? 1.12f : 1f), ga = a * Math.min(1f, ip * 1.8f);
+            c.save(); c.scale(gs, gs, cx, cy);
+            txt(c, menuItems[j], cx, cy, pLetter, offLetter, Theme.fade(on ? Color.WHITE : th.keyText, ga));
+            c.restore();
+        }
+        c.restore();
+    }
+
+    float sx0() { return d(MARGIN) + (menuSwap ? stripSide() : d(34)); }
 
     private void drawSuggestions(Canvas c) {
-        if (bare) return;
         float bx = menuSwap ? W - d(MARGIN) - d(17) : d(MARGIN) + d(17), by = d(22);
         if (toolsP < 1f) Icons.apps(c, pFill, rf, bx, by, den * 0.85f, Theme.fade(th.muted, 1f - toolsP));
         if (toolsP > 0f) {
             Icons.chevron(c, path, pStroke, bx, by, den, Theme.fade(th.muted, toolsP));
-            MenuBar.draw(c, pStroke, pFill, rf, sx0(), sx1() - d(6), by, den, th.text, th.accent, onP, spP, flP, toolsP, menuPressed());
+            MenuBar.draw(c, pStroke, pFill, rf, sx0(), sx1() - d(6), by, den, th.text, th.accent, onP, spP, toolsP, menuPressed(), micInMenu(), listening);
         }
-        if (micTop()) {
-            float mx = menuSwap ? d(MARGIN) + d(17) : W - d(MARGIN) - d(17);
+        // Edge slot first, inner slot one step towards the suggestions; clipright decides
+        // which of the two pinned icons takes the edge.
+        float ex = menuSwap ? d(MARGIN) + d(17) : W - d(MARGIN) - d(17);
+        float in = ex + (menuSwap ? d(34) : -d(34));
+        float micCx = ex, clipCx = ex;
+        if (bothPinned()) { if (clipSwap()) { clipCx = ex; micCx = in; } else { micCx = ex; clipCx = in; } }
+        if (clipTop() || micInMenu()) {
+            Icons.clip(c, pStroke, rf, clipCx, by, den * 0.95f, th.muted);
+        }
+        if (micTop() && !micInMenu()) {
             if (listening) {
                 float ph = (SystemClock.uptimeMillis() % 1100) / 1100f;
-                pFill.setColor(Theme.fade(th.accent, 0.30f * (1f - ph))); c.drawCircle(mx, by, d(15) + d(8) * ph, pFill);
-                setMicBox(mx, by, d(24));
+                pFill.setColor(Theme.fade(th.accent, 0.30f * (1f - ph))); c.drawCircle(micCx, by, d(15) + d(8) * ph, pFill);
+                setMicBox(micCx, by, d(24));
             }
-            Icons.mic(c, pStroke, rf, mx, by, den * 0.9f, listening ? th.accent : th.muted);
+            Icons.mic(c, pStroke, rf, micCx, by, den * 0.9f, listening ? th.accent : th.muted);
         }
         if (toolsP >= 1f || stripHidden) return;
         if (clipText != null) { drawChip(c); return; }
@@ -335,7 +398,22 @@ private float rowFactor(int row, long now) {
         if (toolsP <= 0f && drawApps(c, by)) return;
         float m = sx0(), cy = d(22), sp = Anim.ease(sugP) * (1f - toolsP);
         fitSug(pSug, m, sx1(), d(14));
-        drawSugWords(c, cy, sp, d(4), d(9));
+        for (int i = 0; i < 3; i++) {
+            String s = sug[i];
+            if (s == null || s.isEmpty()) continue;
+            float cx = (sugE[i] + sugE[i + 1]) / 2f;
+            float sz = pSug.getTextSize(), k = sugK[i];
+            if (k < 1f) pSug.setTextSize(sz * k);
+            txt(c, sugDisp[i], cx, cy + (1f - sp) * d(4), pSug, offSug * k, Theme.fade(th.text, sp));
+            pSug.setTextSize(sz);
+        }
+        if (toolsP < 0.34f) {
+            pFill.setColor(Theme.fade(th.div, 1f - toolsP * 3f));
+            for (int i = 1; i < 3; i++) {
+                float x = sugE[i];
+                c.drawRect(x - d(0.5f), cy - d(9), x + d(0.5f), cy + d(9), pFill);
+            }
+        }
     }
 
     private void drawKey(Canvas c, Key k, float fa, float dy, long now) {
@@ -378,8 +456,8 @@ private float rowFactor(int row, long now) {
         if (nc != 0) { base = sg ? signBody(nc) : nc; downC = Theme.mix(nc, Color.BLACK, sg ? 0.7f : 0.3f); }
 
         float sq = Shape.squeeze(round), kw2 = k.r - k.l, kh2 = k.b - k.t;
-        float ix = (kw2 > kh2 && kw2 <= 1.6f * kh2 ? (kw2 - kh2) * sq / 2f : 0f) + kw2 * (100 - padW) / 200f, iy = (kh2 > kw2 ? (kh2 - kw2) * sq / 2f : 0f) + kh2 * (100 - padH) / 200f;
-        float fb = (keyBg || (k.type == T_ENTER && enterLabel != null && numpad == 0) || nc != 0) ? fa : fa * k.p;
+        float ix = kw2 > kh2 && kw2 <= 1.6f * kh2 ? (kw2 - kh2) * sq / 2f : 0f, iy = kh2 > kw2 ? (kh2 - kw2) * sq / 2f : 0f;
+        float fb = (keyBg || nc != 0 || (k.type == T_ENTER && enterLabel != null && numpad == 0)) ? fa : fa * k.p;
         if (fb > 0.01f) {
             pFill.setColor(Theme.fade(th.shadow, fb));
             c.drawRoundRect(k.l + ix, k.t + d(1) + iy, k.r - ix, k.b + d(1) - iy, rk, rk, pFill);
@@ -390,7 +468,7 @@ private float rowFactor(int row, long now) {
 
         int tc = Theme.fade(nc != 0 ? onN : th.keyText, fa);
         if (nc == 0) tc = labelInk(k, tc, fa);
-        if (sg && Theme.glow > 0) { float gr = d(6f * Theme.glow / 100f); pLetter.setShadowLayer(gr, 0, 0, Theme.fade(nc, 0.9f)); pMid.setShadowLayer(gr, 0, 0, Theme.fade(nc, 0.9f)); }
+                if (sg && Theme.glow > 0) { float gr = d(6f * Theme.glow / 100f); pLetter.setShadowLayer(gr, 0, 0, Theme.fade(nc, 0.9f)); pMid.setShadowLayer(gr, 0, 0, Theme.fade(nc, 0.9f)); }
         switch (k.type) {
             case T_CHAR:
                 drawLetter(c, pLetter, k, cx, cy, tc, Theme.fade(th.keyMuted, 0.85f * fa));
@@ -400,10 +478,11 @@ private float rowFactor(int row, long now) {
             case T_PUNCT:
                 txt(c, k.label != null ? k.label : ".", cx, cy, pLetter, offLetter, tc); break;
             case T_EMOJI:
-                if (commaKey) txt(c, ",", cx, cy, pLetter, offLetter, tc);
+                if (commaKey && page == 0) txt(c, ",", cx, cy, pLetter, offLetter, tc);
                 else if (globeMode) Icons.globe(c, pStroke, cx, cy, u, tc); else Icons.smiley(c, pFill, pStroke, rf, cx, cy, u, tc);
                 break;
             case T_LANG: Icons.globe(c, pStroke, cx, cy, u, tc); break;
+            case T_HIDE: Icons.chevronDown(c, path, pStroke, cx, cy, u * 0.85f, tc); break;
             case T_TAB: Icons.tab(c, pStroke, cx, cy, u, tc); break;
             case T_CAPS: Icons.caps(c, pStroke, cx, cy, u, shift == 2 ? th.accent : tc); break;
             case T_LEFT: Icons.triangle(c, path, pFill, cx, cy, u, true, tc); break;
@@ -437,11 +516,7 @@ private float rowFactor(int row, long now) {
         String cur = lay.space, prev = prevLay.space, name = lay.name;
         float t = langT == 0 ? 99999f : now - langT;
         int mc = spaceInk;
-        if (t >= 1250f) {
-            if (logoOn) Icons.logo(c, path, pStroke, pFill, cx, cy, uu(), Theme.fade(mc, fa));
-            else txt(c, cur, cx, cy, pMid, offMid, Theme.fade(mc, fa));
-            return;
-        }
+        if (t >= 1250f) { txt(c, cur, cx, cy, pMid, offMid, Theme.fade(mc, fa)); return; }
         if (t < 160f) {
             float f = t / 160f;
             txt(c, prev, cx, cy, pMid, offMid, Theme.fade(mc, fa * (1f - f)));
@@ -484,12 +559,22 @@ private float rowFactor(int row, long now) {
 
     private int sugIndex(float x) {
         float x0 = sx0();
+        // The menu button keeps its own zone even while the idle row is showing.
         if (!menuSwap && x < x0) return 10;
         if (menuSwap && x > sx1()) return 10;
         int az = appZoneAt(x);
         if (az >= 0) return az;
-        if (x < x0) { if (!menuSwap) return 10; if (micTop()) return 11; }
-        if (x > sx1()) { if (menuSwap) return 10; if (micTop()) return 11; }
+        if (bothPinned()) {
+            if (menuSwap) {
+                if (x < d(MARGIN) + d(34)) return 11;
+                if (x < x0) return 12;
+            } else {
+                if (x > W - d(MARGIN) - d(34)) return 11;
+                if (x > sx1()) return 12;
+            }
+        }
+        if (x < x0) { if (!menuSwap) return 10; if (micTop() || clipTop()) return 11; }
+        if (x > sx1()) { if (menuSwap) return 10; if (micTop() || clipTop()) return 11; }
         if (toolsOpen) { int h = MenuBar.hit(x, x0, sx1() - d(6)); return h < 0 ? -1 : 20 + h; }
         return sugAt(x, x0, sx1());
     }

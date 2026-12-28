@@ -29,4 +29,15 @@ public class KeyPlanHintTest {
         assertNull(KeyPlan.hint(0, 0, true, true, false));
         assertEquals("%", KeyPlan.hint(0, 0, true, true, true));
     }
+
+    @Test public void bracketHintsMatchQwertyPositions() {
+        // Regression lock: on a QWERTY top row, t (position 4) hints [, y (position 5) hints ].
+        assertEquals("[", KeyPlan.topSym(4));
+        assertEquals("]", KeyPlan.topSym(5));
+        assertEquals("{", KeyPlan.topSym(8));
+        assertEquals("}", KeyPlan.topSym(9));
+        assertEquals("[", KeyPlan.hint(0, 4, false, false, true));
+        assertEquals("]", KeyPlan.hint(0, 5, false, false, true));
+        assertEquals("[", KeyPlan.hint(0, 4, true, false, true));
+    }
 }

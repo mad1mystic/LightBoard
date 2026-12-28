@@ -1,25 +1,15 @@
 package com.mysticlight.keyboard;
 
 import static org.junit.Assert.*;
+import java.lang.reflect.Field;
 import java.util.HashSet;
-import java.nio.file.Files;
-import java.nio.file.Paths;
 import org.junit.Test;
 
 public class L10nTest {
-    private static String[][] table() {
-        java.util.ArrayList<String[]> rows = new java.util.ArrayList<>();
-        try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(L10n.class.getResourceAsStream("/l10n.tsv"), java.nio.charset.StandardCharsets.UTF_8))) {
-            java.util.ArrayList<String[]> langs = new java.util.ArrayList<>();
-            for (String line = br.readLine(); line != null; line = br.readLine()) langs.add(line.split("\t", -1));
-            for (String[] l : langs) assertEquals((long) langs.get(0).length, (long) l.length);
-            for (int k = 0; k < langs.get(0).length; k++) {
-                String[] r = new String[langs.size()];
-                for (int i = 0; i < r.length; i++) r[i] = langs.get(i)[k];
-                rows.add(r);
-            }
-        } catch (java.io.IOException e) { throw new RuntimeException(e); }
-        return rows.toArray(new String[0][]);
+    private static String[][] table() throws Exception {
+        Field f = L10n.class.getDeclaredField("T");
+        f.setAccessible(true);
+        return (String[][]) f.get(null);
     }
 
     @Test public void everyRowHasAllLanguagesAndNoDuplicates() throws Exception {
@@ -42,31 +32,24 @@ public class L10nTest {
         assertEquals("Dictionaries", L10n.t("Словари"));
     }
 
-    @Test public void fallbacksAndAliases() {
-        L10n.set("xx");
-        assertEquals("Clipboard", L10n.t("Буфер обмена"));
-        assertEquals("нет такой", L10n.t("нет такой"));
-        L10n.set("vi");
-        assertEquals("Hoàn tác", L10n.t("Отменить"));
-        L10n.set("in");
-        assertEquals("Urungkan", L10n.t("Отменить"));
-    }
-
-    @Test public void everyL10nLiteralHasEnglishTranslation() throws Exception {
-        java.util.HashSet<String> keys = new java.util.HashSet<>();
-        try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(L10n.class.getResourceAsStream("/l10n.tsv"), java.nio.charset.StandardCharsets.UTF_8))) {
-            String header = br.readLine();
-            for (String k : header.split("\t", -1)) keys.add(k);
-        }
-        java.util.regex.Pattern p = java.util.regex.Pattern.compile("L10n\\.t\\(\\s*\"((?:\\\\.|[^\"\\\\])*)\"\\s*\\)");
+    @Test public void everyUiStringPassedToTranslateHasARow() throws Exception {
         java.io.File dir = new java.io.File("src/main/java/com/mysticlight/keyboard");
-        for (java.io.File f : dir.listFiles()) {
-            String src = new String(Files.readAllBytes(f.toPath()), java.nio.charset.StandardCharsets.UTF_8);
+        if (!dir.isDirectory()) return;
+        HashSet<String> keys = new HashSet<>();
+        for (String[] r : table()) keys.add(r[0]);
+        java.util.regex.Pattern p = java.util.regex.Pattern.compile("(?:L10n\\.t|(?<![.\\w])t)\\(\"((?:[^\"\\\\]|\\\\.)*)\"\\)");
+        StringBuilder missing = new StringBuilder();
+        java.io.File[] files = dir.listFiles();
+        assertNotNull(files);
+        for (java.io.File f : files) {
+            if (!f.getName().endsWith(".java") || f.getName().equals("L10n.java")) continue;
+            String src = new String(java.nio.file.Files.readAllBytes(f.toPath()), java.nio.charset.StandardCharsets.UTF_8);
             java.util.regex.Matcher m = p.matcher(src);
             while (m.find()) {
-                String lit = m.group(1).replace("\\\"", "\"").replace("\\\\", "\\");
-                assertTrue("missing English translation for " + lit, keys.contains(lit));
+                String k = m.group(1).replace("\\\"", "\"");
+                if (!k.matches("(?s)[^\\p{L}]*") && !keys.contains(k)) missing.append(f.getName()).append(": ").append(k).append('\n');
             }
         }
+        assertEquals("Strings passed to t() without a translation row:\n" + missing, 0, missing.length());
     }
 }

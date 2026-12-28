@@ -10,16 +10,24 @@ import java.util.ArrayList;
 final class MaterialView extends BoardView {
 
     { numRow = true; }
-    private static final float PITCH = 46, STRIP = 48, PAD = 4, GAP = 4, BOT = 8, BAR = 46;
+    private static final float PITCH = 46, STRIP = 48, PAD = 4, GAP = 4, BAR = 46;
+
+    /** Pinned strip buttons: a 19 dp radius each, so a 6 dp edge gap needs a 44 dp step between centres. */
+    private static final float PIN_R = 19, PIN_GAP = 6, PIN_STEP = 2 * PIN_R + PIN_GAP;
+    /** Right/left edge reserved for both pinned buttons: outer slot + step + radius + breathing room. */
+    private static final float PIN_EDGE_BOTH = 34 + PIN_STEP + PIN_R + 5;
+
+private boolean logoOn;
+
     private int spaceInk;
 
-    MaterialView(Context c, Theme theme) {
+MaterialView(Context c, Theme theme) {
         super(c);
         th = theme;
         den = c.getResources().getDisplayMetrics().density;
         for (int i = 0; i < MAXP; i++) {
             final int s = i; psug[i] = -1;
-            lp[i] = () -> { longPress(s); };
+            lp[i] = new Runnable() { @Override public void run() { longPress(s); } };
         }
         pStroke.setStyle(Paint.Style.STROKE); pStroke.setStrokeWidth(d(1.8f));
         pStroke.setStrokeCap(Paint.Cap.ROUND); pStroke.setStrokeJoin(Paint.Join.ROUND);
@@ -28,6 +36,7 @@ final class MaterialView extends BoardView {
         offLetter = off(pLetter); offMid = off(pMid); offSug = off(pSug); offPop = off(pPop);
     }
 
+    @Override public void setLogo(boolean on) { if (logoOn != on) { logoOn = on; invalidate(); } }
 
     private float hsEff() { return hs * (numpad != 0 && numRow ? 1.25f : 1f); }
 
@@ -137,7 +146,17 @@ void build() {
 @Override protected void onMeasure(int ws, int hSpec) {
         int w = MeasureSpec.getSize(ws);
         if (w == 0) w = getResources().getDisplayMetrics().widthPixels;
-        setMeasuredDimension(w, Math.round(d(showWords ? STRIP : 6) + d((numRow ? PITCH : 0) + 4 * PITCH) * hs + d((bb() ? BAR : BOT) + botPad)));
+        setMeasuredDimension(w, heightFor(hs, botPad));
+    }
+
+    /** Height of the board at a given key scale and bottom padding. Linear in the scale. */
+    @Override public int heightFor(float scale, int padDp) {
+        float content = d(showWords ? STRIP : 6) + d((numRow ? PITCH : 0) + 4 * PITCH) * scale;
+        // The bottom key row ends d(4.5) above the content height. Without the bottom icon bar the
+        // panel edge sits 1dp under that row, so the keys are flush with the keyboard instead of
+        // floating 6.5dp above it. With the bar the icons own the space below the keys.
+        float tail = bb() ? d(BAR) : -d(3.5f);
+        return Math.round(content + tail + d(padDp));
     }
 
 void draw0(Canvas c) {
@@ -145,16 +164,16 @@ void draw0(Canvas c) {
         slowTick = false;
         boolean anim = tick(now);
         float rad = d(Ui.panelR);
-        pFill.setColor(Theme.fade(th.panelTop, bd));
-        c.drawRoundRect(0, 0, W, H + (floating ? 0 : rad), rad, rad, pFill);
+        pFill.setColor(th.panelTop);
+        c.drawRoundRect(0, 0, W, H + rad, rad, rad, pFill);
         drawStrip(c);
         float pe = Anim.ease(pageP);
         boolean sa = Math.abs(spP - (split ? 1f : 0f)) > 0.002f && numpad == 0;
         if (sa) splitFrame(true);
-        for (Key k : keys) if (!digitKeyHidden(k)) drawKey(c, k, pe, now);
+        for (Key k : keys) drawKey(c, k, pe, now);
         if (sa) splitFrame(false);
         drawPops(c);
-        if (menuP > 0f) drawMenu(c, Color.argb(60, 0, 0, 0), d(14), th.accent, th.onAccent);
+        if (menuP > 0f) drawMenu(c);
         if (clearSlot >= 0) drawClearArc(c, now);
         long trNow = SystemClock.uptimeMillis();
         if (lineOn && Trail.live(trT, gn, trNow)) drawTrail(c, trNow);
@@ -162,28 +181,38 @@ void draw0(Canvas c) {
     }
 
     private void drawStrip(Canvas c) {
-        if (!showWords || bare) return;
+        if (!showWords) return;
         float cy = d(STRIP) / 2f + d(1), sp = Anim.ease(sugP), u = den;
         float bx = menuSwap ? W - d(27) : d(27);
         if (toolsP < 1f) Icons.apps(c, pFill, rf, bx, cy, u, Theme.fade(th.text, 1f - toolsP));
         if (toolsP > 0f) Icons.chevron(c, path, pStroke, bx, cy, u, Theme.fade(th.text, toolsP));
 
-        float mx = menuSwap ? d(34) : W - d(34);
-        if (micTop()) {
-        if (listening) {
-            float ph = (SystemClock.uptimeMillis() % 1100) / 1100f;
-            pFill.setColor(Theme.fade(th.accent, 0.35f * (1f - ph))); c.drawCircle(mx, cy, d(19) + d(9) * ph, pFill);
-            setMicBox(mx, cy, d(30));
+        // Edge slot first, inner slot one step towards the suggestions; clipright decides
+        // which of the two pinned icons takes the edge.
+        float ex = menuSwap ? d(34) : W - d(34);
+        float in = ex + (menuSwap ? d(PIN_STEP) : -d(PIN_STEP));
+        float micCx = ex, clipCx = ex;
+        if (bothPinned()) { if (clipSwap()) { clipCx = ex; micCx = in; } else { micCx = ex; clipCx = in; } }
+        if (clipTop() || micInMenu()) {
+            pFill.setColor(th.key);
+            c.drawCircle(clipCx, cy, d(PIN_R), pFill);
+            Icons.clip(c, pStroke, rf, clipCx, cy, u * 1.05f, th.text);
         }
-        pFill.setColor(listening ? th.accent : th.key);
-        c.drawCircle(mx, cy, d(19), pFill);
-        int mc = listening ? th.onAccent : th.text;
-        Icons.mic(c, pStroke, rf, mx - d(1.5f), cy + d(1), u * 0.9f, mc);
-        Icons.sparkle(c, path, pFill, mx + d(9), cy - d(8), d(4.2f), mc);
+        if (micTop() && !micInMenu()) {
+            if (listening) {
+                float ph = (SystemClock.uptimeMillis() % 1100) / 1100f;
+                pFill.setColor(Theme.fade(th.accent, 0.35f * (1f - ph))); c.drawCircle(micCx, cy, d(PIN_R) + d(9) * ph, pFill);
+                setMicBox(micCx, cy, d(30));
+            }
+            pFill.setColor(listening ? th.accent : th.key);
+            c.drawCircle(micCx, cy, d(PIN_R), pFill);
+            int mc = listening ? th.onAccent : th.text;
+            Icons.mic(c, pStroke, rf, micCx - d(1.5f), cy + d(1), u * 0.9f, mc);
+            Icons.sparkle(c, path, pFill, micCx + d(9), cy - d(8), d(4.2f), mc);
         }
 
         float x0 = sx0(), x1 = sx1();
-        if (toolsP > 0f) MenuBar.draw(c, pStroke, pFill, rf, x0, x1, cy, u, th.text, th.accent, onP, spP, flP, toolsP, menuPressed());
+        if (toolsP > 0f) MenuBar.draw(c, pStroke, pFill, rf, x0, x1, cy, u, th.text, th.accent, onP, spP, toolsP, menuPressed(), micInMenu(), listening);
         if (toolsP >= 1f || stripHidden) return;
         sp *= 1f - toolsP;
         if (clipText != null) {
@@ -211,7 +240,18 @@ void draw0(Canvas c) {
         }
         if (toolsP <= 0f && drawApps(c, cy)) return;
         fitSug(pSug, x0, x1, d(14));
-        drawSugWords(c, cy, sp, d(3), d(10));
+        for (int i = 0; i < 3; i++) {
+            String s = sug[i];
+            if (s == null || s.isEmpty()) continue;
+            float cx = (sugE[i] + sugE[i + 1]) / 2f;
+            float sz = pSug.getTextSize(), k = sugK[i];
+            if (k < 1f) pSug.setTextSize(sz * k);
+            txt(c, sugDisp[i], cx, cy + (1f - sp) * d(3), pSug, offSug * k, Theme.fade(th.text, sp));
+            pSug.setTextSize(sz);
+        }
+        if (toolsP >= 0.34f) return;
+        pFill.setColor(Theme.fade(th.div, 1f - toolsP * 3f));
+        for (int i = 1; i < 3; i++) { float x = sugE[i]; c.drawRect(x - d(0.5f), cy - d(10), x + d(0.5f), cy + d(10), pFill); }
     }
 
     private void drawKey(Canvas c, Key k, float pe, long now) {
@@ -227,7 +267,7 @@ void draw0(Canvas c) {
         int bc = borderOf(nk, nc), onN = nc == 0 ? 0 : (sg ? nc : Theme.onColor(nc));
         if (nc != 0) { base = sg ? signBody(nc) : nc; down = Theme.mix(nc, Color.BLACK, sg ? 0.7f : 0.3f); }
         float dy = (1f - pe) * d(4), sq = Shape.squeeze(round), kw2 = k.r - k.l, kh2 = k.b - k.t;
-        float ix = (kw2 > kh2 && kw2 <= 1.6f * kh2 ? (kw2 - kh2) * sq / 2f : 0f) + kw2 * (100 - padW) / 200f, iy = (kh2 > kw2 ? (kh2 - kw2) * sq / 2f : 0f) + kh2 * (100 - padH) / 200f;
+        float ix = kw2 > kh2 && kw2 <= 1.6f * kh2 ? (kw2 - kh2) * sq / 2f : 0f, iy = kh2 > kw2 ? (kh2 - kw2) * sq / 2f : 0f;
         float fb = ((keyBg || accent || nc != 0) && k.row != 5) ? pe : pe * k.p;
         if (fb > 0.01f) {
             pFill.setColor(Theme.fade(Theme.mix(base, down, k.p), fb));
@@ -237,7 +277,7 @@ void draw0(Canvas c) {
         int tc = Theme.fade(nc != 0 ? onN : th.keyText, pe);
         if (nc == 0) tc = labelInk(k, tc, pe);
         if (dy != 0f) { c.save(); c.translate(0, dy); }
-        if (sg && Theme.glow > 0) { float gr = d(6f * Theme.glow / 100f); pLetter.setShadowLayer(gr, 0, 0, Theme.fade(nc, 0.9f)); pMid.setShadowLayer(gr, 0, 0, Theme.fade(nc, 0.9f)); }
+                if (sg && Theme.glow > 0) { float gr = d(6f * Theme.glow / 100f); pLetter.setShadowLayer(gr, 0, 0, Theme.fade(nc, 0.9f)); pMid.setShadowLayer(gr, 0, 0, Theme.fade(nc, 0.9f)); }
         switch (k.type) {
             case T_CHAR:
                 drawLetter(c, pLetter, k, cx, cy, tc, Theme.fade(th.keyMuted, 0.85f * pe));
@@ -247,7 +287,7 @@ void draw0(Canvas c) {
             case T_SHIFT: Icons.shift(c, path, pFill, pStroke, cx, cy, u, shift, tc); break;
             case T_BACK: Icons.back(c, path, pStroke, cx, cy, u, tc); break;
             case T_EMOJI:
-                if (commaKey) txt(c, ",", cx, cy, pLetter, offLetter, tc);
+                if (commaKey && page == 0) txt(c, ",", cx, cy, pLetter, offLetter, tc);
                 else if (globeMode) Icons.globe(c, pStroke, cx, cy, u * 0.9f, tc); else Icons.smiley(c, pFill, pStroke, rf, cx, cy, u * 0.9f, tc);
                 break;
             case T_MIC: Icons.mic(c, pStroke, rf, cx, cy, u, listening ? th.accent : tc); break;
@@ -256,6 +296,7 @@ void draw0(Canvas c) {
                 else Icons.enter(c, path, pStroke, cx, cy, u, Theme.fade(nc != 0 ? onN : (accent ? th.onAccent : th.keyText), pe));
                 break;
             case T_LANG: Icons.globe(c, pStroke, cx, cy, u * 0.9f, tc); break;
+            case T_HIDE: Icons.chevronDown(c, path, pStroke, cx, cy, u * 0.8f, tc); break;
             case T_TAB: Icons.tab(c, pStroke, cx, cy, u, tc); break;
             case T_CAPS: Icons.caps(c, pStroke, cx, cy, u, shift == 2 ? th.accent : tc); break;
             case T_LEFT: Icons.triangle(c, path, pFill, cx, cy, u, true, tc); break;
@@ -296,6 +337,30 @@ void draw0(Canvas c) {
         pFill.setColor(Theme.fade(Color.argb(60, 0, 0, 0), a)); c.drawRoundRect(l, t + d(2), l + bw, b + d(2), rr, rr, pFill);
         pFill.setColor(Theme.fade(th.pop, a)); c.drawRoundRect(l, t, l + bw, b, rr, rr, pFill);
         txt(c, text, l + bw / 2f, (t + b) / 2f, pPop, offPop, Theme.fade(th.keyText, a));
+        c.restore();
+    }
+
+    private void drawMenu(Canvas c) {
+        final boolean open = menuOn;
+        float bp = MenuFx.body(menuP, open), sc = 0.5f + 0.5f * bp, a = Math.min(1f, menuP * 2.4f), rr = d(14);
+        float px = Math.max(menuL, Math.min(menuR, menuAx));
+        c.save(); c.scale(sc, sc, px, menuB + d(8));
+        pFill.setColor(Theme.fade(Color.argb(60, 0, 0, 0), a)); c.drawRoundRect(menuL, menuT + d(1 + 2 * bp), menuR, menuB + d(1 + 2 * bp), rr, rr, pFill);
+        pFill.setColor(Theme.fade(th.pop, a)); c.drawRoundRect(menuL, menuT, menuR, menuB, rr, rr, pFill);
+        if (menuSel >= 0 && menuSel < menuItems.length) {
+            pFill.setColor(Theme.fade(th.accent, a * Math.min(1f, MenuFx.item(menuP, open, 0) * 2f)));
+            c.drawCircle(fx.hx, fx.hy, (Math.min(menuCell, menuCellH) / 2f - d(3)) * fx.hlScale(), pFill);
+        }
+        for (int j = 0; j < menuItems.length; j++) {
+            float ip = MenuFx.item(menuP, open, j % menuCols + j / menuCols);
+            if (ip <= 0f) continue;
+            float cx = menuR - (j % menuCols + 0.5f) * menuCell, cy = menuB - (j / menuCols + 0.5f) * menuCellH;
+            boolean on = j == menuSel;
+            float gs = (0.35f + 0.65f * Anim.back(ip)) * (on ? 1.12f : 1f), ga = a * Math.min(1f, ip * 1.8f);
+            c.save(); c.scale(gs, gs, cx, cy);
+            txt(c, menuItems[j], cx, cy, pLetter, offLetter, Theme.fade(on ? th.onAccent : th.keyText, ga));
+            c.restore();
+        }
         c.restore();
     }
 
@@ -350,11 +415,13 @@ void draw0(Canvas c) {
 
     @Override float popOutMs() { return 1f; }
 
-    @Override float sx0() { return menuSwap ? (micTop() ? d(58) : d(8)) : d(56); }
+    float sx0() { return menuSwap ? (bothPinned() ? d(PIN_EDGE_BOTH) : (micTop() || clipTop() ? d(58) : d(8))) : d(56); }
 
+    /** Slot 1 sits just right of the menu glyph ink, not a full radius past the touch
+     *  zone — the old offset left a visible dead gap before the first app icon. */
     @Override float rowStartCx() { return menuSwap ? sx0() + d(17) : d(62); }
 
-    float sx1() { return menuSwap ? W - d(56) : (micTop() ? W - d(58) : W - d(8)); }
+    float sx1() { return menuSwap ? W - d(56) : (bothPinned() ? W - d(PIN_EDGE_BOTH) : (micTop() || clipTop() ? W - d(58) : W - d(8))); }
 
     private float stripBottom() { return showWords ? d(STRIP) : 0f; }
 
@@ -376,7 +443,9 @@ private int zone(float x) {
         if (menuSwap ? x > W - d(54) : x < d(54)) return 10;
         int az = appZoneAt(x);
         if (az >= 0) return az;
-        if (micTop() && (menuSwap ? x < d(62) : x > W - d(62))) return 11;
+        if (bothPinned()) {
+            if (menuSwap ? x < d(34 + PIN_STEP + PIN_R) : x > W - d(34 + PIN_STEP + PIN_R)) return menuSwap ? (x < d(34 + PIN_STEP / 2) ? 11 : 12) : (x > W - d(34 + PIN_STEP / 2) ? 11 : 12);
+        } else if ((micTop() || clipTop()) && (menuSwap ? x < d(62) : x > W - d(62))) return 11;
         if (!showWords) return -1;
         if (toolsOpen) { int h = MenuBar.hit(x, sx0(), sx1()); return h < 0 ? -1 : 20 + h; }
         return sugAt(x, sx0(), sx1());

@@ -1,6 +1,8 @@
 package com.mysticlight.keyboard;
 
+/** Orders the letter page's bottom row for the period-key setting. Pure maths, easy to test. */
 final class BottomRow {
+    /** Period key position: next to the space bar on the right, between comma and space, or before the comma. */
     static final int NORMAL = 0, RIGHT_OF_COMMA = 1, LEFT_OF_COMMA = 2;
 
     final int[] types;
@@ -11,12 +13,19 @@ final class BottomRow {
         this.weights = weights;
     }
 
+    /** Maps the stored setting value ("right", "left", "beforecomma") to a position. */
     static int position(String stored) {
         if ("left".equals(stored)) return RIGHT_OF_COMMA;
         if ("beforecomma".equals(stored)) return LEFT_OF_COMMA;
         return NORMAL;
     }
 
+    /**
+     * @param types     key types in their normal order, with the period key after the space bar
+     * @param weights   one width weight per key
+     * @param position  one of NORMAL, RIGHT_OF_COMMA, LEFT_OF_COMMA
+     * @param commaKey  whether the emoji key is drawn as a comma
+     */
     static BottomRow arrange(int[] types, float[] weights, int position, boolean commaKey) {
         int n = types.length;
         int punct = -1, space = -1, emoji = -1;
@@ -39,6 +48,7 @@ final class BottomRow {
                 if (i == target) { t2[q] = BoardView.T_PUNCT; w2[q++] = pw; }
                 t2[q] = t[i]; w2[q++] = w[i];
             }
+            // The period key sat after its target in the normal order, so the loop always reaches the target.
             t = t2; w = w2;
         }
         return new BottomRow(t, w);

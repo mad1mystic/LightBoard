@@ -8,7 +8,7 @@ final class Theme {
     static final int ACCENT = Color.rgb(0, 122, 255), ACCENT_DOWN = Color.rgb(0, 98, 214);
 
     boolean dark, blur;
-    int panelPct = 60, keyPct = 100;
+    int panelPct = 60;
     int key, keyDown, spec, specDown, space, text, muted, div, shadow, pop, panelTop, panelBot;
     int accent = ACCENT, onAccent = Color.WHITE;
     int panelHue, panelInt, keyHue, keyInt, keyText, keyMuted;
@@ -18,11 +18,11 @@ final class Theme {
 
     Theme() { update(); }
 
-    boolean set(boolean dark, boolean blur, int panelPct) { return set(dark, blur, panelPct, 0, 0, 0, 0, 100); }
+    boolean set(boolean dark, boolean blur, int panelPct) { return set(dark, blur, panelPct, 0, 0, 0, 0); }
 
-    boolean set(boolean dark, boolean blur, int panelPct, int pHue, int pInt, int kHue, int kInt, int keyPct) {
-        if (this.dark == dark && this.blur == blur && this.panelPct == panelPct && this.keyPct == keyPct && panelHue == pHue && panelInt == pInt && keyHue == kHue && keyInt == kInt) return false;
-        this.dark = dark; this.blur = blur; this.panelPct = panelPct; this.keyPct = keyPct;
+    boolean set(boolean dark, boolean blur, int panelPct, int pHue, int pInt, int kHue, int kInt) {
+        if (this.dark == dark && this.blur == blur && this.panelPct == panelPct && panelHue == pHue && panelInt == pInt && keyHue == kHue && keyInt == kInt) return false;
+        this.dark = dark; this.blur = blur; this.panelPct = panelPct;
         panelHue = pHue; panelInt = pInt; keyHue = kHue; keyInt = kInt;
         update();
         return true;
@@ -30,29 +30,33 @@ final class Theme {
 
     static final int HUE_MAX = 380;
 
+    /** Neon presets for the functional keys; index 0 keeps the theme colour. */
     static final int[] NEON_COLORS = {
         0,
-        Color.rgb(34, 245, 255),
-        Color.rgb(255, 59, 212),
-        Color.rgb(124, 255, 79),
-        Color.rgb(255, 200, 61),
-        Color.rgb(164, 107, 255),
-        Color.rgb(255, 77, 94),
-        Color.rgb(61, 139, 255),
-        Color.rgb(43, 255, 176),
+        Color.rgb(34, 245, 255),   // cyan
+        Color.rgb(255, 59, 212),   // magenta
+        Color.rgb(124, 255, 79),   // lime
+        Color.rgb(255, 200, 61),   // amber
+        Color.rgb(164, 107, 255),  // violet
+        Color.rgb(255, 77, 94),    // coral
+        Color.rgb(61, 139, 255),   // blue
+        Color.rgb(43, 255, 176),   // mint
     };
 
     static final int NEON_SHIFT = 0, NEON_TAB = 1, NEON_ENTER = 2, NEON_SPACE = 3,
             NEON_PAGE = 4, NEON_COMMA = 5, NEON_PERIOD = 6, NEON_BACK = 7, NEON_KINDS = 8;
 
+    /** Border colour kinds: one per neon key kind plus every other key. */
     static final int BORDER_OTHER = NEON_KINDS, BORDER_ALL = NEON_KINDS + 1, BORDER_KINDS = NEON_KINDS + 2;
 
+    /** Symbol text colour kinds: the small hint characters, and the ?123 page keys. */
     static final int SYM_HINT = 0, SYM_PAGE = 1, SYM_ALL = 2, SYM_KINDS = 3;
 
     private static final int[] neonIdx = new int[NEON_KINDS];
     private static final int[] borderIdx = new int[BORDER_KINDS];
     private static final int[] symIdx = new int[SYM_KINDS];
 
+    /** Glow strength 0..100, border width in 0.5dp steps (2..6), neon sign style (dark key, bright edge and label). */
     static volatile int glow = 60, borderHalfDp = 4;
     static volatile boolean sign;
 
@@ -77,6 +81,7 @@ final class Theme {
         return true;
     }
 
+    /** A symbol colour: its own setting, or the "all symbols" preset when it has none. */
     static int sym(int kind) {
         if (kind < 0 || kind >= SYM_KINDS) return 0;
         int own = NEON_COLORS[symIdx[kind]];
@@ -103,6 +108,7 @@ final class Theme {
         return NEON_COLORS[neonIdx[kind]];
     }
 
+    /** Readable text colour for a filled key. */
     static int onColor(int c) { return light(c) ? Color.rgb(18, 20, 26) : Color.rgb(250, 250, 255); }
 
     static int hueColor(int h) { return hue(h, 1f); }
@@ -150,7 +156,7 @@ final class Theme {
     }
 
     private void update() {
-        int pa = Math.round(255f * panelPct / 100f);
+        int pa = blur ? Math.round(255f * panelPct / 100f) : 250;
         if (dark) {
             panelTop = Color.argb(pa, 46, 48, 60);
             panelBot = Color.argb(Math.min(255, pa + 10), 36, 38, 48);
@@ -176,13 +182,6 @@ final class Theme {
         }
         keyText = text; keyMuted = muted;
         if (panelInt > 0 || keyInt > 0) tint();
-        fadeKeys();
-    }
-
-    private void fadeKeys() {
-        if (keyPct >= 100) return;
-        float f = keyPct / 100f;
-        key = fade(key, f); space = fade(space, f); spec = fade(spec, f); keyDown = fade(keyDown, f); specDown = fade(specDown, f);
     }
 
     static int fade(int c, float f) {
@@ -220,13 +219,10 @@ final class Theme {
         }
     }
 
-    boolean setMaterial(Context c, boolean dark, String scheme) { return setMaterial(c, dark, scheme, 0, 0, 0, 0, 100, 100); }
+    void setMaterial(Context c, boolean dark, String scheme) { setMaterial(c, dark, scheme, 0, 0, 0, 0); }
 
-    private int sig() { return java.util.Arrays.hashCode(new int[]{dark ? 1 : 0, panelPct, keyPct, panelTop, panelBot, key, spec, text, muted, div, accent, onAccent, panelHue, panelInt, keyHue, keyInt}); }
-
-    boolean setMaterial(Context c, boolean dark, String scheme, int pHue, int pInt, int kHue, int kInt, int panelPct, int keyPct) {
-        int h0 = sig();
-        this.dark = dark; this.blur = false; this.panelPct = panelPct; this.keyPct = keyPct;
+    void setMaterial(Context c, boolean dark, String scheme, int pHue, int pInt, int kHue, int kInt) {
+        this.dark = dark; this.blur = false;
         int panel, keyC, specC, txt, mut, dv, acc, onAcc;
         if (dark) {
             panel = Color.rgb(27, 28, 32); keyC = Color.rgb(52, 54, 59); specC = Color.rgb(68, 71, 78);
@@ -268,8 +264,5 @@ final class Theme {
         keyText = txt; keyMuted = mut;
         panelHue = pHue; panelInt = pInt; keyHue = kHue; keyInt = kInt;
         if (pInt > 0 || kInt > 0) tint();
-        if (panelPct < 100) { panelTop = fade(panelTop, panelPct / 100f); panelBot = fade(panelBot, panelPct / 100f); }
-        fadeKeys();
-        return sig() != h0;
     }
 }

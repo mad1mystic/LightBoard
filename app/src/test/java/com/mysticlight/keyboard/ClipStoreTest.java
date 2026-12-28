@@ -58,9 +58,7 @@ public class ClipStoreTest {
             try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) { o.write(saved.snapshot()); }
             ClipStore live = new ClipStore();
             live.add("fresh", 20);
-            ClipStore o = new ClipStore();
-            o.loadFrom(f);
-            assertTrue(live.mergeLoaded(o));
+            assertTrue(live.mergeFrom(f));
             assertFalse(live.locked);
             assertEquals(2L, (long) live.size());
             assertEquals("old", live.get(0).text);

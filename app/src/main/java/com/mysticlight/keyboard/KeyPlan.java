@@ -3,10 +3,8 @@ package com.mysticlight.keyboard;
 import java.util.ArrayList;
 
 final class KeyPlan {
-    static volatile boolean punctLeft;
-    static volatile boolean punctBeforeComma;
     static final int CHAR = 0, SHIFT = 1, BACK = 2, PAGE = 3, SPACE = 4, ENTER = 5, EMOJI = 6, MIC = 7, PUNCT = 8, LANG = 9,
-            TAB = 10, CAPS = 11, LEFT = 12, RIGHT = 13;
+            TAB = 10, CAPS = 11, LEFT = 12, RIGHT = 13, HIDE = 14;
 
     static final class Spec {
         final int kind, target;
@@ -50,8 +48,17 @@ final class KeyPlan {
         return "ABC";
     }
 
+    /** Mirrors Board.setPunctLeft so the symbol page keeps the same key order. */
+    static volatile boolean punctLeft;
+
+    /** Mirrors Board.setPunctBeforeComma: the period sits before the comma. */
+    static volatile boolean punctBeforeComma;
+
     private static void bottomSym(KeyPlan p, Layouts.L lay, String l, String r) {
         ArrayList<Spec> b = p.row();
+        // The comma key is not repeated on the symbol page; only the period stays. The page-2
+        // comparison keys (< and >) are kept. Every row still totals 10 units so it fills the
+        // board instead of being left-aligned with a gap on the right.
         boolean comma = ",".equals(l);
         b.add(new Spec(PAGE, abc(lay), 1.5f, 0, false));
         if (!comma) b.add(new Spec(PUNCT, l, 1f, 0, false));
@@ -65,34 +72,35 @@ final class KeyPlan {
         return "~`|\u2022\u221A\u03C0\u00F7\u00D7" + (Layouts.script(lay.id) == 2 ? "\u2116" : "\u00A7") + "\u0394";
     }
 
-    private static final String CUR = "$|¢|£|€|¥|₽|₴|₸|₹|₺|₿|₩|₪";
+    static final String CUR_CHARS = "$₹¢£€₿";
+    private static final String CUR = "$|₹|¢|£|€|₿";
 
-    private static final String[] SA = {
-        "1|¹|½|⅓|¼|⅕|⅙|⅛", "2|²|⅔|⅖", "3|³|¾|⅗|⅜", "4|⁴|⅘", "5|⁵|⅝", "6|⁶", "7|⁷|⅞", "8|⁸", "9|⁹", "0|⁰|∅|ⁿ",
-        "-|–|—|‒|•", "/|÷|\\|⁄", "\\|/|⁄|¦", "(|[|{|<|⟨", ")|]|}|>|⟩", "[|{|(|<|⟨", "]|}|)|>|⟩", "{|[|(|<", "}|]|)|>", "<|«|‹|≤|⟨", ">|»|›|≥|⟩",
-        "&|§|¶", "#|№|♯", "@|©|ª|º", "+|±|∓|⊕", "=|≈|≠|≤|≥|≡|∞", "%|‰|‱", "^|↑|↓|←|→|↔|⇒|⇔", "°|′|″|℃|℉", "*|†|‡|★|☆|※|✱",
-        "\"|«|»|„|“|”|‹|›", "'|‘|’|‚|‹|›", "!|¡|‼", "?|¿|⁇|‽", ":|…|·", ";|…", "_|‾|‿", "~|≈|∼|≃", "`|´|ˆ|¨|˜|¯", "||¦|‖",
-        "•|◦|▪|●|○|■|□|◆|◇|▶|◀", "√|∛|∜", "π|∑|∏|∫|∂|τ", "÷|⁄|/", "×|·|⋅|∗|✕", "§|¶|†|‡", "Δ|∇|Σ|Ω|µ|α|β|γ|λ|θ|φ|ψ|ω",
-        "©|℗|®|™", "®|©|™", "™|©|®|℠", "✓|✔|✗|✘|✕|☑|☐", "…|⋯|‥", "№|#|♯", ",|،|‚|;", "¡|!|‼", "¿|?|‽|⁇"
-    };
-
-    static final String CUR_CHARS = "$\u20B9\u00A2\u00A3\u20AC\u20BF";
-
+    /** Expands any single-currency alt (including the symbol hints on letter keys) to the full set. */
     static String[] altItems(String alt) {
         if (alt == null) return null;
         String[] raw = alt.split("\\|");
         boolean currency = false;
         for (String s : raw) if (s.length() == 1 && CUR_CHARS.indexOf(s.charAt(0)) >= 0) { currency = true; break; }
         if (!currency) return raw;
+        // The key's own symbol stays first, so a plain long press commits the currency the key shows.
         ArrayList<String> out = new ArrayList<>();
         if (raw.length > 0 && raw[0].length() == 1 && CUR_CHARS.indexOf(raw[0].charAt(0)) >= 0) out.add(raw[0]);
-        for (String s : "$|\u20B9|\u00A2|\u00A3|\u20AC|\u20BF".split("\\|")) if (!out.contains(s)) out.add(s);
+        for (String s : CUR.split("\\|")) if (!out.contains(s)) out.add(s);
         for (String s : raw) if ((s.length() != 1 || CUR_CHARS.indexOf(s.charAt(0)) < 0) && !out.contains(s)) out.add(s);
         return out.toArray(new String[0]);
     }
 
+    private static final String[] SA = {
+        "1|¹|½|⅓|¼|⅕|⅙|⅛", "2|²|⅔|⅖", "3|³|¾|⅗|⅜", "4|⁴|⅘", "5|⁵|⅝", "6|⁶", "7|⁷|⅞", "8|⁸", "9|⁹", "0|⁰|∅|ⁿ",
+        "-|–|‒|•", "/|÷|\\|⁄", "\\|/|⁄|¦", "(|[|{|<|⟨", ")|]|}|>|⟩", "[|{|(|<|⟨", "]|}|)|>|⟩", "{|[|(|<", "}|]|)|>", "<|«|‹|≤|⟨", ">|»|›|≥|⟩",
+        "&|§|¶", "#|№|♯", "@|©|ª|º", "+|±|∓|⊕", "=|≈|≠|≤|≥|≡|∞", "%|‰|‱", "^|↑|↓|←|→|↔|⇒|⇔", "°|′|″|℃|℉", "*|†|‡|★|☆|※|✱",
+        "\"|«|»|„|“|”|‹|›", "'|‘|’|‚|‹|›", "!|¡|‼", "?|¿|⁇|‽", ":|…|·", ";|…", "_|‾|‿", "~|≈|∼|≃", "`|´|ˆ|¨|˜|¯", "||¦|‖",
+        "•|◦|▪|●|○|■|□|◆|◇|▶|◀", "√|∛|∜", "π|∑|∏|∫|∂|τ", "÷|⁄|/", "×|·|⋅|∗|✕", "§|¶|†|‡", "Δ|∇|Σ|Ω|µ|α|β|γ|λ|θ|φ|ψ|ω",
+        "©|℗|®|™", "®|©|™", "™|©|®|℠", "✓|✔|✗|✘|✕|☑|☐", "…|⋯|‥", "№|#|♯", ",|،|‚|;", "¡|!|‼", "¿|?|‽|⁇"
+    };
+
     static String symAlt(char c) {
-        if ("$£€¢¥₽₴₸₹₺₿₩₪".indexOf(c) >= 0) return CUR;
+        if (CUR_CHARS.indexOf(c) >= 0) return CUR;
         for (String s : SA) if (s.charAt(0) == c) return s.substring(2);
         return null;
     }
@@ -109,9 +117,10 @@ final class KeyPlan {
         } else {
             if (extra) { chars(r, "1234567890", false); r = p.row(); }
             chars(r, r1(lay), false);
+            String row = "$\u20B9\u00A3\u20AC\u00A2\u20BF";
             String c = Layouts.currency(lay);
-            if (c.equals("$") || c.equals("\u00A3") || c.equals("\u20AC") || c.equals("\u00A2")) c = "\u00A5";
-            r = p.row(); chars(r, "\u00A3\u20AC" + c + "\u00A2^\u00B0={}\\", false);
+            if (!row.contains(c)) row += c;
+            r = p.row(); chars(r, row + "^\u00B0={}\\", false);
         }
         r = p.row();
         r.add(new Spec(PAGE, page == 1 ? "=\\<" : "?123", 1.5f, page == 1 ? 2 : 1, false));

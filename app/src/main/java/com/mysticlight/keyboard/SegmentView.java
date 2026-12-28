@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.graphics.Typeface;
 import android.view.MotionEvent;
 import android.view.View;
 
@@ -28,7 +29,7 @@ final class SegmentView extends View {
         this.labels = labels; this.sel = sel; pos = sel;
         this.accent = accent; this.onAccent = onAccent; this.tonal = tonal; this.text = text;
         edges = new float[labels.length + 1];
-        pText.setTextAlign(Paint.Align.CENTER); pText.setTypeface(Ui.appTf(Ui.appBold));
+        pText.setTextAlign(Paint.Align.CENTER); pText.setTypeface(Ui.appBold ? Typeface.DEFAULT_BOLD : Typeface.create("sans-serif-medium", Typeface.NORMAL));
     }
 
     void setListener(Listener l) { lis = l; }
@@ -66,13 +67,25 @@ final class SegmentView extends View {
         float w = getWidth(), h = getHeight(), pad = 4 * den;
         layoutCells(w);
         paint.setColor(tonal);
-        c.drawRoundRect(0, 0, w, h, h / 2f, h / 2f, paint);
+        c.drawRect(0, 0, w, h, paint);
+        int outline = Theme.mix(tonal, text, 0.58f);
+        paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(2 * den); paint.setColor(outline);
+        c.drawRect(den, den, w - den, h - den, paint);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(Theme.fade(outline, 0.6f));
+        for (int i = 1; i < labels.length; i++) c.drawRect(edges[i] - 0.5f * den, pad, edges[i] + 0.5f * den, h - pad, paint);
         boolean moving = Math.abs(pos - sel) > 0.003f;
         pos = moving ? pos + (sel - pos) * 0.32f : sel;
         float stretch = Math.min(0.12f, Math.abs(sel - pos) * 0.1f) * (edges[1] - edges[0]);
+        paint.setColor(Theme.fade(outline, 0.55f));
+        rf.set(edge(pos) - stretch + 2 * den, pad + 2 * den, edge(pos + 1) + stretch + 2 * den, h - pad + 2 * den);
+        c.drawRect(rf, paint);
         paint.setColor(accent);
         rf.set(edge(pos) - stretch, pad, edge(pos + 1) + stretch, h - pad);
-        c.drawRoundRect(rf, (h - 2 * pad) / 2f, (h - 2 * pad) / 2f, paint);
+        c.drawRect(rf, paint);
+        paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(2 * den); paint.setColor(Theme.mix(accent, text, 0.35f));
+        c.drawRect(rf, paint);
+        paint.setStyle(Paint.Style.FILL);
         pText.setTextSize(14 * den * textScale);
         float ty = h / 2f - (pText.ascent() + pText.descent()) / 2f;
         for (int i = 0; i < labels.length; i++) {

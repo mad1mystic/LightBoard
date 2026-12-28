@@ -17,9 +17,7 @@ import java.io.InputStream;
 final class Pics {
     private Pics() { }
 
-    static boolean accepts(EditorInfo e) { return accepts(e, null); }
-
-    static boolean accepts(EditorInfo e, String want) {
+    static boolean accepts(EditorInfo e) {
         if (e == null || Build.VERSION.SDK_INT < 25) return false;
         String[] t = null;
         try { t = (String[]) EditorInfo.class.getField("contentMimeTypes").get(e); } catch (Exception | LinkageError ignored) { }
@@ -31,7 +29,7 @@ final class Pics {
             if (t == null) t = e.extras.getStringArray("android.support.v13.view.inputmethod.EditorInfoCompat.CONTENT_MIME_TYPES");
         }
         if (t == null) return false;
-        for (String m : t) if (m != null && (want == null ? m.startsWith("image/") : m.equals(want) || m.equals("*/*") || m.equals(want.substring(0, want.indexOf('/')) + "/*"))) return true;
+        for (String m : t) if (m != null && m.startsWith("image/")) return true;
         return false;
     }
 
@@ -67,7 +65,7 @@ final class Pics {
         if (Build.VERSION.SDK_INT < 25) return;
         try {
             String mime = c.getContentResolver().getType(u);
-            if (mime == null || !mime.startsWith("image/") && !mime.startsWith("video/")) mime = "image/png";
+            if (mime == null || !mime.startsWith("image/")) mime = "image/png";
             ic.commitContent(new InputContentInfo(u, new ClipDescription("image", new String[]{mime})), InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION, null);
         } catch (RuntimeException ignored) { }
     }

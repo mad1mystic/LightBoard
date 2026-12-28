@@ -14,7 +14,7 @@ public class BackupCryptTest {
     }
 
     @Test public void roundTripAndRejections() throws Exception {
-        byte[] plain = "{\"app\":\"LightBoard\"}".getBytes("UTF-8");
+        byte[] plain = "{\"app\":\"MysticLight\"}".getBytes("UTF-8");
         byte[] enc = BackupCrypt.encrypt(plain, "pass123".toCharArray());
         assertTrue(BackupCrypt.isEncrypted(enc));
         assertFalse(BackupCrypt.isEncrypted(plain));

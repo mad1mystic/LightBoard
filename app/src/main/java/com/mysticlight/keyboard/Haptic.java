@@ -8,7 +8,9 @@ import android.os.VibratorManager;
 import android.os.SystemClock;
 import android.view.View;
 
+/** Vibration with an adjustable strength. At 100 % keys use the system keyboard haptic; below that the motor is driven directly. */
 final class Haptic {
+    /** Strength 10..100 and whether settings sliders tick. Set by the keyboard service and the settings screen. */
     static volatile int pct = 60;
     static volatile boolean sliders = true;
 
@@ -16,7 +18,7 @@ final class Haptic {
     private static boolean looked;
     private static long lastTick;
 
-    private Haptic() { }
+    private Haptic() {}
 
     private static Vibrator get(Context c) {
         if (!looked) {
@@ -34,11 +36,13 @@ final class Haptic {
         return vib != null && vib.hasVibrator() ? vib : null;
     }
 
+    /** A key press or long press. */
     static void tap(View v, int systemConstant) {
         if (pct >= 100) { v.performHapticFeedback(systemConstant); return; }
         if (!pulse(v.getContext(), 11 + pct / 8, pct)) v.performHapticFeedback(systemConstant);
     }
 
+    /** A light tick for a settings slider step. Rate limited so fast drags do not buzz continuously. */
     static void tick(View v) {
         if (!sliders) return;
         long now = SystemClock.uptimeMillis();
