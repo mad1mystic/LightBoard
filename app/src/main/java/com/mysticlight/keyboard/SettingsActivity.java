@@ -1071,7 +1071,7 @@ public final class SettingsActivity extends Activity {
 
     private void launchExport(boolean enc) {
         Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(enc ? "application/octet-stream" : "application/json")
-                .putExtra(Intent.EXTRA_TITLE, enc ? "lightboard-backup.lbk" : "lightboard-backup.json");
+                .putExtra(Intent.EXTRA_TITLE, enc ? "mysticlight-backup.lbk" : "mysticlight-backup.json");
         pick(i, REQ_EXPORT);
     }
 
@@ -1535,7 +1535,8 @@ public final class SettingsActivity extends Activity {
 
     private void applyBackup(byte[] json) throws IOException, JSONException {
         JSONObject o = new JSONObject(new String(json, StandardCharsets.UTF_8));
-        if (!"LightBoard".equals(o.optString("app"))) throw new IOException(t("это не копия LightBoard"));
+        String app = o.optString("app");
+        if (!"LightBoard".equals(app) && !"MysticLight".equals(app)) throw new IOException(t("это не копия LightBoard"));
         SharedPreferences.Editor ed = prefs.edit();
         StringBuilder got = new StringBuilder();
         if (o.has("settings")) {
