@@ -395,9 +395,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         ic.setSelection(curSs - (b.length() - s), curSs != curSe ? curSe : curSs - (b.length() - e));
     }
     private SharedPreferences cfg, state;
-    private String curPkg, appsRaw = "";
-
-    // App shortcuts in the suggestion strip.
+    private String curPkg;
     private boolean appStripOn, appsTyped;
     private int appShowRetries;
     private String[] appPkg = new String[0], appLbl = new String[0];
@@ -1435,8 +1433,6 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         applyShowWords();
         applyHead();
     }
-
-    // ---- App shortcuts in the suggestion strip ------------------------------------------
 
     private void typed() {
         if (appsTyped) return;

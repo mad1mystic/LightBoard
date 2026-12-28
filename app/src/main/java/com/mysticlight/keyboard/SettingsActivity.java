@@ -562,7 +562,6 @@ public final class SettingsActivity extends Activity {
                 .setNegativeButton(t("Отмена"), null).show();
     }
 
-    /** Picks the apps pinned to the suggestion strip; free slots fill with recently used apps. */
     private void askStripApps() {
         PackageManager pm = getPackageManager();
         final ArrayList<String[]> apps = new ArrayList<>();

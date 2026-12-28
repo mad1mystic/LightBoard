@@ -1340,7 +1340,6 @@ String clipDisp;
         invalidate();
     }
 
-    // ---- App shortcuts in the suggestion strip ------------------------------------------
     static final int MAX_APPS = 6;
     static final int APP_ZONE = 30;
 
