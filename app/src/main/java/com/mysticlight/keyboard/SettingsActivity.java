@@ -623,6 +623,7 @@ public final class SettingsActivity extends Activity {
         row(c2, toggle(t("Заглавные автоматически"), null, "autocaps", true, null));
         row(c2, toggle(t("Точки автоматически"), t("Двойной пробел ставит точку"), "autoperiod", true, null));
         row(c2, toggle(t("Пробел после . и ,"), null, "autospace", true, null));
+        row(c2, toggle(t("Автопарные скобки и кавычки"), null, "autopair", true, null));
         row(c2, toggle(t("Умное тире"), null, "smartdash", false, null));
         row(c2, toggle(t("Цифровая панель по удержанию «123»"), null, "numlong", true, null));
         row(c2, segment(t("Открывать панель эмодзи в"), "gif_start", "e", null, "e", t("Смайлы"), "g", "GIF", "l", t("Последнее")));
