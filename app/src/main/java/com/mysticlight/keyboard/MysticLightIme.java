@@ -1637,7 +1637,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         schedule();
     }
 
-    private void resetFlags()
+    private void resetFlags() { capsNeed = true; swipeAlt = false; acArmed = false; afterPunct = 0; trailAutoSpace = false; glueDash = false; clearWord(); }
 
     @Override public void onChar(String s) { if (emojiSearch) { emoji.searchChar(s); return; } if (clipShown && clipPanel != null && clipPanel.isSearching()) { clipPanel.typeQuery(s); return; } typed(); try { onCharImpl(s); } catch (RuntimeException e) { Diag.save(this, e); } }
 
