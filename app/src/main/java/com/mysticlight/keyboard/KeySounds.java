@@ -95,6 +95,10 @@ final class KeySounds {
         pool.play(ids[kind], gain, gain, 1, 0, 1f);
     }
 
+    void autoPause() {
+        if (pool != null) try { pool.autoPause(); } catch (RuntimeException ignored) { }
+    }
+
     void release() {
         if (pool != null) { pool.release(); pool = null; }
     }

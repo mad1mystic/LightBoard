@@ -498,10 +498,10 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     private boolean autoCaps = true, autoPeriod = true;
     private static final long SMS_TTL = 300_000L;
     private long lexVer;
-    private boolean lexScanned, soundsLoading;
+    private boolean lexScanned, soundsLoading, soundSuspended;
 
     private boolean bootLocked;
-    private android.content.BroadcastReceiver unlockR;
+    private android.content.BroadcastReceiver unlockR, screenOffR;
 
     private boolean userUnlocked() {
         android.os.UserManager um = (android.os.UserManager) getSystemService(USER_SERVICE);
@@ -567,6 +567,13 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         if (cm != null) cm.addPrimaryClipChangedListener(clipListener);
 
+        screenOffR = new android.content.BroadcastReceiver() {
+            @Override public void onReceive(Context c, Intent i) {
+                soundSuspended = true;
+                if (sounds != null) { sounds.autoPause(); sounds.release(); sounds = null; }
+            }
+        };
+        try { registerReceiver(screenOffR, new android.content.IntentFilter(Intent.ACTION_SCREEN_OFF)); } catch (RuntimeException ignored) { }
     }
 
     @Override public boolean onEvaluateFullscreenMode() { return false; }
@@ -833,6 +840,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
 
     @Override public void onWindowShown() {
         super.onWindowShown();
+        soundSuspended = false;
         h.removeCallbacks(trimR);
         lastChip = null;
         hideUndo();
@@ -848,6 +856,8 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         hideNum(false);
         saveLearned();
         flushClips();
+        soundSuspended = true;
+        if (sounds != null) { sounds.autoPause(); sounds.release(); sounds = null; }
         h.removeCallbacks(trimR);
         h.postDelayed(trimR, 8000);
     }
@@ -899,8 +909,9 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
 
     @Override public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
+        soundSuspended = false;
         try {
-            if (restarting && sameField(info)) { ei = info; resetFlags(); schedule(); }
+            if (restarting && sameField(info)) { ei = info; resetFlags(); schedule(); if (soundOn && sounds == null) warmSounds(); }
             else startInputViewImpl(info);
         } catch (RuntimeException e) { Diag.save(this, e); }
     }
@@ -1003,14 +1014,18 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         Haptic.pct = Math.max(10, Math.min(100, cfg.getInt("hapticpct", 60)));
         Haptic.sliders = cfg.getBoolean("slidervib", true);
         kv.setLongPressMs(cfg.getInt("lpms", 350));
+        soundSuspended = false;
         soundOn = cfg.getBoolean("sound", false);
         int style = cfg.getInt("sound_style", 0);
         if (style != soundStyle) {
             soundStyle = style;
-            if (sounds != null) { sounds.release(); sounds = null; }
+            if (sounds != null) { sounds.autoPause(); sounds.release(); sounds = null; }
         }
         soundVol = cfg.getInt("soundvol2", 30) / 100f * KeySounds.MAX_GAIN;
-        if (soundOn) warmSounds();
+        if (!soundOn) {
+            if (sounds != null) { sounds.autoPause(); sounds.release(); sounds = null; }
+            soundsLoading = false;
+        } else warmSounds();
         boolean langSwipe = cfg.getBoolean("langswipe", false);
         kv.setSpaceLang(langSwipe, !"h".equals(cfg.getString("langswipedir", "v")), Math.max(20, Math.min(100, cfg.getInt("langswipedist", 50))));
         kv.setSpaceCursor(cfg.getBoolean("spacecursor", true));
@@ -1121,6 +1136,8 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         if (kv != null) kv.cancelTouches();
         cancelVoice();
         hideNum(false);
+        soundSuspended = true;
+        if (sounds != null) { sounds.autoPause(); sounds.release(); sounds = null; }
     }
 
     private int curSs, curSe;
@@ -1206,6 +1223,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         hideOverlay();
         if (unlockR != null) { try { unregisterReceiver(unlockR); } catch (RuntimeException ignored) { } unlockR = null; }
         if (smsR != null) { try { unregisterReceiver(smsR); } catch (RuntimeException ignored) { } smsR = null; }
+        if (screenOffR != null) { try { unregisterReceiver(screenOffR); } catch (RuntimeException ignored) { } screenOffR = null; }
         if (live == this) live = null;
         flushClipsNow();
         SmsReceiver.sink = null;
@@ -2422,7 +2440,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     }
 
     @Override public void onKeySound(int kind) {
-        if (!soundOn) return;
+        if (!soundOn || soundSuspended) return;
         KeySounds s = sounds;
         if (s == null) { warmSounds(); return; }
         s.play(kind, soundVol);
@@ -2437,7 +2455,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             final KeySounds ks = new KeySounds(app, style);
             h.post(() -> {
                 soundsLoading = false;
-                if (soundOn && sounds == null && style == soundStyle) sounds = ks; else ks.release();
+                if (soundOn && sounds == null && style == soundStyle && !soundSuspended) sounds = ks; else ks.release();
             });
         });
     }

@@ -98,6 +98,11 @@ public final class SettingsActivity extends Activity {
         if (isFinishing()) die();
     }
 
+    @Override protected void onPause() {
+        super.onPause();
+        stopSample();
+    }
+
     @Override protected void onResume() {
         super.onResume();
         boolean synced = syncFromKeyboard(), revoked = revokePerms();
@@ -687,7 +692,7 @@ public final class SettingsActivity extends Activity {
         stopSample();
         final KeySounds k = new KeySounds(getApplicationContext(), style);
         preview = k;
-        hd.postDelayed(() -> { if (preview == k) k.play(KeySounds.KEY, prefs.getInt("soundvol2", 30) / 100f * KeySounds.MAX_GAIN); }, 200);
+        hd.postDelayed(() -> { if (preview == k) { k.play(KeySounds.KEY, prefs.getInt("soundvol2", 30) / 100f * KeySounds.MAX_GAIN); hd.postDelayed(() -> { if (preview == k) stopSample(); }, 500); } }, 200);
     }
 
     private void stopSample() {
