@@ -100,3 +100,10 @@ Branch `repair-1.8.1` from `port-1.4` (a819e7e). `main` restored to `backup-main
 - Apps strip drag-reorder and hide-while-typing feel.
 - Karui keyboard + every settings element, palettes light/dark, neon glow on top.
 - Swipe add/blacklist at touch level in every theme, password/incognito no-save.
+## Status at stop (2026-12-28, repair-1.8.1)
+
+- Done: Part 0 (main restored, 405788e, pushed); Part 1 inventory (517bd62, CI 52316715567); Part 2.1 resize screen + 2.2 one-hand rail (7cb487e, CI 52319160776; ResizeMath red 52317589573 → green 52318306540); Part 3 L10n table 12×336 equal and every `L10n.t` literal has a key/English value (L10nTest passes in CI); Part 4 swipe start-slot/leftover-clip fix (6bcb722, CI 52319848947; SuggestSwipeTest red on missing SwipeMath → green).
+- Version bumped to 1.8.1 (101) in ec9c106.
+- Not done / resume: 2.3 transition audit, 2.4 clipboard search/paste-banner port, 2.5 apps strip chooser/reorder/hide, 2.6 settings search/currency/neon/About completeness, 2.7 neon presets audit, 2.8 auto-pair/vibration/long-press/period device check, 2.9 old prefs/backups migration tests, Part 5 Karui theme + palettes + OLD-default, Part 6 final report/APK size/docs.
+- Resume point: continue with 2.4 clipboard (ClipView/paste banner), then 2.5/2.6/2.7/2.8 and 2.9 old-key tests, then Part 5 Karui, then Part 6. No tags/releases; push to mad1mystic/LightBoard branch repair-1.8.1 only.
+- Phone checks required for: resize overlay no-jump, rail BUG-1 placement, clipboard search/paste banner, swipe touch behavior, Karui keyboard/settings, old backup import.
