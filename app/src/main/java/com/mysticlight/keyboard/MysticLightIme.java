@@ -53,7 +53,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     private static final int OFF = 0, ON = 1, LOCK = 2;
     private static final String[] DEF_EN = {"i", "hello", "how", "the", "not", "yes"};
     private static final String SENTENCE_END = ".!?", PUNCT = ".,!?;:";
-    private static final long CLIP_TTL = 60_000L;
+    private static final long CLIP_TTL = 60_000L, FOREGROUND_CLIP_TTL = 1_000L;
 
     private Board kv;
     private View kvView;
@@ -429,6 +429,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     private final Runnable refreshR = () -> { refresh(); };
     private final Runnable clipHide = new Runnable() { @Override public void run() {
         clipText = null;
+        clipFgShort = false;
         if (smsShown) { smsShown = false; clearSmsStore(); applyStrip(); }
         schedule();
     } };
@@ -465,7 +466,9 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     private boolean swipeAlt, swipeAwait;
     private String swipeWord, swipeDeny;
     private int swipeEnd = -1, swipeLen, swipeInsLen;
-    private String clipText;
+    private String clipText, recentClip;
+    private long recentClipUntil;
+    private boolean clipFgShort;
 
     private char afterPunct;
     private boolean trailAutoSpace, glueDash;
@@ -931,6 +934,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     }
 
     private void startInputViewImpl(EditorInfo info) {
+        String prevPkg = curPkg;
         String pkg = info.packageName;
         curPkg = pkg;
         cfg = pkg != null && cfgBase.contains("a:" + pkg + ":_") ? new Scoped(cfgBase, "a:" + pkg + ":", false) : cfgBase;
@@ -1085,7 +1089,8 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         calcOn = cfg.getBoolean("calc", true) && !password;
         kv.setPage(numeric ? 1 : 0);
         if (lay.own()) Lexicon.preload(this, lay.id, scheduleR); else Lexicon.invalidate();
-        if (clipText != null && !chipOk()) clipText = null;
+        applyClipOnAppSwitch(prevPkg);
+        if (clipText != null && !chipOk()) { clipText = null; clipFgShort = false; }
         swipeAlt = false; afterPunct = 0; trailAutoSpace = false; glueDash = false; acArmed = false;
         kv.setEnterLabel(enterLabel());
         shift = OFF; shiftManual = false; kv.setShift(OFF);
@@ -1247,9 +1252,13 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             if (hist && !incoOn && !pwdField && !noPers && !looksSecret(s) && store.add(s, nowMin())) { store.expire(nowMin(), clipTtl()); saveClips(); }
             if (!chip || s.length() > 200_000) return;
             smsShown = false;
+            long nowMs = SystemClock.uptimeMillis();
+            recentClip = s;
+            recentClipUntil = nowMs + CLIP_TTL;
+            clipFgShort = isInputViewShown();
             clipText = s;
             h.removeCallbacks(clipHide);
-            h.postDelayed(clipHide, CLIP_TTL);
+            h.postDelayed(clipHide, clipFgShort ? FOREGROUND_CLIP_TTL : CLIP_TTL);
             schedule();
         } catch (RuntimeException ignored) { }
     }
@@ -1578,6 +1587,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
 
     private void smsShow(String code, long ttl) {
         if (!cfg.getBoolean("sms", false)) return;
+        recentClip = null; recentClipUntil = 0L; clipFgShort = false;
         clipText = code; smsShown = true;
         h.removeCallbacks(clipHide);
         h.postDelayed(clipHide, ttl);
@@ -1599,6 +1609,9 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         }
         String t = clipText;
         clipText = null;
+        clipFgShort = false;
+        recentClip = null;
+        recentClipUntil = 0L;
         h.removeCallbacks(clipHide);
         if (smsShown) { smsShown = false; clearSmsStore(); applyStrip(); }
         if (!dismiss && t != null) {
@@ -1608,7 +1621,23 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         schedule();
     }
 
-    private void resetFlags() { capsNeed = true; swipeAlt = false; acArmed = false; afterPunct = 0; trailAutoSpace = false; glueDash = false; clearWord(); }
+    private void applyClipOnAppSwitch(String prevPkg) {
+        if (smsShown || prevPkg == null || curPkg == null || prevPkg.equals(curPkg)) return;
+        if (!chipOk()) return;
+        if (clipText != null && !clipFgShort) return;
+        long left = recentClipUntil - SystemClock.uptimeMillis();
+        if (left <= 0L) return;
+        if (clipText == null) {
+            if (recentClip == null) return;
+            clipText = recentClip;
+        }
+        clipFgShort = false;
+        h.removeCallbacks(clipHide);
+        h.postDelayed(clipHide, left);
+        schedule();
+    }
+
+    private void resetFlags()
 
     @Override public void onChar(String s) { if (emojiSearch) { emoji.searchChar(s); return; } if (clipShown && clipPanel != null && clipPanel.isSearching()) { clipPanel.typeQuery(s); return; } typed(); try { onCharImpl(s); } catch (RuntimeException e) { Diag.save(this, e); } }
 
