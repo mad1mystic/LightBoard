@@ -449,7 +449,8 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     private final float[] tmpD2 = new float[4];
 
     private void clearWord() { wordBuf.setLength(0); tt.clear(); }
-    private boolean suggestOn, acOn, autoSpace, clipOk, fieldOk = true;
+    private boolean suggestOn, acOn, autoSpace, autoPair, clipOk, fieldOk = true;
+    private final StringBuilder pairClose = new StringBuilder();
     private Layouts.L lay = Layouts.EN;
     private String layVar = "auto";
     private boolean telexPref = true;
@@ -1693,7 +1694,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
                 int len = tail == null ? 0 : tail.length();
                 if (len > 0 && tail.charAt(len - 1) == ' ' && Learner.closer(c0, tail.subSequence(0, len - 1))) ic.deleteSurroundingText(1, 0);
             }
-            if (!tx) ic.commitText(out, 1);
+            if (!tx && !pairCommit(ic, out)) ic.commitText(out, 1);
             afterPunct = 0; trailAutoSpace = false; glueDash = false; acArmed = false;
         }
         if (calcOn && out.equals("=")) {
@@ -1710,6 +1711,35 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         if (out.length() != 1 || !Character.isLetterOrDigit(out.charAt(0))) capsNeed = true;
         glueDash = glued;
         schedule();
+    }
+
+    private static char pairOpen(char close) { return close == ')' ? '(' : close == ']' ? '[' : close == '}' ? '{' : '"'; }
+
+    private boolean pairCommit(InputConnection ic, String out) {
+        if (!autoPair || out.length() != 1) return false;
+        char c = out.charAt(0);
+        boolean opener = c == '(' || c == '[' || c == '{' || c == '"';
+        boolean closer = c == ')' || c == ']' || c == '}' || c == '"';
+        if (!opener && !closer) return false;
+        CharSequence sel = selected(ic);
+        if (sel != null && sel.length() > 0) return false;
+        CharSequence nx = after(ic, 1);
+        char n = nx != null && nx.length() == 1 ? nx.charAt(0) : 0;
+        if (pairClose.length() > 0 && n != pairClose.charAt(0)) pairClose.setLength(0);
+        if (pairClose.length() > 0 && n == c && pairClose.charAt(0) == c) {
+            pairClose.deleteCharAt(0);
+            sendDownUpKeyEvents(KeyEvent.KEYCODE_DPAD_RIGHT);
+            return true;
+        }
+        if (!opener) return false;
+        if (n != 0 && !Character.isWhitespace(n) && ")]}\",.;:!?".indexOf(n) < 0) return false;
+        char close = c == '(' ? ')' : c == '[' ? ']' : c == '{' ? '}' : '"';
+        ic.beginBatchEdit();
+        ic.commitText(out, 1);
+        ic.commitText(String.valueOf(close), 0);
+        ic.endBatchEdit();
+        pairClose.insert(0, close);
+        return true;
     }
 
     private String autoSpaceBefore(InputConnection ic, String out) {
@@ -1782,6 +1812,20 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         }
         swipeAlt = false; afterPunct = 0; trailAutoSpace = false; glueDash = false;
         if (wordBuf.length() > 0) { wordBuf.setLength(wordBuf.length() - 1); tt.pop(); }
+        if (!tapSel && autoPair && pairClose.length() > 0) {
+            CharSequence b = tb(ic, 64);
+            if (b != null && b.length() > 0) {
+                CharSequence nx = after(ic, 1);
+                char cl = pairClose.charAt(0);
+                if (nx != null && nx.length() == 1 && nx.charAt(0) == cl && pairOpen(cl) == b.charAt(b.length() - 1)) {
+                    ic.deleteSurroundingText(1, 1);
+                    pairClose.deleteCharAt(0);
+                    schedule();
+                    return;
+                }
+                if (nx == null || nx.length() == 0 || nx.charAt(0) != cl) pairClose.setLength(0);
+            }
+        }
         if (tapSel) { ic.finishComposingText(); tapSel = false; }
         CharSequence sel = selected(ic);
         if (sel != null && sel.length() > 0) {
@@ -2079,6 +2123,8 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     private void applyFlags() {
         suggestOn = fieldOk && lay.own();
         acOn = suggestOn && cfg.getBoolean("autocorrect", true);
+        autoPair = !pwdField && !addrField && cfg.getBoolean("autopair", true);
+        pairClose.setLength(0);
         autoSpace = suggestOn && !addrField && cfg.getBoolean("autospace", true);
         if (kv != null) kv.setSwipeEnabled(suggestOn && cfg.getBoolean("swipe", true));
     }
