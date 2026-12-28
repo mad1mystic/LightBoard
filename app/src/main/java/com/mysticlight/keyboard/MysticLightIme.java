@@ -43,6 +43,7 @@ import android.widget.Toast;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Locale;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -394,6 +395,18 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         ic.setSelection(curSs - (b.length() - s), curSs != curSe ? curSe : curSs - (b.length() - e));
     }
     private SharedPreferences cfg, state;
+    private String curPkg, appsRaw = "";
+
+    // App shortcuts in the suggestion strip.
+    private boolean appStripOn, appsTyped;
+    private int appShowRetries;
+    private String[] appPkg = new String[0], appLbl = new String[0];
+    private float[] appFrac = new float[0];
+    private android.graphics.Bitmap[] appIco = new android.graphics.Bitmap[0];
+    private final HashMap<String, android.graphics.Bitmap> appIcoCache = new HashMap<>();
+    private final Runnable appShow = new Runnable() { @Override public void run() { showApps(); } };
+    private final HashMap<String, String[]> appsMap = new HashMap<>();
+
     private final Runnable trimR = () -> { trimMemory(); };
     private SwipeDecoder swipe;
     private Blur blur;
@@ -921,6 +934,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
 
     private void startInputViewImpl(EditorInfo info) {
         String pkg = info.packageName;
+        curPkg = pkg;
         cfg = pkg != null && cfgBase.contains("a:" + pkg + ":_") ? new Scoped(cfgBase, "a:" + pkg + ":", false) : cfgBase;
         ei = info;
         L10n.set(cfg.getString("app_lang", "auto"));
@@ -1052,6 +1066,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         kv.setNumRow(numRowOn);
         npadNow = npad;
         applyStrip();
+        setupApps(curPkg);
         kv.setKeyBg(cfg.getBoolean(P() + "keybg", true));
         kv.setPad(cfg.getInt(P() + "padw", 100), cfg.getInt(P() + "padh", 100));
         kv.setSwapIcons(cfg.getBoolean(P() + "swapicons", false));
@@ -1086,6 +1101,8 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     @Override public void onFinishInputView(boolean finishingInput) {
         super.onFinishInputView(finishingInput);
         h.removeCallbacks(refreshR);
+        h.removeCallbacks(appShow);
+        if (kv != null) kv.setAppsShown(false);
         hideUndo();
         if (autofill != null) autofill.clear();
         if (kv != null) kv.cancelTouches();
@@ -1329,6 +1346,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         if (undoText == null) return;
         undoText = null;
         if (kv != null) kv.setUndo(null, false);
+        if (appStripOn && isInputViewShown()) { appsTyped = false; showApps(); }
     }
 
     private void noteDeleted(String s) {
@@ -1418,6 +1436,149 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         applyHead();
     }
 
+    // ---- App shortcuts in the suggestion strip ------------------------------------------
+
+    private void typed() {
+        if (appsTyped) return;
+        appsTyped = true;
+        h.removeCallbacks(appShow);
+        if (kv != null) kv.setAppsShown(false);
+    }
+
+    private void setupApps(String pkg) {
+        h.removeCallbacks(appShow);
+        appShowRetries = 0;
+        appsTyped = false;
+        appStripOn = showWords && !pwdField && npadNow == 0 && cfgBase.getBoolean("appstrip", false);
+        rememberApp(pkg);
+        if (kv == null) return;
+        kv.setApps(new String[0], new String[0], new android.graphics.Bitmap[0], new float[0]);
+        kv.setAppsShown(false);
+        if (appStripOn) h.postDelayed(appShow, 800);
+    }
+
+    private void rememberApp(String pkg) {
+        if (pkg == null || pkg.isEmpty() || pkg.equals(getPackageName())) return;
+        String cur = cfgBase.getString("apprec", "");
+        if (cur.equals(pkg) || cur.startsWith(pkg + ";")) return;
+        if (getPackageManager().getLaunchIntentForPackage(pkg) == null) return;
+        ArrayList<String> l = new ArrayList<>();
+        l.add(pkg);
+        for (String p : cfgBase.getString("apprec", "").split(";"))
+            if (!p.isEmpty() && !p.equals(pkg) && l.size() < 10) l.add(p);
+        StringBuilder sb = new StringBuilder();
+        for (String p : l) { if (sb.length() > 0) sb.append(';'); sb.append(p); }
+        cfgBase.edit().putString("apprec", sb.toString()).apply();
+    }
+
+    private void showApps() {
+        if (!appStripOn || appsTyped || kv == null) return;
+        if (!isInputViewShown()) {
+            if (++appShowRetries <= 4) h.postDelayed(appShow, 300);
+            return;
+        }
+        appShowRetries = 0;
+        PackageManager pm = getPackageManager();
+        ArrayList<String> out = new ArrayList<>();
+        ArrayList<Float> slot = new ArrayList<>();
+        for (String p : cfgBase.getString("apppins", "").split(";"))
+            if (!p.isEmpty() && !out.contains(p) && out.size() < 3) { slot.add(out.size() / 5f); out.add(p); }
+        ArrayList<String> rec = new ArrayList<>();
+        for (String p : cfgBase.getString("apprec", "").split(";"))
+            if (!p.isEmpty() && !rec.contains(p) && !p.equals(curPkg)) rec.add(p);
+        if (rec.size() > 2) { slot.add(0.6f); out.add(rec.get(2)); }
+        if (rec.size() > 1) { slot.add(0.8f); out.add(rec.get(1)); }
+        if (!rec.isEmpty()) { slot.add(1f); out.add(rec.get(0)); }
+        int n = out.size();
+        if (n == 0) return;
+        String[] pkg = new String[n];
+        String[] lbl = new String[n];
+        android.graphics.Bitmap[] ico = new android.graphics.Bitmap[n];
+        float[] frac = new float[n];
+        HashMap<String, Float> pos = appPositions();
+        for (int i = 0; i < n; i++) {
+            String p = out.get(i);
+            pkg[i] = p;
+            Float f = pos.get(p);
+            frac[i] = f != null ? f : slot.get(i);
+            try {
+                android.content.pm.ApplicationInfo ai = pm.getApplicationInfo(p, 0);
+                lbl[i] = String.valueOf(pm.getApplicationLabel(ai));
+                ico[i] = appIcon(pm, p);
+            } catch (PackageManager.NameNotFoundException ignored) {
+                lbl[i] = p;
+            }
+        }
+        appPkg = pkg; appLbl = lbl; appIco = ico; appFrac = frac;
+        if (kv != null) kv.setToolsOpen(false);
+        kv.setApps(pkg, lbl, ico, frac);
+        kv.setAppsShown(true);
+    }
+
+    private android.graphics.Bitmap appIcon(PackageManager pm, String pkg) {
+        android.graphics.Bitmap hit = appIcoCache.get(pkg);
+        if (hit != null) return hit;
+        try {
+            android.graphics.drawable.Drawable d = pm.getApplicationIcon(pkg);
+            int px = Math.round(48 * getResources().getDisplayMetrics().density);
+            android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888);
+            d.setBounds(0, 0, px, px);
+            d.draw(new android.graphics.Canvas(b));
+            if (appIcoCache.size() >= 8) appIcoCache.clear();
+            appIcoCache.put(pkg, b);
+            return b;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private HashMap<String, Float> appPositions() {
+        HashMap<String, Float> m = new HashMap<>();
+        for (String e : cfgBase.getString("apppos", "").split(";")) {
+            int c = e.lastIndexOf(':');
+            if (c <= 0) continue;
+            try { m.put(e.substring(0, c), Float.parseFloat(e.substring(c + 1))); } catch (NumberFormatException ignored) { }
+        }
+        return m;
+    }
+
+    @Override public void onApp(int i) {
+        if (i < 0 || i >= appPkg.length || appPkg[i] == null) return;
+        h.removeCallbacks(appShow);
+        rememberApp(appPkg[i]);
+        if (kv != null) kv.setAppsShown(false);
+        Intent it = appLaunchIntent(appPkg[i]);
+        if (it == null) return;
+        it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+        try { startActivity(it); requestHideSelf(0); } catch (RuntimeException e) { Diag.save(this, e); }
+    }
+
+    private Intent appLaunchIntent(String pkg) {
+        PackageManager pm = getPackageManager();
+        android.content.pm.ResolveInfo home = pm.resolveActivity(
+                new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY);
+        String launcherPkg = home != null && home.activityInfo != null ? home.activityInfo.packageName : null;
+        if (launcherPkg != null && launcherPkg.equals(pkg)) {
+            Intent all = new Intent("android.intent.action.ALL_APPS").addCategory(Intent.CATEGORY_DEFAULT);
+            android.content.pm.ResolveInfo ar = pm.resolveActivity(all, 0);
+            if (ar != null && ar.activityInfo != null && pkg.equals(ar.activityInfo.packageName)) return all;
+        }
+        return pm.getLaunchIntentForPackage(pkg);
+    }
+
+    @Override public void onAppMoved(int i, float frac) {
+        if (i < 0 || i >= appPkg.length || appPkg[i] == null || frac < 0f) return;
+        HashMap<String, Float> m = appPositions();
+        m.put(appPkg[i], frac);
+        StringBuilder sb = new StringBuilder();
+        for (HashMap.Entry<String, Float> e : m.entrySet()) {
+            if (sb.length() > 0) sb.append(';');
+            sb.append(e.getKey()).append(':').append(e.getValue());
+        }
+        cfgBase.edit().putString("apppos", sb.toString()).apply();
+        if (i < appFrac.length) appFrac[i] = frac;
+    }
+
     private void smsShow(String code, long ttl) {
         if (!cfg.getBoolean("sms", false)) return;
         clipText = code; smsShown = true;
@@ -1452,7 +1613,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
 
     private void resetFlags() { capsNeed = true; swipeAlt = false; acArmed = false; afterPunct = 0; trailAutoSpace = false; glueDash = false; clearWord(); }
 
-    @Override public void onChar(String s) { if (emojiSearch) { emoji.searchChar(s); return; } try { onCharImpl(s); } catch (RuntimeException e) { Diag.save(this, e); } }
+    @Override public void onChar(String s) { if (emojiSearch) { emoji.searchChar(s); return; } typed(); try { onCharImpl(s); } catch (RuntimeException e) { Diag.save(this, e); } }
 
     private boolean telex(InputConnection ic, char c) {
         CharSequence b = tb(ic, 24);
@@ -1558,7 +1719,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         return lex.contains(w) || learner.isUser(w);
     }
 
-    @Override public void onBack() { if (emojiSearch) { emoji.searchBack(); return; } try { onBackImpl(); } catch (RuntimeException e) { Diag.save(this, e); } }
+    @Override public void onBack() { if (emojiSearch) { emoji.searchBack(); return; } typed(); try { onBackImpl(); } catch (RuntimeException e) { Diag.save(this, e); } }
 
     private void onBackImpl() {
         if (voiceLive) endVoiceLive(null);
@@ -1624,7 +1785,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         kv.setShift(shift);
     }
 
-    @Override public void onSpace() { if (emojiSearch) { emoji.searchChar(" "); return; } try { onSpaceImpl(); } catch (RuntimeException e) { Diag.save(this, e); } }
+    @Override public void onSpace() { if (emojiSearch) { emoji.searchChar(" "); return; } typed(); try { onSpaceImpl(); } catch (RuntimeException e) { Diag.save(this, e); } }
 
     private void onSpaceImpl() {
         InputConnection ic = getCurrentInputConnection();
@@ -1676,7 +1837,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         schedule();
     }
 
-    @Override public void onEnter() { if (emojiSearch) return; try { onEnterImpl(); } catch (RuntimeException e) { Diag.save(this, e); } }
+    @Override public void onEnter() { if (emojiSearch) return; typed(); try { onEnterImpl(); } catch (RuntimeException e) { Diag.save(this, e); } }
 
     private void onEnterImpl() {
         if (voiceLive) endVoiceLive(null);
@@ -1818,7 +1979,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         return true;
     }
 
-    @Override public void onSwipe(String[] words, int n) { if (emojiSearch) { if (n > 0) emoji.searchChar(words[0]); return; } try { onSwipeImpl(words, n); } catch (RuntimeException e) { Diag.save(this, e); } }
+    @Override public void onSwipe(String[] words, int n) { if (emojiSearch) { if (n > 0) emoji.searchChar(words[0]); return; } typed(); try { onSwipeImpl(words, n); } catch (RuntimeException e) { Diag.save(this, e); } }
 
     @Override public void onSwipeLive(String[] words, int n) {
         if (emojiSearch || !suggestOn) return;
@@ -2072,6 +2233,8 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     @Override public void onStartInput(EditorInfo attribute, boolean restarting) {
         super.onStartInput(attribute, restarting);
         if (attribute != null) ei = attribute;
+        if (attribute != null && attribute.packageName != null) rememberApp(attribute.packageName);
+        if (restarting && attribute != null && attribute.packageName != null) setupApps(attribute.packageName);
         if (VoiceActivity.takeGranted()) { h.removeCallbacks(startListenR); h.postDelayed(startListenR, 500); }
     }
 
@@ -2101,6 +2264,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     }
 
     @Override public void onCursor(int dir) {
+        typed();
         resetFlags();
         sendDownUpKeyEvents(dir < 0 ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT);
         schedule();
@@ -2812,7 +2976,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         schedule();
     }
 
-    @Override public void onSuggest(int i) { if (emojiSearch) return; try { onSuggestImpl(i); } catch (RuntimeException e) { Diag.save(this, e); } }
+    @Override public void onSuggest(int i) { if (emojiSearch) return; typed(); try { onSuggestImpl(i); } catch (RuntimeException e) { Diag.save(this, e); } }
 
     private void onSuggestImpl(int i) {
         if (voiceLive) endVoiceLive(null);

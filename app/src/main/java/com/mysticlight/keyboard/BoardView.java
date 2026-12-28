@@ -1,6 +1,7 @@
 package com.mysticlight.keyboard;
 
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -542,6 +543,7 @@ float offLetter, offMid, offSug, offPop;
         }
         if (pageP < 1f) { pageP = Anim.step(pageP, 1f, dt, pageMs()); a = true; }
         if (sugP < 1f) { sugP = Anim.step(sugP, 1f, dt, sugMs()); a = true; }
+        if (appP != appTarget) { appP = Anim.step(appP, appTarget, dt, appTarget > appP ? 340f : 140f); a = true; }
         float tgT = toolsOpen ? 1f : 0f, tgO = oneHand != 0 ? 1f : 0f, tgS = split ? 1f : 0f;
         if (toolsP != tgT) { toolsP = Anim.step(toolsP, tgT, dt, 230f); a = true; }
         if (onP != tgO) { onP = Anim.step(onP, tgO, dt, 220f); a = true; }
@@ -657,6 +659,7 @@ float offLetter, offMid, offSug, offPop;
     abstract boolean letterRow(Key k);
     abstract int hintRow();
     abstract float chipTapX();
+    abstract float sx0();
     abstract float sx1();
 
     static final int MAXPOP = 8;
@@ -730,7 +733,7 @@ float offLetter, offMid, offSug, offPop;
         rollOver();
         curX[s] = x; curY[s] = y;
         used[s] = true; pid[s] = id; fired[s] = false; pk[s] = null; psug[s] = -1; downX[s] = x; downY[s] = y; cursorMode[s] = false;
-        if (y < stripBottomY()) { psug[s] = stripZoneAt(x); if (psug[s] < 3 || psug[s] >= 20) h.postDelayed(lp[s], 500); invalidate(); return; }
+        if (y < stripBottomY()) { psug[s] = stripZoneAt(x); if ((psug[s] >= 0 && psug[s] < 3) || (psug[s] >= 20 && psug[s] < APP_ZONE)) h.postDelayed(lp[s], 500); invalidate(); return; }
         Key k = hitAt(x - ox(), y - oy());
         press(s, k);
         if (swipeOn && swipe != null && page == 0 && active == 0 && k != null && k.type == T_CHAR && letterRow(k)) {
@@ -772,7 +775,7 @@ float offLetter, offMid, offSug, offPop;
 
     private void stripLong(int s) {
         int z = psug[s];
-        boolean sel = z >= 20 && MenuBar.id(z - 20) == Board.MENU_SELECT;
+        boolean sel = z >= 20 && z < APP_ZONE && MenuBar.id(z - 20) == Board.MENU_SELECT;
         if (!(sel || z < 3)) return;
         fired[s] = true; buzz(HapticFeedbackConstants.LONG_PRESS);
         if (sel) { setTools(false); lis.onMenu(Board.MENU_SELECT_ALL); } else lis.onSuggestLong(z);
@@ -841,6 +844,18 @@ float offLetter, offMid, offSug, offPop;
             }
             if (gesturing) { invalidate(); return; }
         }
+        if (psug[s] >= APP_ZONE && psug[s] < APP_ZONE + MAX_APPS) {
+            int ai = psug[s] - APP_ZONE;
+            if (Math.abs(x - downX[s]) < d(4) && Math.abs(y - downY[s]) < d(4)) return;
+            appDrag = ai;
+            if (ai < appFrac.length) {
+                float l = rowStartCx(), rt = rowEndCx();
+                float f = rt > l ? Math.max(0f, Math.min(1f, (x - l) / (rt - l))) : 0.5f;
+                appFrac[ai] = f;
+                invalidate();
+            }
+            return;
+        }
         if (psug[s] >= 0 || fired[s] || (cur != null && cur.type == T_BACK && delSlideOn)) return;
         Key nk = hitAt(x - ox(), y - oy());
         if (nk != null && blockSlide(nk, pk[s])) nk = null;
@@ -874,10 +889,19 @@ float offLetter, offMid, offSug, offPop;
             if (was) { release(s); used[s] = false; psug[s] = -1; invalidate(); return; }
         }
         if (psug[s] >= 0) {
-            if (!fired[s] && y < stripBottomY() && lis != null && stripZoneAt(x) == psug[s]) {
+            int z0 = psug[s];
+            if (z0 >= APP_ZONE && z0 < APP_ZONE + MAX_APPS && appDrag == z0 - APP_ZONE) {
+                int ai = z0 - APP_ZONE;
+                appDrag = -1;
+                if (lis != null) lis.onAppMoved(ai, ai < appFrac.length ? appFrac[ai] : -1f);
+            } else if (!fired[s] && y < stripBottomY() && lis != null && stripZoneAt(x) == psug[s]) {
                 int z = psug[s];
                 if (z == 10) setTools(!toolsOpen);
                 else if (z == 11) { if (micTop()) lis.onMic(); }
+                else if (z >= APP_ZONE && z < APP_ZONE + MAX_APPS) {
+                    int ai = z - APP_ZONE;
+                    if (ai < appPkg.length) lis.onApp(ai);
+                }
                 else if (z >= 20) { int mid = MenuBar.id(z - 20); if (mid != Board.MENU_UNDO && mid != Board.MENU_REDO) setTools(false); lis.onMenu(mid); }
                 else if (clipText != null) lis.onClipTap(x > chipTapX());
                 else if (undoLabel != null) lis.onUndo();
@@ -888,6 +912,7 @@ float offLetter, offMid, offSug, offPop;
             if (k != null && !fired[s]) tap(k, x, y);
         }
         release(s); used[s] = false; psug[s] = -1;
+        appDrag = -1;
         invalidate();
     }
 
@@ -1047,7 +1072,7 @@ String clipDisp;
     public void cancelTouches() {
         swGen++;
         for (int i = 0; i < MAXP; i++) { release(i); used[i] = false; psug[i] = -1; }
-        gSlot = -1; gesturing = false; gn = 0; menuOn = false; menuSlot = -1;
+        gSlot = -1; gesturing = false; gn = 0; menuOn = false; menuSlot = -1; appDrag = -1;
         if (delSlot >= 0) { delSlot = -1; delWords = 0; if (lis != null) lis.onDelSel(0); }
         invalidate();
     }
@@ -1313,6 +1338,118 @@ String clipDisp;
         sug[0] = a; sug[1] = b; sug[2] = c; sugDisp[0] = sugDisp[1] = sugDisp[2] = null; sugFit = false;
         if (clipText == null && undoLabel == null) sugP = 0f;
         invalidate();
+    }
+
+    // ---- App shortcuts in the suggestion strip ------------------------------------------
+    static final int MAX_APPS = 6;
+    static final int APP_ZONE = 30;
+
+    String[] appPkg = new String[0], appLbl = new String[0];
+    Bitmap[] appIco = new Bitmap[0];
+    float[] appFrac = new float[0];
+    float appP;
+    boolean appOn;
+    int appDrag = -1;
+    private float appTarget;
+
+    @Override public void setApps(String[] pkg, String[] lbl, Bitmap[] ico, float[] frac) {
+        appPkg = pkg != null ? pkg : new String[0];
+        appLbl = lbl != null ? lbl : new String[0];
+        appIco = ico != null ? ico : new Bitmap[0];
+        appFrac = frac != null ? frac : new float[0];
+        if (appPkg.length == 0) { appOn = false; appTarget = 0f; appP = 0f; }
+        invalidate();
+    }
+
+    @Override public void setAppsShown(boolean on) {
+        if (appOn == on && appTarget == (on ? 1f : 0f)) return;
+        appOn = on && appPkg.length > 0;
+        appTarget = appOn ? 1f : 0f;
+        if (!isShown()) appP = appTarget;
+        invalidate();
+    }
+
+    boolean appsVisible() { return appPkg.length > 0 && (appOn || appP > 0.01f); }
+
+    float rowStartCx() { return sx0() + d(17); }
+
+    float rowEndCx() { return rowStartCx() + (MAX_APPS - 1) * Math.min(d(44), Math.max(0f, sx1() - d(19) - rowStartCx()) / (MAX_APPS - 1)); }
+
+    boolean idleRow() {
+        return appsVisible() && toolsP <= 0f && !toolsOpen && !stripHidden && clipText == null && undoLabel == null;
+    }
+
+    private final float[] adjC = new float[MAX_APPS];
+    private final int[] adjO = new int[MAX_APPS];
+    private int adjN = -1;
+
+    void computeAdjusted(int n) {
+        float l = rowStartCx(), r = rowEndCx();
+        float minD = (r - l) / (MAX_APPS - 1);
+        for (int i = 0; i < n; i++) {
+            float f = i < appFrac.length ? appFrac[i] : (n <= 1 ? 1f : i / (float) (n - 1));
+            adjC[i] = Math.max(l, Math.min(r, l + (r - l) * f));
+            adjO[i] = i;
+        }
+        for (int a = 1; a < n; a++) {
+            int idx = adjO[a];
+            float v = adjC[idx];
+            int b = a - 1;
+            while (b >= 0 && adjC[adjO[b]] > v) { adjO[b + 1] = adjO[b]; b--; }
+            adjO[b + 1] = idx;
+        }
+        for (int k = 1; k < n; k++) {
+            int idx = adjO[k];
+            float lo = adjC[adjO[k - 1]] + minD;
+            if (adjC[idx] < lo) adjC[idx] = Math.min(r, lo);
+        }
+        for (int k = n - 2; k >= 0; k--) {
+            int idx = adjO[k];
+            float hi = adjC[adjO[k + 1]] - minD;
+            if (adjC[idx] > hi) adjC[idx] = Math.max(l, hi);
+        }
+        adjN = n;
+    }
+
+    float appCx(int i, int n) {
+        if (adjN != n) computeAdjusted(n);
+        return adjC[i];
+    }
+
+    boolean drawApps(Canvas c, float cy) {
+        if (!appsVisible()) return false;
+        computeAdjusted(appPkg.length);
+        float p = Anim.ease(Math.min(1f, Math.max(0f, appP)));
+        float dy = (1f - p) * d(8);
+        int alpha = Math.round(255f * p);
+        int n = appPkg.length;
+        for (int i = 0; i < n; i++) {
+            float cx = appCx(i, n);
+            Bitmap b = i < appIco.length ? appIco[i] : null;
+            if (b != null && !b.isRecycled()) {
+                float stepD = (rowEndCx() - rowStartCx()) / (MAX_APPS - 1);
+                float ir = Math.max(d(9), Math.min(d(17f), stepD / 2 - d(3))) * (0.85f + 0.15f * p);
+                rf.set(cx - ir, cy + dy - ir, cx + ir, cy + dy + ir);
+                pFill.setColor(Color.argb(alpha, 255, 255, 255));
+                c.drawBitmap(b, null, rf, pFill);
+            } else {
+                String s = appLbl.length > i && appLbl[i] != null && !appLbl[i].isEmpty() ? appLbl[i].substring(0, 1) : "?";
+                txt(c, s, cx, cy + dy, pMid, offMid, Theme.fade(th.text, p));
+            }
+        }
+        return appOn;
+    }
+
+    int appZoneAt(float x) {
+        if (!appOn || appP < 0.6f || !idleRow()) return -1;
+        computeAdjusted(appPkg.length);
+        float r = d(19) + d(4), bd = Float.MAX_VALUE;
+        int best = -1, n = appPkg.length;
+        for (int i = 0; i < n; i++) {
+            float dd = Math.abs(x - appCx(i, n));
+            if (dd < r && dd < bd) { bd = dd; best = i; }
+        }
+        return best < 0 ? -1 : APP_ZONE + best;
     }
 
     public void setSwapIcons(boolean on) { if (swapIcons != on) { swapIcons = on; build(); invalidate(); } }

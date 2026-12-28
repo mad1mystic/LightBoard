@@ -207,6 +207,7 @@ void draw0(Canvas c) {
             txt(c, undoLabel, pl + d(41) + tw / 2f, cy, pSug, offSug, Theme.fade(th.text, sp));
             return;
         }
+        if (toolsP <= 0f && drawApps(c, cy)) return;
         fitSug(pSug, x0, x1, d(14));
         drawSugWords(c, cy, sp, d(3), d(10));
     }
@@ -347,7 +348,9 @@ void draw0(Canvas c) {
 
     @Override float popOutMs() { return 1f; }
 
-    private float sx0() { return menuSwap ? (micTop() ? d(58) : d(8)) : d(56); }
+    @Override float sx0() { return menuSwap ? (micTop() ? d(58) : d(8)) : d(56); }
+
+    @Override float rowStartCx() { return menuSwap ? sx0() + d(17) : d(62); }
 
     float sx1() { return menuSwap ? W - d(56) : (micTop() ? W - d(58) : W - d(8)); }
 
@@ -369,6 +372,8 @@ void draw0(Canvas c) {
 
 private int zone(float x) {
         if (menuSwap ? x > W - d(54) : x < d(54)) return 10;
+        int az = appZoneAt(x);
+        if (az >= 0) return az;
         if (micTop() && (menuSwap ? x < d(62) : x > W - d(62))) return 11;
         if (!showWords) return -1;
         if (toolsOpen) { int h = MenuBar.hit(x, sx0(), sx1()); return h < 0 ? -1 : 20 + h; }

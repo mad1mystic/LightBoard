@@ -562,6 +562,56 @@ public final class SettingsActivity extends Activity {
                 .setNegativeButton(t("Отмена"), null).show();
     }
 
+    /** Picks the apps pinned to the suggestion strip; free slots fill with recently used apps. */
+    private void askStripApps() {
+        PackageManager pm = getPackageManager();
+        final ArrayList<String[]> apps = new ArrayList<>();
+        HashSet<String> seen = new HashSet<>();
+        for (android.content.pm.ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) {
+            if (r.activityInfo == null) continue;
+            String pkg = r.activityInfo.packageName;
+            if (pkg.equals(getPackageName()) || !seen.add(pkg)) continue;
+            apps.add(new String[]{String.valueOf(r.loadLabel(pm)), pkg});
+        }
+        Collections.sort(apps, new java.util.Comparator<String[]>() { @Override public int compare(String[] a, String[] b) { return a[0].compareToIgnoreCase(b[0]); } });
+        Dlg d = dlg().setTitle(t("Приложения в подсказках"))
+                .setMessage(t("Закреплённые показываются первыми, свободные места занимают приложения, где вы недавно печатали."));
+        for (String[] a : apps) d.addView(appSwitch(a[1], a[0]));
+        d.setPositiveButton(t("Готово"), null).show();
+    }
+
+    private View appSwitch(final String pkg, String name) {
+        LinearLayout r = new LinearLayout(this);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(px(16), px(6), px(16), px(6));
+        r.addView(label(name, 15, text, 0), new LinearLayout.LayoutParams(0, WRAP, 1f));
+        final SwitchView sw = new SwitchView(this, pinned(pkg), accent, onAccent, tonal, muted);
+        sw.setListener(new SwitchView.Listener() { @Override public void onChanged(boolean on) {
+            StringBuilder sb = new StringBuilder();
+            for (String p : readPins()) {
+                if (p.equals(pkg)) continue;
+                if (sb.length() > 0) sb.append(';');
+                sb.append(p);
+            }
+            if (on) { if (sb.length() > 0) sb.append(';'); sb.append(pkg); }
+            prefs.edit().putString("apppins", sb.toString()).apply();
+        } });
+        r.addView(sw, new LinearLayout.LayoutParams(WRAP, WRAP));
+        pressable(r, new View.OnClickListener() { @Override public void onClick(View v) { sw.toggle(); } });
+        return r;
+    }
+
+    private boolean pinned(String pkg) {
+        for (String p : readPins()) if (p.equals(pkg)) return true;
+        return false;
+    }
+
+    private ArrayList<String> readPins() {
+        ArrayList<String> l = new ArrayList<>();
+        for (String p : prefs.getString("apppins", "").split(";")) if (!p.isEmpty()) l.add(p);
+        return l;
+    }
+
     private void tabInput() {
         revokePerms();
         content.addView(title(t("Ввод")));
@@ -586,6 +636,8 @@ public final class SettingsActivity extends Activity {
         row(c2, toggle(t("Недавние скриншоты в подсказках"), t("Нужен доступ к фото"), "shots", false, () -> { if (prefs.getBoolean("shots", false)) askShots(); }));
         row(c2, toggle(t("Калькулятор"), t("Наберите выражение и «=»: ответ появится сразу, например 12+3*4="), "calc", true, null));
         row(c2, toggle(t("Буфер обмена в подсказках"), null, "clip", true, null));
+        row(c2, toggle(t("Приложения в строке подсказок"), t("Кружки приложений вместо подсказок, пока вы не начали печатать"), "appstrip", false, null));
+        row(c2, action(t("Выбрать приложения"), t("Последние приложения добавляются сами, до шести кружков"), new View.OnClickListener() { @Override public void onClick(View v) { askStripApps(); } }));
         if (micInstalled()) row(c2, action(t("Движок голосового ввода"), voiceName(), v -> { askVoiceEngine(); }));
         row(c2, toggle(t("Курсор свайпом по пробелу"), t("Вправо-влево по строке, вверх-вниз по строкам"), "spacecursor", true, null));
         toggleGroup(c2, t("Язык свайпом по пробелу"), t("Свайп по пробелу переключает язык; курсор работает в другом направлении"), "langswipe", false, segment(t("Направление свайпа"), "langswipedir", "v", null, "h", t("Горизонтально"), "v", t("Вертикально")), slider(t("Расстояние переключения"), "langswipedist", 50, 20, 100, " dp"));

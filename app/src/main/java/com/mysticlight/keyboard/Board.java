@@ -16,6 +16,8 @@ interface Board {
     int getPage();
     void setShift(int s);
     void setSuggestions(String a, String b, String c);
+    void setApps(String[] pkg, String[] lbl, android.graphics.Bitmap[] ico, float[] frac);
+    void setAppsShown(boolean on);
     void setClip(String s);
     void setUndo(String label, boolean redo);
     void setMenuSwap(boolean on);
