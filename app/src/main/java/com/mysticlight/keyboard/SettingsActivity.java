@@ -1608,6 +1608,7 @@ public final class SettingsActivity extends Activity {
             case "round": if (i) ed.putInt(k, clampInt(x, 0, 100)); return;
             case "padw": case "padh": if (i) ed.putInt(k, clampInt(x, 60, 120)); return;
             case "botpad": if (i) ed.putInt(k, clampInt(x, 0, 40)); return;
+            case "dotpos": if (s && in(x.getString("v"), "right", "left", "beforecomma")) ed.putString(k, x.getString("v")); return;
             case "panelround": if (i) ed.putInt(k, clampInt(x, 0, 32)); return;
             case "font": if (i) ed.putInt(k, clampInt(x, 70, 140)); return;
             case "theme": if (s && in(x.getString("v"), "auto", "light", "dark")) ed.putString(k, x.getString("v")); return;
