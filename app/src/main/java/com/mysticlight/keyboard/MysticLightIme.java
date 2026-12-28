@@ -989,6 +989,11 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         kv.setLangKey(langKeyOn);
         commaKeyOn = cfg.getBoolean(P() + "commakey", false);
         kv.setCommaKey(commaKeyOn);
+        boolean punctLeftOn = "left".equals(cfg.getString(P() + "dotpos", "right"));
+        kv.setPunctLeft(punctLeftOn);
+        kv.setPunctBeforeComma("beforecomma".equals(cfg.getString(P() + "dotpos", "right")));
+        KeyPlan.punctLeft = punctLeftOn;
+        KeyPlan.punctBeforeComma = "beforecomma".equals(cfg.getString(P() + "dotpos", "right"));
         kv.setGlobeMode(!commaKeyOn && !langKeyOn && cfg.getBoolean(P() + "globe", false));
         if (emojiShown) hideEmoji(false);
         if (clipShown) hideClips(false);

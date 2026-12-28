@@ -623,6 +623,7 @@ public final class SettingsActivity extends Activity {
         row(c2, toggle(t("Заглавные автоматически"), null, "autocaps", true, null));
         row(c2, toggle(t("Точки автоматически"), t("Двойной пробел ставит точку"), "autoperiod", true, null));
         row(c2, toggle(t("Пробел после . и ,"), null, "autospace", true, null));
+        row(c2, segment(t("Клавиша точки"), P() + "dotpos", "right", null, "right", t("Обычная"), "beforecomma", t("Слева от запятой"), "left", t("Справа от запятой")));
         row(c2, toggle(t("Автопарные скобки и кавычки"), null, "autopair", true, null));
         row(c2, toggle(t("Умное тире"), null, "smartdash", false, null));
         row(c2, toggle(t("Цифровая панель по удержанию «123»"), null, "numlong", true, null));
@@ -2177,7 +2178,7 @@ public final class SettingsActivity extends Activity {
         });
     }
 
-    private static final String[] RESET_INPUT = {"swipe", "trail", "autocorrect", "autocaps", "autoperiod", "autospace", "smartdash", "numlong", "incognito", "autofill", "undobtn", "sms", "shots", "calc", "clip", "spacecursor", "langswipe", "langswipedir", "langswipedist", "delslide", "clearall", "clearhold", "haptic", "hapticpct", "slidervib", "lpms", "autopair", "sound", "soundvol2", "sound_style", "telex", "layvar", "voice_engine", "gif_start"};
+    private static final String[] RESET_INPUT = {"swipe", "trail", "autocorrect", "autocaps", "autoperiod", "autospace", "smartdash", "numlong", "incognito", "autofill", "undobtn", "sms", "shots", "calc", "clip", "spacecursor", "langswipe", "langswipedir", "langswipedist", "delslide", "clearall", "clearhold", "haptic", "dotpos", "hapticpct", "slidervib", "lpms", "autopair", "sound", "soundvol2", "sound_style", "telex", "layvar", "voice_engine", "gif_start"};
     private static final String[] RESET_DATA = {"clip_hist", "clip_close", "clip_swipe", "clip_swipedir", "clip_days", "bk_settings", "bk_learn", "bk_clips", "bk_enc", "ab_on", "ab_days", "ab_dir", "ab_pw", "ab_doc", "ab_last"};
     private static final String[] RESET_MORE = {"app_theme", "app_palette", "app_font", "app_bold", "app_lang"};
 

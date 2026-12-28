@@ -27,6 +27,8 @@ interface Board {
     void setNumRow(boolean v);
     void setGlobeMode(boolean g);
     void setCommaKey(boolean on);
+    void setPunctLeft(boolean on);
+    void setPunctBeforeComma(boolean on);
     void setShowWords(boolean v);
     void setHeightScale(float s);
     void setSpaceCursor(boolean on);

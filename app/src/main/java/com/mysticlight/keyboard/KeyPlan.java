@@ -3,6 +3,8 @@ package com.mysticlight.keyboard;
 import java.util.ArrayList;
 
 final class KeyPlan {
+    static volatile boolean punctLeft;
+    static volatile boolean punctBeforeComma;
     static final int CHAR = 0, SHIFT = 1, BACK = 2, PAGE = 3, SPACE = 4, ENTER = 5, EMOJI = 6, MIC = 7, PUNCT = 8, LANG = 9,
             TAB = 10, CAPS = 11, LEFT = 12, RIGHT = 13;
 
@@ -50,10 +52,11 @@ final class KeyPlan {
 
     private static void bottomSym(KeyPlan p, Layouts.L lay, String l, String r) {
         ArrayList<Spec> b = p.row();
+        boolean comma = ",".equals(l);
         b.add(new Spec(PAGE, abc(lay), 1.5f, 0, false));
-        b.add(new Spec(PUNCT, l, 1f, 0, false));
+        if (!comma) b.add(new Spec(PUNCT, l, 1f, 0, false));
         kind(b, EMOJI, 1f);
-        kind(b, SPACE, 4f);
+        kind(b, SPACE, comma ? 5f : 4f);
         b.add(new Spec(PUNCT, r, 1f, 0, false));
         kind(b, ENTER, 1.5f);
     }
@@ -73,6 +76,21 @@ final class KeyPlan {
         "©|℗|®|™", "®|©|™", "™|©|®|℠", "✓|✔|✗|✘|✕|☑|☐", "…|⋯|‥", "№|#|♯", ",|،|‚|;", "¡|!|‼", "¿|?|‽|⁇"
     };
 
+    static final String CUR_CHARS = "$\u20B9\u00A2\u00A3\u20AC\u20BF";
+
+    static String[] altItems(String alt) {
+        if (alt == null) return null;
+        String[] raw = alt.split("\\|");
+        boolean currency = false;
+        for (String s : raw) if (s.length() == 1 && CUR_CHARS.indexOf(s.charAt(0)) >= 0) { currency = true; break; }
+        if (!currency) return raw;
+        ArrayList<String> out = new ArrayList<>();
+        if (raw.length > 0 && raw[0].length() == 1 && CUR_CHARS.indexOf(raw[0].charAt(0)) >= 0) out.add(raw[0]);
+        for (String s : "$|\u20B9|\u00A2|\u00A3|\u20AC|\u20BF".split("\\|")) if (!out.contains(s)) out.add(s);
+        for (String s : raw) if ((s.length() != 1 || CUR_CHARS.indexOf(s.charAt(0)) < 0) && !out.contains(s)) out.add(s);
+        return out.toArray(new String[0]);
+    }
+
     static String symAlt(char c) {
         if ("$£€¢¥₽₴₸₹₺₿₩₪".indexOf(c) >= 0) return CUR;
         for (String s : SA) if (s.charAt(0) == c) return s.substring(2);
@@ -91,7 +109,8 @@ final class KeyPlan {
         } else {
             if (extra) { chars(r, "1234567890", false); r = p.row(); }
             chars(r, r1(lay), false);
-            String c = lay.cur.equals("$") || lay.cur.equals("\u00A3") || lay.cur.equals("\u20AC") || lay.cur.equals("\u00A2") ? "\u00A5" : lay.cur;
+            String c = Layouts.currency(lay);
+            if (c.equals("$") || c.equals("\u00A3") || c.equals("\u20AC") || c.equals("\u00A2")) c = "\u00A5";
             r = p.row(); chars(r, "\u00A3\u20AC" + c + "\u00A2^\u00B0={}\\", false);
         }
         r = p.row();

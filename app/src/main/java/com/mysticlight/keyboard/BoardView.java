@@ -1259,8 +1259,12 @@ String clipDisp;
     }
 
     boolean commaKey;
+    boolean punctLeft;
+    boolean punctBeforeComma;
 
     @Override public void setCommaKey(boolean on) { if (commaKey != on) { commaKey = on; build(); invalidate(); } }
+    @Override public void setPunctLeft(boolean on) { if (punctLeft != on) { punctLeft = on; requestLayout(); build(); invalidate(); } }
+    @Override public void setPunctBeforeComma(boolean on) { if (punctBeforeComma != on) { punctBeforeComma = on; requestLayout(); build(); invalidate(); } }
 
     public void setHaptic(boolean on) { haptic = on; }
     public void setLongPressMs(int ms) { lpMs = Math.max(50, Math.min(500, ms)); }

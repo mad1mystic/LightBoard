@@ -223,6 +223,13 @@ final class Layouts {
         return l != null ? l : generic(c);
     }
 
+    static volatile String curOverride = "";
+
+    static String currency(L l) {
+        String c = curOverride;
+        return c == null || c.isEmpty() ? (l == null ? "$" : l.cur) : c;
+    }
+
     static L system() {
         L l = byLang(Locale.getDefault().getLanguage());
         return l != null ? l : EN;
