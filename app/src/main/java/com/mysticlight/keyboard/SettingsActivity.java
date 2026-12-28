@@ -649,6 +649,9 @@ public final class SettingsActivity extends Activity {
         content.addView(section(t("Отклик")));
         LinearLayout c3 = card();
         if (hasVib()) row(c3, toggle(t("Вибрация"), null, "haptic", true, null));
+        row(c3, slider(t("Сила вибрации"), "hapticpct", 60, 10, 100, " %"));
+        row(c3, toggle(t("Вибрация на ползунках"), null, "slidervib", true, () -> Haptic.sliders = prefs.getBoolean("slidervib", true)));
+        row(c3, slider(t("Задержка долгого нажатия"), "lpms", 350, 50, 500, " мс"));
         toggleGroup(c3, t("Звук нажатий"), t("Не звучат в беззвучном режиме"), "sound", false,
                 slider(t("Громкость звука нажатий"), "soundvol2", 30, 0, 100, " %"), soundRow());
         content.addView(c3);
@@ -1948,7 +1951,7 @@ public final class SettingsActivity extends Activity {
     private View slider(String title, final String key, final int def, int min, int max, String unit, boolean hue) {
         return slider(title, min, max, unit, hue, def, new IntStore() {
             @Override public int get() { return prefs.getInt(key, def); }
-            @Override public void set(int v) { prefs.edit().putInt(key, v).apply(); }
+            @Override public void set(int v) { prefs.edit().putInt(key, v).apply(); if (key.equals("hapticpct")) Haptic.pct = v; }
         });
     }
 
@@ -2001,7 +2004,7 @@ public final class SettingsActivity extends Activity {
             final int def = COLOR_DEFS[i];
             st[i] = new IntStore() {
                 @Override public int get() { return prefs.getInt(key, def); }
-                @Override public void set(int v) { prefs.edit().putInt(key, v).apply(); }
+                @Override public void set(int v) { prefs.edit().putInt(key, v).apply(); if (key.equals("hapticpct")) Haptic.pct = v; }
             };
         }
         if (colorsOpen) colorSliders(body, st, false);
@@ -2174,7 +2177,7 @@ public final class SettingsActivity extends Activity {
         });
     }
 
-    private static final String[] RESET_INPUT = {"swipe", "trail", "autocorrect", "autocaps", "autoperiod", "autospace", "smartdash", "numlong", "incognito", "autofill", "undobtn", "sms", "shots", "calc", "clip", "spacecursor", "langswipe", "langswipedir", "langswipedist", "delslide", "clearall", "clearhold", "haptic", "sound", "soundvol2", "sound_style", "telex", "layvar", "voice_engine", "gif_start"};
+    private static final String[] RESET_INPUT = {"swipe", "trail", "autocorrect", "autocaps", "autoperiod", "autospace", "smartdash", "numlong", "incognito", "autofill", "undobtn", "sms", "shots", "calc", "clip", "spacecursor", "langswipe", "langswipedir", "langswipedist", "delslide", "clearall", "clearhold", "haptic", "hapticpct", "slidervib", "lpms", "autopair", "sound", "soundvol2", "sound_style", "telex", "layvar", "voice_engine", "gif_start"};
     private static final String[] RESET_DATA = {"clip_hist", "clip_close", "clip_swipe", "clip_swipedir", "clip_days", "bk_settings", "bk_learn", "bk_clips", "bk_enc", "ab_on", "ab_days", "ab_dir", "ab_pw", "ab_doc", "ab_last"};
     private static final String[] RESET_MORE = {"app_theme", "app_palette", "app_font", "app_bold", "app_lang"};
 

@@ -995,6 +995,9 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         settleBoard();
         syncModes();
         kv.setHaptic(cfg.getBoolean("haptic", true));
+        Haptic.pct = Math.max(10, Math.min(100, cfg.getInt("hapticpct", 60)));
+        Haptic.sliders = cfg.getBoolean("slidervib", true);
+        kv.setLongPressMs(cfg.getInt("lpms", 350));
         soundOn = cfg.getBoolean("sound", false);
         int style = cfg.getInt("sound_style", 0);
         if (style != soundStyle) {

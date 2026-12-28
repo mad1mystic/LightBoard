@@ -11,7 +11,7 @@ final class Ui {
 
     static float panelR = 18f;
 
-    static final String[] GLOBAL_KEYS = {"swipe", "trail", "autocorrect", "autocaps", "autoperiod", "autospace", "clip", "spacecursor", "langswipe", "langswipedir", "langswipedist", "clearall", "clearhold", "haptic", "sound", "soundvol2", "sound_style",
+    static final String[] GLOBAL_KEYS = {"swipe", "trail", "autocorrect", "autocaps", "autoperiod", "autospace", "clip", "spacecursor", "langswipe", "langswipedir", "langswipedist", "clearall", "clearhold", "haptic", "hapticpct", "slidervib", "lpms", "autopair", "sound", "soundvol2", "sound_style",
             "theme", "height", "panelround", "botpad", "font", "bold", "keyPct", "panelPct", "panelHue", "panelInt", "keyHue", "keyInt", "round", "keybg", "padw", "padh", "popup", "digits", "hintnum", "hintsym", "hintdia", "words", "toolsauto", "mic", "menuswap", "langkey", "globe", "commakey", "bottombar", "swapicons", "blur", "blurDp", "logo", "micpos", "kfont",
             "neon_shift", "neon_tab", "neon_enter", "neon_space", "neon_page", "neon_comma", "neon_period", "neon_back",
             "bd_shift", "bd_tab", "bd_enter", "bd_space", "bd_page", "bd_comma", "bd_period", "bd_back", "bd_other", "bd_all",

@@ -100,7 +100,7 @@ final class SliderView extends View {
     private void update(float x) {
         float t = Anim.clamp((x - left()) / Math.max(1f, right() - left()), 0f, 1f);
         int v = min + Math.round(t * (max - min));
-        if (v != value) { value = v; invalidate(); if (lis != null) lis.onValue(v); }
+        if (v != value) { value = v; Haptic.tick(this); invalidate(); if (lis != null) lis.onValue(v); }
     }
 
     private float thumbX() {

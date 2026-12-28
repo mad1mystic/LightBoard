@@ -49,6 +49,7 @@ abstract class BoardView extends View implements Board {
     float menuT;
     boolean swipeOn;
     boolean haptic = true;
+    int lpMs = 350;
     float kwPitch;
     long lastFrame;
     long langT;
@@ -751,7 +752,7 @@ float offLetter, offMid, offSug, offPop;
         if (k.type == T_BACK) {
             if (lis != null) lis.onBack();
             repSlot = s; repCount = 0; h.removeCallbacks(rep); h.postDelayed(rep, 400);
-        } else if (k.alt != null || k.hint != null || k.type == T_EMOJI || k.type == T_ENTER || (k.type == T_SPACE && incoAllowed) || (k.type == T_PAGE && numLong && page == 0)) h.postDelayed(lp[s], k.type == T_SPACE || k.type == T_ENTER ? 600 : 350);
+        } else if (k.alt != null || k.hint != null || k.type == T_EMOJI || k.type == T_ENTER || (k.type == T_SPACE && incoAllowed) || (k.type == T_PAGE && numLong && page == 0)) h.postDelayed(lp[s], k.type == T_SPACE || k.type == T_ENTER ? 600 : lpMs);
         invKey(k);
     }
 
@@ -1066,7 +1067,7 @@ String clipDisp;
     boolean bb() { return bottomBar && numpad == 0 && !tablet; }
 
     void buzz(int c) {
-        if (haptic) performHapticFeedback(c);
+        if (haptic) Haptic.tap(this, c);
     }
 
     public void cancelTouches() {
@@ -1262,6 +1263,7 @@ String clipDisp;
     @Override public void setCommaKey(boolean on) { if (commaKey != on) { commaKey = on; build(); invalidate(); } }
 
     public void setHaptic(boolean on) { haptic = on; }
+    public void setLongPressMs(int ms) { lpMs = Math.max(50, Math.min(500, ms)); }
 
     public void setHeightScale(float v) { if (hs != v) { hs = v; requestLayout(); build(); invalidate(); } }
 

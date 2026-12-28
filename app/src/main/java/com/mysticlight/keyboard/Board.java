@@ -11,6 +11,7 @@ interface Board {
     void setSwipe(SwipeDecoder s);
     void setSwipeEnabled(boolean on);
     void setHaptic(boolean on);
+    void setLongPressMs(int ms);
     void setLayout(Layouts.L lay);
     void setPage(int p);
     int getPage();
