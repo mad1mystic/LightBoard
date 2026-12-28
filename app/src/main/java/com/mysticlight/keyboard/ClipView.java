@@ -651,7 +651,7 @@ final class ClipView extends View {
             confirm = false;
             if (store != null) { store.clear(); sync(true, false); changed(); }
             kick();
-        else if (b == B_ENABLE) { if (lis != null) lis.onEnable(); }
+        } else if (b == B_ENABLE) { if (lis != null) lis.onEnable(); }
         else if (b == B_SEARCH) toggleSearch();
     }
 
