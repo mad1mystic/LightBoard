@@ -1305,6 +1305,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         capsNeed = true;
         applyFlags();
         clipOk = !password && cfg.getBoolean("clip", true);
+        kv.setClipPin(cfg.getBoolean("clippin", false) && clipOk);
         showDigits = cfg.getBoolean(P() + "digits", false);
         showWords = cfg.getBoolean(P() + "words", true);
         clearWord();
@@ -1348,6 +1349,8 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         String mp = cfg.getString("micpos", "top");
         kv.setMicPos(mp.equals("bottom") ? 1 : mp.equals("both") ? 2 : 0);
         kv.setMenuSwap(cfg.getBoolean(P() + "menuswap", false));
+        kv.setClipRight(cfg.getBoolean("clipright", false));
+        kv.setClipPin(cfg.getBoolean("clippin", false));
         MenuBar.setOrder(cfg.getString("menu_order", MenuOrder.DEFAULT));
         autoCaps = cfg.getBoolean("autocaps", true);
         autoPeriod = cfg.getBoolean("autoperiod", true);
@@ -2967,6 +2970,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
 
     private void showClips() {
         if (clipShown || root == null || kv == null) return;
+        if (side != null) side.setVisibility(View.GONE);
         if (emojiShown) hideEmoji(false);
         if (clipPanel != null && clipH != kvView.getHeight()) { root.removeView(clipPanel); clipPanel = null; }
         if (clipPanel == null) {
@@ -3001,9 +3005,8 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         clipPanel.open(clipStore, cfg.getBoolean("clip_hist", true));
         clipSearchLayout = false; applyClipLp(0f);
         float dy = 20 * dn();
-        clipPanel.animate().cancel(); kvView.animate().cancel();
-        clipPanel.setVisibility(View.VISIBLE); clipPanel.setAlpha(0f); clipPanel.setTranslationY(dy);
-        clipPanel.animate().alpha(1f).translationY(0f).setDuration(220).setInterpolator(new DecelerateInterpolator()).start();
+        kvView.animate().cancel();
+        Glide.in(clipPanel, dy);
         kv.cancelTouches();
         clipShown = true;
     }
@@ -3034,9 +3037,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         if (clipSearchLayout || clipPanel == null || kvView == null) return;
         clipSearchLayout = true;
         applyClipLp(1f);
-        clipPanel.animate().cancel();
-        clipPanel.setTranslationY(20 * dn());
-        clipPanel.animate().translationY(0f).setDuration(340).setInterpolator(new OvershootInterpolator(0.8f)).start();
+        Glide.in(clipPanel, 20 * dn());
     }
 
     private void collapseSearchToKeyboard() {
@@ -3047,9 +3048,15 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         clipPanel.animate().cancel(); kvView.animate().cancel();
         if (kvView != null) { kvView.setVisibility(View.VISIBLE); kvView.setAlpha(1f); }
         float dy = 20 * dn();
-        clipPanel.animate().alpha(0f).translationY(dy).setDuration(280).setInterpolator(new DecelerateInterpolator(1.6f)).withEndAction(() -> {
-            if (clipPanel != null) { clipPanel.resetSearch(); applyClipLp(0f); clipPanel.setVisibility(View.GONE); }
-        }).start();
+        Glide.outSpring(clipPanel, dy, new Runnable() {
+            @Override public void run() {
+                if (!clipShown && clipPanel != null) {
+                    clipPanel.resetSearch();
+                    applyClipLp(0f);
+                    clipPanel.setVisibility(View.GONE);
+                }
+            }
+        });
     }
 
     private void hideClips(boolean animate) {
@@ -3062,7 +3069,14 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         if (kvView != null) { kvView.setVisibility(View.VISIBLE); kvView.setAlpha(1f); }
         if (!animate) { applyClipLp(0f); clipPanel.setVisibility(View.GONE); return; }
         float dy = 20 * dn();
-        clipPanel.animate().alpha(0f).translationY(dy).setDuration(170).withEndAction(() -> { if (!clipShown && clipPanel != null) { applyClipLp(0f); clipPanel.setVisibility(View.GONE); } }).start();
+        Glide.out(clipPanel, dy, new Runnable() {
+            @Override public void run() {
+                if (!clipShown && clipPanel != null) {
+                    clipPanel.setVisibility(View.GONE);
+                    applyClipLp(0f);
+                }
+            }
+        });
     }
 
     private void observe(CharSequence before, String low) {

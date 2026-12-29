@@ -646,6 +646,8 @@ public final class SettingsActivity extends Activity {
         row(c2, toggle(t("Недавние скриншоты в подсказках"), t("Нужен доступ к фото"), "shots", false, () -> { if (prefs.getBoolean("shots", false)) askShots(); }));
         row(c2, toggle(t("Калькулятор"), t("Наберите выражение и «=»: ответ появится сразу, например 12+3*4="), "calc", true, null));
         row(c2, toggle(t("Буфер обмена в подсказках"), null, "clip", true, null));
+        row(c2, toggle(t("Буфер справа от микрофона"), null, "clipright", false, null));
+        row(c2, toggle(t("Закреплять буфер в подсказках"), null, "clippin", false, null));
         row(c2, toggle(t("Приложения в строке подсказок"), t("Кружки приложений вместо подсказок, пока вы не начали печатать"), "appstrip", false, null));
         row(c2, action(t("Выбрать приложения"), t("Последние приложения добавляются сами, до шести кружков"), new View.OnClickListener() { @Override public void onClick(View v) { askStripApps(); } }));
         if (micInstalled()) row(c2, action(t("Движок голосового ввода"), voiceName(), v -> { askVoiceEngine(); }));
@@ -1592,7 +1594,7 @@ public final class SettingsActivity extends Activity {
             case "clip_days": if (i) ed.putInt(k, clampInt(x, 1, 30)); return;
             case "voice_engine": if (s && x.getString("v").matches("[\\w.$]*/?[\\w.$]*")) ed.putString(k, x.getString("v")); return;
             case "clip_swipedir": if (s && in(x.getString("v"), "l", "r")) ed.putString(k, x.getString("v")); return;
-            case "swipe": case "trail": case "autocorrect": case "autocaps": case "autoperiod": case "autospace": case "clip": case "spacecursor": case "langswipe": case "clearall": case "haptic": case "sound": case "delslide":
+            case "swipe": case "trail": case "autocorrect": case "autocaps": case "autoperiod": case "autospace": case "clip": case "clipright": case "clippin": case "spacecursor": case "langswipe": case "clearall": case "haptic": case "sound": case "delslide":
                 if (b) ed.putBoolean(k, x.getBoolean("v")); return;
             case "soundvol2": if (i) ed.putInt(k, clampInt(x, 0, 100)); return;
             case "sound_style": if (i) ed.putInt(k, clampInt(x, 0, ClickSynth.STYLES.length - 1)); return;

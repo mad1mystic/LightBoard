@@ -23,6 +23,8 @@ interface Board {
     void setUndo(String label, boolean redo);
     void setMenuSwap(boolean on);
     void setClipImage(android.graphics.Bitmap b);
+    void setClipRight(boolean on);
+    void setClipPin(boolean on);
     void setEnterLabel(String s);
     void setNumRow(boolean v);
     void setGlobeMode(boolean g);

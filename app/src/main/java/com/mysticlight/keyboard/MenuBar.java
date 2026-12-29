@@ -19,7 +19,7 @@ final class MenuBar {
         return Math.min(order.length - 1, (int) ((x - x0) / ((x1 - x0) / order.length)));
     }
 
-    static void draw(Canvas c, Paint stroke, Paint fill, RectF rf, float x0, float x1, float cy, float u, int color, int active, float onP, float spP, float flP, float prog, int pressed) {
+    static void draw(Canvas c, Paint stroke, Paint fill, RectF rf, float x0, float x1, float cy, float u, int color, int active, float onP, float spP, float flP, float prog, int pressed, boolean micHere, boolean listening) {
         int n = order.length;
         float cell = (x1 - x0) / n, us = Math.min(u * Math.min(1f, 6f / n), (cell - 2 * u) / 40f);
         for (int i = 0; i < n; i++) {
@@ -38,7 +38,10 @@ final class MenuBar {
             c.save();
             c.scale(sc, sc, cx, yy);
             switch (id) {
-                case Board.MENU_CLIP: Icons.clip(c, stroke, rf, cx, yy, us * 1.1f, col); break;
+                case Board.MENU_CLIP:
+                    if (micHere) Icons.mic(c, stroke, rf, cx, yy, us, listening ? Theme.fade(active, q) : col);
+                    else Icons.clip(c, stroke, rf, cx, yy, us * 1.1f, col);
+                    break;
                 case Board.MENU_ONEHAND: Icons.oneHand(c, stroke, rf, cx, yy, us, col); break;
                 case Board.MENU_SPLIT: Icons.split(c, stroke, rf, cx, yy, us, col); break;
                 case Board.MENU_COPY: Icons.copy(c, stroke, rf, cx, yy, us, col); break;

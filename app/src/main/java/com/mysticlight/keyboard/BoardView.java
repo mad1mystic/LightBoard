@@ -904,12 +904,16 @@ float offLetter, offMid, offSug, offPop;
                 return;
             }
             if (z == 10) setTools(!toolsOpen);
-            else if (z == 11) { if (micTop()) lis.onMic(); }
+            else if (z == 11 || z == 12) stripIcon(z);
             else if (z >= APP_ZONE && z < APP_ZONE + MAX_APPS) {
                 int ai = z - APP_ZONE;
                 if (ai < appPkg.length) lis.onApp(ai);
             }
-            else if (z >= 20) { int mid = MenuBar.id(z - 20); if (mid != Board.MENU_UNDO && mid != Board.MENU_REDO) setTools(false); lis.onMenu(mid); }
+            else if (z >= 20) {
+                int mid = MenuBar.id(z - 20);
+                if (mid != Board.MENU_UNDO && mid != Board.MENU_REDO) setTools(false);
+                if (mid == Board.MENU_CLIP && micInMenu()) lis.onMic(); else lis.onMenu(mid);
+            }
             else if (z >= 0 && z < 3) lis.onSuggest(z);
             else if (clipText != null) lis.onClipTap(x > chipTapX());
             else if (undoLabel != null) lis.onUndo();
@@ -1165,7 +1169,32 @@ String clipDisp;
         return j < menuItems.length ? j : -1;
     }
 
+    boolean clipRight;
+    boolean clipPin;
+
+    boolean clipSwap() { return clipRight && micTop(); }
+
+    boolean clipTop() { return clipPin && showWords; }
+
+    boolean bothPinned() { return clipTop() && micTop(); }
+
+    boolean micInMenu() { return micTop() && clipSwap() && !clipPin; }
+
+    @Override public void setClipRight(boolean on) { if (clipRight != on) { clipRight = on; invalidate(); } }
+
+    @Override public void setClipPin(boolean on) { if (clipPin != on) { clipPin = on; invalidate(); } }
+
     boolean micTop() { return micOn && showWords && (!bb() || micPos != 1); }
+
+    void stripIcon(int z) {
+        if (lis == null) return;
+        boolean clip;
+        if (bothPinned()) clip = (z == 11) == clipSwap();
+        else if (clipTop()) clip = true;
+        else clip = z == 11 && micInMenu();
+        if (clip) lis.onMenu(Board.MENU_CLIP);
+        else if (micTop()) lis.onMic();
+    }
 
     @Override protected void onDraw(Canvas c) {
         try { draw0(c); failN = 0; if (overlay != null) overlay.postInvalidateOnAnimation(); }

@@ -11,6 +11,8 @@ final class MaterialView extends BoardView {
 
     { numRow = true; }
     private static final float PITCH = 46, STRIP = 48, PAD = 4, GAP = 4, BOT = 8, BAR = 46;
+    private static final float PIN_R = 19, PIN_GAP = 6, PIN_STEP = 2 * PIN_R + PIN_GAP;
+    private static final float PIN_EDGE_BOTH = 34 + PIN_STEP + PIN_R + 5;
     private int spaceInk;
 
     MaterialView(Context c, Theme theme) {
@@ -172,22 +174,30 @@ void draw0(Canvas c) {
         if (toolsP < 1f) Icons.apps(c, pFill, rf, bx, cy, u, Theme.fade(th.text, 1f - toolsP));
         if (toolsP > 0f) Icons.chevron(c, path, pStroke, bx, cy, u, Theme.fade(th.text, toolsP));
 
-        float mx = menuSwap ? d(34) : W - d(34);
-        if (micTop()) {
-        if (listening) {
-            float ph = (SystemClock.uptimeMillis() % 1100) / 1100f;
-            pFill.setColor(Theme.fade(th.accent, 0.35f * (1f - ph))); c.drawCircle(mx, cy, d(19) + d(9) * ph, pFill);
-            setMicBox(mx, cy, d(30));
+        float ex = menuSwap ? d(34) : W - d(34);
+        float in = ex + (menuSwap ? d(PIN_STEP) : -d(PIN_STEP));
+        float micCx = ex, clipCx = ex;
+        if (bothPinned()) { if (clipSwap()) { clipCx = ex; micCx = in; } else { micCx = ex; clipCx = in; } }
+        if (clipTop() || micInMenu()) {
+            pFill.setColor(th.key);
+            c.drawCircle(clipCx, cy, d(PIN_R), pFill);
+            Icons.clip(c, pStroke, rf, clipCx, cy, u * 1.05f, th.text);
         }
-        pFill.setColor(listening ? th.accent : th.key);
-        c.drawCircle(mx, cy, d(19), pFill);
-        int mc = listening ? th.onAccent : th.text;
-        Icons.mic(c, pStroke, rf, mx - d(1.5f), cy + d(1), u * 0.9f, mc);
-        Icons.sparkle(c, path, pFill, mx + d(9), cy - d(8), d(4.2f), mc);
+        if (micTop() && !micInMenu()) {
+            if (listening) {
+                float ph = (SystemClock.uptimeMillis() % 1100) / 1100f;
+                pFill.setColor(Theme.fade(th.accent, 0.35f * (1f - ph))); c.drawCircle(micCx, cy, d(PIN_R) + d(9) * ph, pFill);
+                setMicBox(micCx, cy, d(30));
+            }
+            pFill.setColor(listening ? th.accent : th.key);
+            c.drawCircle(micCx, cy, d(PIN_R), pFill);
+            int mc = listening ? th.onAccent : th.text;
+            Icons.mic(c, pStroke, rf, micCx - d(1.5f), cy + d(1), u * 0.9f, mc);
+            Icons.sparkle(c, path, pFill, micCx + d(9), cy - d(8), d(4.2f), mc);
         }
 
         float x0 = sx0(), x1 = sx1();
-        if (toolsP > 0f) MenuBar.draw(c, pStroke, pFill, rf, x0, x1, cy, u, th.text, th.accent, onP, spP, flP, toolsP, menuPressed());
+        if (toolsP > 0f) MenuBar.draw(c, pStroke, pFill, rf, x0, x1, cy, u, th.text, th.accent, onP, spP, flP, toolsP, menuPressed(), micInMenu(), listening);
         if (toolsP >= 1f || stripHidden) return;
         sp *= 1f - toolsP;
         if (clipText != null) {
@@ -354,11 +364,11 @@ void draw0(Canvas c) {
 
     @Override float popOutMs() { return 1f; }
 
-    @Override float sx0() { return menuSwap ? (micTop() ? d(58) : d(8)) : d(56); }
+    @Override float sx0() { return menuSwap ? (bothPinned() ? d(PIN_EDGE_BOTH) : (micTop() || clipTop() ? d(58) : d(8))) : d(56); }
 
     @Override float rowStartCx() { return menuSwap ? sx0() + d(17) : d(62); }
 
-    float sx1() { return menuSwap ? W - d(56) : (micTop() ? W - d(58) : W - d(8)); }
+    float sx1() { return menuSwap ? W - d(56) : (bothPinned() ? W - d(PIN_EDGE_BOTH) : (micTop() || clipTop() ? W - d(58) : W - d(8))); }
 
     private float stripBottom() { return showWords ? d(STRIP) : 0f; }
 
@@ -380,7 +390,9 @@ private int zone(float x) {
         if (menuSwap ? x > W - d(54) : x < d(54)) return 10;
         int az = appZoneAt(x);
         if (az >= 0) return az;
-        if (micTop() && (menuSwap ? x < d(62) : x > W - d(62))) return 11;
+        if (bothPinned()) {
+            if (menuSwap ? x < d(34 + PIN_STEP + PIN_R) : x > W - d(34 + PIN_STEP + PIN_R)) return menuSwap ? (x < d(34 + PIN_STEP / 2) ? 11 : 12) : (x > W - d(34 + PIN_STEP / 2) ? 11 : 12);
+        } else if ((micTop() || clipTop()) && (menuSwap ? x < d(62) : x > W - d(62))) return 11;
         if (!showWords) return -1;
         if (toolsOpen) { int h = MenuBar.hit(x, sx0(), sx1()); return h < 0 ? -1 : 20 + h; }
         return sugAt(x, sx0(), sx1());
