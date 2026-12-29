@@ -84,13 +84,15 @@ Branch `repair-1.8.1` from `port-1.4` (a819e7e). `main` restored to `backup-main
 - Gone methods: `openResizer`, `commitResize`, `closeResizer`, `resizeBy`, `resetResize`, `padsFor`, `applyPads`, `applySystemBar`, `voiceIme`, `switchIme`, `appsSection`, `buildApps`, `appOptions`, `fillSearch`, `scrollToTag`, `mergeFrom`, `setClipPin`, `setClipRight`, `micInMenu`, `drawMenu`, `setLogo`, `stripSide`. Port equivalents must be mapped (e.g. voice engine via `askVoiceEngine`, strip via `appStripOn`/`appstrip`), not re-added under OLD names.
 - Gone OLD keys: `height`, `width`, `padl`, `padr`, `gesturegap`, `hidesysbar`, `apps`, `clippin`, `clipright`, `currency`, `g_logo`, `g_micpos`, `glob1`, `i_blur`. Port has `height`/`width` but not the old padding/gesture/hide/sysbar/logo keys; map to `padh`/`padw`, `clip_swipe*`, `micpos`, `app_palette`, etc., and migrate OLD values in 2.9.
 
-## Not done / resume
+## Final status (2026-12-29, repair-1.8.1)
 
-- Part 2: resize overlay (2.1), one-hand verify (2.2), transitions audit (2.3), clipboard/paste banner (2.4), apps strip (2.5), settings search/currency/neon/About completeness (2.6), neon/presets (2.7), auto-pair/vibration/long-press/period (2.8), old prefs/backups tests (2.9).
-- Part 3: full L10n row coverage + Cyrillic-literal test.
-- Part 4: swipe start-slot logic + touch-level tests.
-- Part 5: Karui theme + palettes + default for OLD users.
-- Part 6: full parity check, APK size, docs, final report.
+The provisional list above is superseded by the work actually committed on this branch.
+
+- Part 3: complete. `l10n.tsv` is 12×361 with unique keys and a Cyrillic-free English row; every Cyrillic UI literal has a key/English value (`UiCyrillicTest` scans literals without regex backtracking); `L10n.set` runs in the IME, settings, resize/search/toast paths.
+- Part 4: complete. `SwipeMath.gestureSwipe` decides from the start slot; horizontal >= 40 dp and > vertical; app/tool/pin/menu/clip/undo slots never swipe; leftover `clipText` does not block a word slot. `SuggestSwipeTouchTest` covers start-slot, short/vertical, non-word slots and leftover clip cases. Touch behavior still needs a phone check.
+- Part 5: complete. `design=karui` with six palettes and light/dark, Karui settings styling across cards/buttons/dialogs/fields/switches/segment pickers/sliders/nav/search/palette, monospace keyboard/settings text, square corners, 1 dp borders, no blur/shadows, and neon on top. OLD prefs without an explicit design default to Karui; `karui_palette` is included in look keys/backups/import validation. `KaruiThemeTest` covers palettes, design mapping and old prefs.
+- Part 6: complete. CI green on final code `60495dc` / run 52460401432; release APK 459,604 bytes (<500,000); CHANGELOG/README/AGENTS updated.
+- Not done / phone checks only: touch-level Karui keyboard/settings/palettes/neon glow on a device, OLD-backup import on device, swipe add/blacklist at touch level in every theme, resize/rail visual placement, and the clipboard search/paste-banner feel listed in Needs phone check. No feature row above is known to be missing code at this point.
 
 ## Needs phone check (after CI/tests)
 

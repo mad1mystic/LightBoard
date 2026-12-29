@@ -459,7 +459,7 @@ public final class SettingsActivity extends Activity {
         row(c1, segment(t("Клавиша точки"), p + "dotpos", "right", null, "right", t("Обычная"), "beforecomma", t("Слева от запятой"), "left", t("Справа от запятой")));
         row(c1, segment(t("Валюта"), "currency", "", null, "", t("Авто"), "$", "$", "₹", "₹", "€", "€", "£", "£"));
         row(c1, slider(t("Размер шрифта"), p + "font", 100, 70, 140, " %"));
-        row(c1, fontRow(t("Шрифт клавиатуры"), p + "kfont", null));
+        if (!karui) row(c1, fontRow(t("Шрифт клавиатуры"), p + "kfont", null));
         row(c1, toggle(t("Жирный шрифт"), null, p + "bold", false, null));
         content.addView(c1);
 
@@ -927,7 +927,7 @@ public final class SettingsActivity extends Activity {
         row(c1, action(t("Язык приложения") + ": " + langName(prefs.getString("app_lang", "auto")), null, v -> { appLangDialog(); }));
         row(c1, segment(t("Тема"), "app_theme", "auto", shell, "auto", t("Авто"), "light", t("Светлая"), "dark", t("Тёмная")));
         row(c1, colorRow(t("Цвета приложения"), "app_palette", "auto", shell));
-        row(c1, fontRow(t("Шрифт настроек"), "app_font", shell));
+        if (!Ui.karui) row(c1, fontRow(t("Шрифт настроек"), "app_font", shell));
         row(c1, toggle(t("Жирный шрифт"), null, "app_bold", false, shell));
         resetGroup(c1);
         content.addView(c1);

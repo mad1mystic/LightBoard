@@ -26,3 +26,7 @@
 - Pinned mic/clipboard strip buttons: `MaterialView` `PIN_R = 19` dp, `PIN_GAP = 6` dp, `PIN_STEP = 2*PIN_R + PIN_GAP = 44` dp centre-to-centre, `PIN_EDGE_BOTH = 34 + PIN_STEP + PIN_R + 5 = 102` dp. Commit `3eb89a6`, artifact `fcdf69aa…132970`. User confirmed.
 - **Design rule for the suggestion strip:** every pinned button uses `PIN_R` circles and `PIN_STEP` spacing, so all pinned items have the same 6 dp edge gap. Extend `PIN_EDGE_BOTH` and the zone boundaries when adding slots.
 - **Frozen:** do not change size/spacing/alignment of the mic and clipboard buttons unless the user reopens BUG-2.
+
+## Done / remaining checks (1.8.1)
+- Parts 0–2.9 are implemented on `repair-1.8.1`; Part 3 localization/test fix, Part 4 start-slot swipe + touch tests, and Part 5 Karui are complete. CI is green on `60495dc` (run 52460401432); release APK 459,604 bytes.
+- Remaining work is phone verification only: Karui keyboard/settings/palettes/neon on device, OLD-backup import, touch swipe in every theme, resize/rail visuals, clipboard search/paste banner feel. No known missing code from the repair spec.
