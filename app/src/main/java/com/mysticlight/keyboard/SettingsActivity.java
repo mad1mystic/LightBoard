@@ -137,12 +137,17 @@ public final class SettingsActivity extends Activity {
     }
 
     private void palette() {
+        boolean karui = "karui".equals(Ui.designId(prefs.getString("design", "karui")));
+        Ui.karui = karui;
         String at = prefs.getString("app_theme", "auto");
+        if (karui) {
+            String tp = prefs.getString("theme", "auto");
+            at = "auto".equals(tp) ? at : tp;
+        }
         dark = at.equals("dark") || (at.equals("auto") && (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES);
         setTheme(dark ? R.style.AppThemeDark : R.style.AppTheme);
-        Ui.karui = "karui".equals(Ui.designId(prefs.getString("design", "karui")));
         Theme th = new Theme();
-        if (Ui.karui) th.setKarui(dark, prefs.getString("karui_palette", "gruvbox"), 100, 100);
+        if (karui) th.setKarui(dark, prefs.getString("karui_palette", "gruvbox"), 100, 100);
         else th.setMaterial(this, dark, prefs.getString("app_palette", "auto"));
         bg = th.panelTop; card = th.key; tonal = th.spec; text = th.text; muted = th.muted; line = th.div; accent = th.accent; onAccent = th.onAccent;
     }
@@ -441,7 +446,6 @@ public final class SettingsActivity extends Activity {
             Ui.swapDesign(gprefs, designNow, now);
             buildShell(true);
         }, "material", "Material", "cupertino", "Cupertino", "karui", "Karui"));
-        if (karui) row(c1, action(t("Палитра Karui"), Theme.KARUI_NAMES[Theme.karuiIndex(prefs.getString("karui_palette", "gruvbox"))], v -> askKaruiPalette()));
         row(c1, segment(t("Тема"), p + "theme", "auto", null, "auto", t("Авто"), "light", t("Светлая"), "dark", t("Тёмная")));
         row(c1, slider(t("Высота клавиатуры"), p + "height", 100, 80, 160, " %"));
         row(c1, slider(t("Ширина"), 50, 100, " %", false, 100, new IntStore() {
@@ -988,15 +992,26 @@ public final class SettingsActivity extends Activity {
         }
         @Override protected void onDraw(Canvas cv) {
             float w = getWidth(), h = getHeight(), cx = w / 2f, cy = h / 2f;
-            float discR = Math.min(w, h) / 2f - px(2);
-            sf.setStyle(Paint.Style.FILL);
-            sf.setShader(glass);
-            cv.drawCircle(cx, cy, discR, sf);
-            sf.setShader(null);
-            sp.setStyle(Paint.Style.STROKE);
-            sp.setStrokeWidth(px(1));
-            sp.setColor(Theme.fade(accent, 0.30f));
-            cv.drawCircle(cx, cy, discR - px(0.5f), sp);
+            if (Ui.karui) {
+                sf.setStyle(Paint.Style.FILL);
+                sf.setShader(glass);
+                cv.drawRect(0, 0, w, h, sf);
+                sf.setShader(null);
+                sp.setStyle(Paint.Style.STROKE);
+                sp.setStrokeWidth(px(1));
+                sp.setColor(Theme.fade(accent, 0.30f));
+                cv.drawRect(0.5f, 0.5f, w - 0.5f, h - 0.5f, sp);
+            } else {
+                float discR = Math.min(w, h) / 2f - px(2);
+                sf.setStyle(Paint.Style.FILL);
+                sf.setShader(glass);
+                cv.drawCircle(cx, cy, discR, sf);
+                sf.setShader(null);
+                sp.setStyle(Paint.Style.STROKE);
+                sp.setStrokeWidth(px(1));
+                sp.setColor(Theme.fade(accent, 0.30f));
+                cv.drawCircle(cx, cy, discR - px(0.5f), sp);
+            }
             float lr = discR * 0.44f, lx = cx - discR * 0.10f, ly = cy - discR * 0.10f;
             sp.setStrokeWidth(px(2.1f));
             sp.setStrokeCap(Paint.Cap.ROUND);
