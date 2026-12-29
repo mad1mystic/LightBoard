@@ -923,15 +923,31 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         return wrap;
     }
 
+    private void applySystemBar() {
+        if (Build.VERSION.SDK_INT < 36 || cfg == null) return;
+        try {
+            android.view.Window w = getWindow() == null ? null : getWindow().getWindow();
+            android.view.WindowInsetsController c = w == null ? null : w.getInsetsController();
+            if (c == null) return;
+            if (cfg.getBoolean("hidesysbar", false)) c.hide(android.view.WindowInsets.Type.captionBar());
+            else c.show(android.view.WindowInsets.Type.captionBar());
+        } catch (Throwable ignored) { }
+    }
+
     private void fitBottom(android.view.WindowInsets unused) {
         final LinearLayout r = inputRoot;
         final View fill = navFill;
-        if (r == null || fill == null || floating || Build.VERSION.SDK_INT < 35 || r.getHeight() <= 0) return;
+        if (r == null || fill == null || floating || Build.VERSION.SDK_INT < 35 || r.getHeight() <= 0 || resizeHeadroomPx > 0) return;
         android.view.WindowInsets wi = r.getRootWindowInsets();
         if (wi == null) return;
         android.graphics.Insets nav = wi.getInsets(android.view.WindowInsets.Type.navigationBars());
         android.graphics.Insets tap = wi.getInsets(android.view.WindowInsets.Type.tappableElement());
         int nb = Math.max(nav.bottom, tap.bottom), nl = Math.max(nav.left, tap.left), nr = Math.max(nav.right, tap.right);
+        if (cfg.getInt("gesturegap", 8) == 0) nb = 0;
+        if (tap.bottom == 0 && nav.bottom > 0) {
+            int gap = Math.round(Math.max(0, Math.min(32, cfg.getInt("gesturegap", 8))) * getResources().getDisplayMetrics().density);
+            nb = Math.min(nb, gap);
+        }
         int pb = nb, pl = nl, pr = nr;
         if (nb > 0 || nl > 0 || nr > 0) {
             try {
@@ -1081,6 +1097,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
 
     @Override public void onWindowShown() {
         super.onWindowShown();
+        applySystemBar();
         soundSuspended = false;
         h.removeCallbacks(trimR);
         lastChip = null;
@@ -1151,6 +1168,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     @Override public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
         soundSuspended = false;
+        applySystemBar();
         try {
             if (restarting && sameField(info)) { ei = info; resetFlags(); schedule(); if (soundOn && sounds == null) warmSounds(); }
             else startInputViewImpl(info);

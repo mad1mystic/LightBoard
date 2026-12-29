@@ -435,6 +435,8 @@ public final class SettingsActivity extends Activity {
         }));
         row(c1, slider(t("Закругление клавиатуры"), p + "panelround", 18, 0, 32, " dp"));
         row(c1, slider(t("Нижний отступ"), p + "botpad", 0, 0, 40, " dp"));
+        row(c1, slider(t("Нижний зазор (жесты)"), "gesturegap", 8, 0, 32, " dp"));
+        row(c1, toggle(t("Скрыть системную панель клавиатуры"), null, "hidesysbar", false, null));
         row(c1, segment(t("Клавиша точки"), p + "dotpos", "right", null, "right", t("Обычная"), "beforecomma", t("Слева от запятой"), "left", t("Справа от запятой")));
         row(c1, segment(t("Валюта"), "currency", "", null, "", t("Авто"), "$", "$", "₹", "₹", "€", "€", "£", "£"));
         row(c1, slider(t("Размер шрифта"), p + "font", 100, 70, 140, " %"));
@@ -1582,12 +1584,26 @@ public final class SettingsActivity extends Activity {
             JSONObject s = o.getJSONObject("settings");
             JSONObject dj = s.optJSONObject("design");
             String lp = Ui.cupertinoId(dj != null ? dj.optString("v") : prefs.getString("design", "material")) ? "i_" : "g_";
+            java.util.LinkedHashMap<String, Object> flat = new java.util.LinkedHashMap<>();
             java.util.Iterator<String> it = s.keys();
             while (it.hasNext()) {
                 String k = it.next();
                 if (Backup.transientKey(k)) continue;
                 JSONObject x = s.optJSONObject(k);
-                if (x != null) putChecked(ed, k, x.optString("t"), x, lp);
+                if (x == null) continue;
+                String ty = x.optString("t");
+                Object v = "b".equals(ty) ? (Object) x.optBoolean("v") : "i".equals(ty) ? (Object) x.optInt("v")
+                        : "l".equals(ty) ? (Object) x.optLong("v") : "f".equals(ty) ? (Object) (float) x.optDouble("v") : (Object) x.optString("v");
+                flat.put(k, v);
+            }
+            java.util.LinkedHashMap<String, Object> norm = OldPrefs.normalize(flat);
+            for (java.util.Map.Entry<String, Object> e : norm.entrySet()) {
+                String k = e.getKey();
+                Object v = e.getValue();
+                if (v == null) continue;
+                if (k.startsWith("a:")) { putScoped(ed, k, v); continue; }
+                JSONObject x = Backup.typed(v);
+                putChecked(ed, k, x.optString("t"), x, lp);
             }
             ed.putLong("mode_t", System.currentTimeMillis());
             got.append(t("настройки")).append(' ');
@@ -1600,6 +1616,37 @@ public final class SettingsActivity extends Activity {
         ed.apply();
         toast(got.length() == 0 ? t("В файле нет выбранного") : t("Импортировано: ") + got.toString().trim() + (later ? t(". Словарь и буфер применятся при следующем открытии клавиатуры") : ""));
         buildShell();
+    }
+
+    private static void putScoped(SharedPreferences.Editor ed, String k, Object v) {
+        int c = k.lastIndexOf(':');
+        if (c <= 2) return;
+        String pkg = k.substring(2, c);
+        if (!pkg.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+")) return;
+        String name = k.substring(c + 1);
+        if ("_".equals(name)) { if (v instanceof Boolean) ed.putBoolean(k, (Boolean) v); return; }
+        if ("design".equals(name) && v instanceof String) {
+            String s = (String) v;
+            if (s.matches("[a-z]{3,12}")) ed.putString(k, Ui.cupertinoId(s) ? "cupertino" : "material");
+            return;
+        }
+        if ("theme".equals(name) && v instanceof String) {
+            String s = (String) v;
+            if (in(s, "auto", "light", "dark")) ed.putString(k, s);
+            return;
+        }
+        if ("g_material".equals(name) && v instanceof String) {
+            String s = (String) v;
+            for (String sc : Theme.SCHEMES) if (sc.equals(s)) { ed.putString(k, s); return; }
+            return;
+        }
+        if ("panelHue".equals(name) || "keyHue".equals(name)) {
+            if (v instanceof Integer && (Integer) v >= 0 && (Integer) v <= Theme.HUE_MAX) ed.putInt(k, (Integer) v);
+            return;
+        }
+        if ("panelInt".equals(name) || "keyInt".equals(name)) {
+            if (v instanceof Integer && (Integer) v >= 0 && (Integer) v <= 100) ed.putInt(k, (Integer) v);
+        }
     }
 
     private void writeImport(String json) throws IOException {
@@ -1628,8 +1675,12 @@ public final class SettingsActivity extends Activity {
             case "voice_engine": if (s && x.getString("v").matches("[\\w.$]*/?[\\w.$]*")) ed.putString(k, x.getString("v")); return;
             case "clip_swipedir": if (s && in(x.getString("v"), "l", "r")) ed.putString(k, x.getString("v")); return;
             case "currency": if (s && in(x.getString("v"), "", "₹", "$", "€", "£")) ed.putString(k, x.getString("v")); return;
-            case "swipe": case "trail": case "autocorrect": case "autocaps": case "autoperiod": case "autospace": case "clip": case "clipright": case "clippin": case "spacecursor": case "langswipe": case "clearall": case "haptic": case "sound": case "delslide":
+            case "swipe": case "trail": case "autocorrect": case "autocaps": case "autoperiod": case "autospace": case "clip": case "clipright": case "clippin": case "spacecursor": case "langswipe": case "clearall": case "haptic": case "slidervib": case "autopair": case "hidesysbar": case "sound": case "delslide":
                 if (b) ed.putBoolean(k, x.getBoolean("v")); return;
+            case "hapticpct": if (i) ed.putInt(k, clampInt(x, 10, 100)); return;
+            case "lpms": if (i) ed.putInt(k, clampInt(x, 50, 500)); return;
+            case "gesturegap": if (i) ed.putInt(k, clampInt(x, 0, 32)); return;
+            case "apppins": case "apprec": case "apppos": if (s && x.getString("v").matches("[A-Za-z0-9_.:;+\\-]{0,8000}")) ed.putString(k, x.getString("v")); return;
             case "soundvol2": if (i) ed.putInt(k, clampInt(x, 0, 100)); return;
             case "sound_style": if (i) ed.putInt(k, clampInt(x, 0, ClickSynth.STYLES.length - 1)); return;
             case "clearhold": if (i) ed.putInt(k, clampInt(x, 300, 1500)); return;
@@ -1652,7 +1703,7 @@ public final class SettingsActivity extends Activity {
                 if (b) ed.putBoolean(k, x.getBoolean("v")); return;
             case "height": if (i) ed.putInt(k, clampInt(x, 80, 160)); return;
             case "width": if (i) ed.putInt(k, clampInt(x, 50, 100)); return;
-            case "padl0": case "padr0": if (i) ed.putInt(k, clampInt(x, 0, 500)); return;
+            case "padl0": case "padr0": case "padl1": case "padr1": case "padl2": case "padr2": if (i) ed.putInt(k, clampInt(x, 0, 500)); return;
             case "round": if (i) ed.putInt(k, clampInt(x, 0, 100)); return;
             case "padw": case "padh": if (i) ed.putInt(k, clampInt(x, 60, 120)); return;
             case "botpad": if (i) ed.putInt(k, clampInt(x, 0, 40)); return;

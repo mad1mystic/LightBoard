@@ -15,7 +15,7 @@ final class Ui {
             "theme", "height", "panelround", "botpad", "font", "bold", "keyPct", "panelPct", "panelHue", "panelInt", "keyHue", "keyInt", "round", "keybg", "padw", "padh", "popup", "digits", "hintnum", "hintsym", "hintdia", "words", "toolsauto", "mic", "menuswap", "langkey", "globe", "commakey", "bottombar", "swapicons", "blur", "blurDp", "logo", "micpos", "kfont",
             "neon_shift", "neon_tab", "neon_enter", "neon_space", "neon_page", "neon_comma", "neon_period", "neon_back",
             "bd_shift", "bd_tab", "bd_enter", "bd_space", "bd_page", "bd_comma", "bd_period", "bd_back", "bd_other", "bd_all",
-            "sym_all", "sym_hint", "sym_page", "neon_glow", "neon_bw", "neon_sign", "currency"};
+            "sym_all", "sym_hint", "sym_page", "neon_glow", "neon_bw", "neon_sign", "currency", "dotpos"};
 
     static final String[] NEON_IDS = {"shift", "tab", "enter", "space", "page", "comma", "period", "back"};
 
@@ -90,16 +90,18 @@ final class Ui {
     }
 
     static void migrateGlobal(SharedPreferences sp) {
-        if (sp.getBoolean("glob2", false)) return;
+        if (sp.getBoolean("mig3", false)) return;
         java.util.Map<String, ?> all = sp.getAll();
         boolean cup = cupertinoId(sp.getString("design", "material"));
-        String pre = cup ? "i_" : "g_", other = cup ? "g_" : "i_";
+        String pre = cup ? "i_" : "g_";
         SharedPreferences.Editor ed = sp.edit();
-        for (String k : GLOBAL_KEYS) {
-            Object v = all.get(pre + k);
-            if (v == null) v = all.get(other + k);
-            if (v != null && !all.containsKey(k)) copy(ed, k, v);
-            ed.remove("g_" + k).remove("i_" + k);
+        java.util.LinkedHashMap<String, Object> norm = OldPrefs.normalize(all);
+        for (java.util.Map.Entry<String, Object> e : norm.entrySet()) {
+            String k = e.getKey();
+            if (k.equals("mig3")) continue;
+            Object v = e.getValue();
+            if (v == null) ed.remove(k);
+            else copy(ed, k, v);
         }
         for (String k : all.keySet()) {
             if (!k.startsWith("a:")) continue;
@@ -110,7 +112,7 @@ final class Ui {
             if (n.startsWith(pre) && !all.containsKey(nk)) copy(ed, nk, all.get(k));
             ed.remove(k);
         }
-        ed.putBoolean("glob2", true).apply();
+        ed.putBoolean("glob2", true).putBoolean("mig3", true).apply();
     }
 
     static boolean tablet(Context c) { return c.getResources().getConfiguration().smallestScreenWidthDp >= 600; }
