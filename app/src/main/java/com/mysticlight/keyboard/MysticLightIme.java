@@ -1344,6 +1344,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         applyHead();
         kv.setHints(cfg.getBoolean(P() + "hintnum", false), cfg.getBoolean(P() + "hintsym", false));
         kv.setHintDia(cfg.getBoolean(P() + "hintdia", true));
+        Layouts.curOverride = cfg.getString("currency", "");
         kv.setLine(cfg.getBoolean("trail", true));
         kv.setLogo(cfg.getBoolean("logo", false));
         String mp = cfg.getString("micpos", "top");

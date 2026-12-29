@@ -2,6 +2,7 @@ package com.mysticlight.keyboard;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.Context;
 import android.app.Dialog;
 import android.content.ComponentName;
 import android.content.Intent;
@@ -435,6 +436,7 @@ public final class SettingsActivity extends Activity {
         row(c1, slider(t("Закругление клавиатуры"), p + "panelround", 18, 0, 32, " dp"));
         row(c1, slider(t("Нижний отступ"), p + "botpad", 0, 0, 40, " dp"));
         row(c1, segment(t("Клавиша точки"), p + "dotpos", "right", null, "right", t("Обычная"), "beforecomma", t("Слева от запятой"), "left", t("Справа от запятой")));
+        row(c1, segment(t("Валюта"), "currency", "", null, "", t("Авто"), "$", "$", "₹", "₹", "€", "€", "£", "£"));
         row(c1, slider(t("Размер шрифта"), p + "font", 100, 70, 140, " %"));
         row(c1, fontRow(t("Шрифт клавиатуры"), p + "kfont", null));
         row(c1, toggle(t("Жирный шрифт"), null, p + "bold", false, null));
@@ -952,6 +954,37 @@ public final class SettingsActivity extends Activity {
         legalItem(cLaw, t("Сторонние компоненты и словари"), Legal.NOTICES_EN);
         legalItem(cLaw, t("Лицензия Apache 2.0"), Legal.APACHE);
         content.addView(cLaw);
+    }
+
+    private final class SearchFabView extends View {
+        private final Paint sp = new Paint(Paint.ANTI_ALIAS_FLAG), sf = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private android.graphics.Shader glass;
+        SearchFabView(Context c) { super(c); }
+        @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
+            super.onSizeChanged(w, h, ow, oh);
+            float discR = Math.min(w, h) / 2f - px(2);
+            glass = new android.graphics.LinearGradient(w / 2f, h / 2f - discR, w / 2f, h / 2f + discR,
+                    Color.argb(64, 255, 255, 255), Theme.fade(accent, 0.16f), android.graphics.Shader.TileMode.CLAMP);
+        }
+        @Override protected void onDraw(Canvas cv) {
+            float w = getWidth(), h = getHeight(), cx = w / 2f, cy = h / 2f;
+            float discR = Math.min(w, h) / 2f - px(2);
+            sf.setStyle(Paint.Style.FILL);
+            sf.setShader(glass);
+            cv.drawCircle(cx, cy, discR, sf);
+            sf.setShader(null);
+            sp.setStyle(Paint.Style.STROKE);
+            sp.setStrokeWidth(px(1));
+            sp.setColor(Theme.fade(accent, 0.30f));
+            cv.drawCircle(cx, cy, discR - px(0.5f), sp);
+            float lr = discR * 0.44f, lx = cx - discR * 0.10f, ly = cy - discR * 0.10f;
+            sp.setStrokeWidth(px(2.1f));
+            sp.setStrokeCap(Paint.Cap.ROUND);
+            sp.setStrokeJoin(Paint.Join.ROUND);
+            sp.setColor(accent);
+            cv.drawCircle(lx, ly, lr, sp);
+            cv.drawLine(lx + lr * 0.72f, ly + lr * 0.72f, lx + lr * 1.30f, ly + lr * 1.30f, sp);
+        }
     }
 
     private void legalItem(LinearLayout card, final String title, final int res) {
@@ -1594,6 +1627,7 @@ public final class SettingsActivity extends Activity {
             case "clip_days": if (i) ed.putInt(k, clampInt(x, 1, 30)); return;
             case "voice_engine": if (s && x.getString("v").matches("[\\w.$]*/?[\\w.$]*")) ed.putString(k, x.getString("v")); return;
             case "clip_swipedir": if (s && in(x.getString("v"), "l", "r")) ed.putString(k, x.getString("v")); return;
+            case "currency": if (s && in(x.getString("v"), "", "₹", "$", "€", "£")) ed.putString(k, x.getString("v")); return;
             case "swipe": case "trail": case "autocorrect": case "autocaps": case "autoperiod": case "autospace": case "clip": case "clipright": case "clippin": case "spacecursor": case "langswipe": case "clearall": case "haptic": case "sound": case "delslide":
                 if (b) ed.putBoolean(k, x.getBoolean("v")); return;
             case "soundvol2": if (i) ed.putInt(k, clampInt(x, 0, 100)); return;
@@ -1661,16 +1695,13 @@ public final class SettingsActivity extends Activity {
         LinearLayout r = new LinearLayout(this);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.addView(tv, new LinearLayout.LayoutParams(0, WRAP, 1f));
-        View b = new View(this) {
-            private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-            @Override protected void onDraw(Canvas c) {
-                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(px(2)); p.setStrokeCap(Paint.Cap.ROUND);
-                Icons.search(c, p, getWidth() / 2f, getHeight() / 2f, px(1), text);
-            }
-        };
-        b.setContentDescription(t("Поиск"));
-        pressableRound(b, Color.TRANSPARENT, Theme.fade(accent, 0.14f), 24, v -> openSearch());
-        r.addView(b, new LinearLayout.LayoutParams(px(48), px(48)));
+        SearchFabView b = new SearchFabView(this);
+        b.setContentDescription(t("Поиск настроек"));
+        b.setOnClickListener(v -> openSearch());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(36), px(36));
+        lp.rightMargin = px(8);
+        lp.leftMargin = px(8);
+        r.addView(b, lp);
         return r;
     }
 
@@ -1725,7 +1756,7 @@ public final class SettingsActivity extends Activity {
 
     private void openSearch() {
         if (sIndex == null) buildIndex();
-        final Dlg d = dlg().setTitle(t("Поиск"));
+        final Dlg d = dlg().setTitle(t("Поиск настроек"));
         final EditText q = field(t("Поиск"), false);
         final LinearLayout res = new LinearLayout(this);
         res.setOrientation(LinearLayout.VERTICAL);

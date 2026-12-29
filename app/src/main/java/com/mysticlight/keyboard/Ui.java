@@ -15,7 +15,7 @@ final class Ui {
             "theme", "height", "panelround", "botpad", "font", "bold", "keyPct", "panelPct", "panelHue", "panelInt", "keyHue", "keyInt", "round", "keybg", "padw", "padh", "popup", "digits", "hintnum", "hintsym", "hintdia", "words", "toolsauto", "mic", "menuswap", "langkey", "globe", "commakey", "bottombar", "swapicons", "blur", "blurDp", "logo", "micpos", "kfont",
             "neon_shift", "neon_tab", "neon_enter", "neon_space", "neon_page", "neon_comma", "neon_period", "neon_back",
             "bd_shift", "bd_tab", "bd_enter", "bd_space", "bd_page", "bd_comma", "bd_period", "bd_back", "bd_other", "bd_all",
-            "sym_all", "sym_hint", "sym_page", "neon_glow", "neon_bw", "neon_sign"};
+            "sym_all", "sym_hint", "sym_page", "neon_glow", "neon_bw", "neon_sign", "currency"};
 
     static final String[] NEON_IDS = {"shift", "tab", "enter", "space", "page", "comma", "period", "back"};
 

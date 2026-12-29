@@ -118,6 +118,7 @@ abstract class BoardView extends View implements Board {
             int pos = n[rr]++;
             String h = KeyPlan.hint(rr, pos, numRow, hintNum, hintSym);
             if (h == null) continue;
+            if (h.length() == 1 && KeyPlan.CUR_CHARS.indexOf(h.charAt(0)) >= 0) h = Layouts.currency(lay);
             any[rr] = true;
             String extra = rr == 0 && !numRow && hintNum && hintSym ? KeyPlan.topSym(pos) : null;
             k.hint = h; k.hint2 = extra;
