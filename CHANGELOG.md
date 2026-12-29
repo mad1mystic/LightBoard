@@ -15,7 +15,7 @@
 ### Restored / repaired features
 - Resize screen with edge handles, centre move, Reset, Done, defaults and toolbar; one-hand rail placement (BUG-1) and >=40 dp rail.
 - Clipboard search/paste banner, app strip, settings search/currency/neon/About, old preferences/backups and app overrides migrate; period key position, auto-pair, vibration, long-press and sound behavior restored.
-- Release APK from CI: 459,777 bytes (under the 500,000-byte target).
+- Release APK from CI: 459,780 bytes (under the 500,000-byte target).
 
 ## MysticLight 1.7.9-75 (versionCode 85)
 
