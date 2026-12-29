@@ -12,7 +12,8 @@
 
 ## Project facts
 - App: MysticLight keyboard, `com.mysticlight.keyboard`, fork of `anlocky/LightBoard`.
-- Current version: 1.7.9-23 (versionCode 33).
+- Current version: 1.8.1 (versionCode 101) on branch `repair-1.8.1`.
+- Part 5 Karui is implemented: `design=karui`, `Theme.KARUI_PALETTES` (Gruvbox, Everforest, Tokyo Night, Catppuccin, Nord, Dracula), `Ui.designId`, `karui_palette`, square/flat settings via `Ui.karui`, and keyboard monospace/round=0/no blur via `MysticLightIme`. OLD prefs without an explicit design migrate to Karui.
 - CI: `.github/workflows/ci.yml` builds `mysticlight-debug-apk` on push to `main`; `release.yml` builds signed releases on `v*` tags.
 - Notes and patch archive live in `notes/`.
 - One-hand rail buttons live in `SideBar.java` (`HANDLE_FREE` = resize, `HANDLE_NORMAL` = reset width).

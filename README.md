@@ -2,7 +2,7 @@
 
 **Screenshots:** https://drive.google.com/drive/folders/19qA0W0ss2sixZEYYyWG34ktCT-dyHhoT?usp=sharing
 
-A lightweight, private keyboard for Android. Two designs (Material and an iOS-style Cupertino), swipe typing, smart suggestions from dictionaries you build yourself, an encrypted clipboard history and a small, fast, battery-friendly core.
+A lightweight, private keyboard for Android. Three designs (Material, an iOS-style Cupertino and Karui), swipe typing, smart suggestions from dictionaries you build yourself, an encrypted clipboard history and a small, fast, battery-friendly core.
 
 - **No internet permission.** No analytics, no ads, no tracking.
 - **Encrypted local data.** Clipboard history and learned words are sealed with a key held in the Android Keystore.
@@ -24,8 +24,8 @@ A lightweight, private keyboard for Android. Two designs (Material and an iOS-st
 - Voice input and an emoji panel with recent emoji
 
 **Design**
-- Material and Cupertino designs, light, dark and automatic themes, Material colour schemes
-- Optional background blur (Cupertino, Android 12+), key height, keyboard width, rounding, font size, bold font option
+- Material and Cupertino designs plus Karui: square corners, flat thin-bordered surfaces, monospace text, one accent, six palettes (Gruvbox, Everforest, Tokyo Night, Catppuccin, Nord, Dracula), no blur/shadows, and neon on top. Light/dark follows the Theme setting.
+- Optional background blur (Cupertino, Android 12+), key height, keyboard width, rounding, font size, bold font option. Karui is monospace and ignores rounding/blur/shadows; Material and Cupertino keep their own styling.
 - Keyboard width from 50% to 100% (centred, affects keys and panels) directly below the height slider
 - Reset buttons appear next to the height and width sliders as soon as their value changes
 - Circular search button in Settings to find any option and jump to its tab
