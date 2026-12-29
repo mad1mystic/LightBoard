@@ -426,13 +426,14 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             navFill.setBackgroundColor(activeTheme().panelBot);
             return;
         }
+        boolean karuiBg = designKarui();
         if (bgView == null) {
             bgView = new android.widget.ImageView(this);
             bgView.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
             bgView.setClipToOutline(true);
             bgView.setOutlineProvider(new android.view.ViewOutlineProvider() {
                 @Override public void getOutline(View v, android.graphics.Outline o) {
-                    float r = Ui.panelR * dn();
+                    float r = (karuiBg ? 0f : Ui.panelR) * dn();
                     o.setRoundRect(0, 0, v.getWidth(), v.getHeight() + (floating ? 0 : (int) r), r);
                 }
             });
@@ -445,7 +446,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             bgLoaded = ts;
         }
         if (Build.VERSION.SDK_INT >= 31) {
-            float r = cfg.getInt("bg_blur", material ? 0 : 8) * dn();
+            float r = karuiBg ? 0f : cfg.getInt("bg_blur", material ? 0 : 8) * dn();
             bgView.setRenderEffect(r > 0f ? android.graphics.RenderEffect.createBlurEffect(r, r, android.graphics.Shader.TileMode.CLAMP) : null);
         }
         bgView.invalidateOutline();
@@ -590,7 +591,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         inputRoot.setAlpha(1f);
         if (floating) moveFloat(state.getFloat("flx", 0f), state.getFloat("fly", 0f));
         else { inputRoot.setTranslationX(0f); inputRoot.setTranslationY(0f); }
-        if (blur != null) blur.setWanted(!floating && cfg.getBoolean("blur", !material), cfg.getInt("blurDp", 20));
+        if (blur != null) blur.setWanted(!floating && !designKarui() && cfg.getBoolean("blur", !material), cfg.getInt("blurDp", 20));
         ohApplied = -1;
         applyOneHand(false);
         if (bgView != null) bgView.invalidateOutline();
@@ -822,6 +823,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
 
     @Override public View onCreateInputView() {
         L10n.set(cfg != null ? cfg.getString("app_lang", "auto") : getSharedPreferences("lb", MODE_PRIVATE).getString("app_lang", "auto"));
+        Ui.karui = designKarui();
         material = designMaterial();
         newBoard();
         if (Build.VERSION.SDK_INT >= 31) {
@@ -1028,9 +1030,13 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         schedule();
     }
 
-    private boolean designMaterial() {
-        try { return !Ui.cupertinoId(cfg.getString("design", "material")); } catch (ClassCastException e) { return true; }
+    private String designNow() {
+        try { return Ui.designId(cfg.getString("design", "karui")); } catch (ClassCastException e) { return "karui"; }
     }
+
+    private boolean designKarui() { return "karui".equals(designNow()); }
+
+    private boolean designMaterial() { return !"cupertino".equals(designNow()); }
 
     private Theme activeTheme() { return material ? gtheme : theme; }
 
@@ -1143,8 +1149,10 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     private void applyTheme() {
         if (kv == null) return;
         boolean changed;
+        boolean karui = designKarui();
         int pp = cfg.getInt("panelPct", Ui.defPanelPct(material)), kp = cfg.getInt("keyPct", 100);
-        if (material) changed = gtheme.setMaterial(this, darkNow, schemeNow(), colorOf(0), colorOf(1), colorOf(2), colorOf(3), pp, kp);
+        if (karui) changed = gtheme.setKarui(darkNow, cfg.getString("karui_palette", "gruvbox"), 100, kp);
+        else if ("material".equals(designNow())) changed = gtheme.setMaterial(this, darkNow, schemeNow(), colorOf(0), colorOf(1), colorOf(2), colorOf(3), pp, kp);
         else changed = theme.set(darkNow, blurNow, pp, colorOf(0), colorOf(1), colorOf(2), colorOf(3), kp);
         boolean neon = false;
         for (int i = 0; i < Theme.NEON_KINDS; i++) {
@@ -1212,6 +1220,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         curPkg = pkg;
         cfg = pkg != null && cfgBase.contains("a:" + pkg + ":_") ? new Scoped(cfgBase, "a:" + pkg + ":", false) : cfgBase;
         ei = info;
+        Ui.karui = designKarui();
         L10n.set(cfg.getString("app_lang", "auto"));
         boolean wantG = designMaterial();
         if (kv != null && wantG != material) swapBoard(wantG);
@@ -1247,7 +1256,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         boolean sysDark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         String tp = cfg.getString(P() + "theme", "auto");
         darkNow = tp.equals("dark") || (tp.equals("auto") && sysDark);
-        if (blur != null) blur.setWanted(!floating && cfg.getBoolean("blur", !material), cfg.getInt("blurDp", 20));
+        if (blur != null) blur.setWanted(!floating && !designKarui() && cfg.getBoolean("blur", !material), cfg.getInt("blurDp", 20));
         applyTheme();
         applyNavBar(darkNow);
 
@@ -1296,7 +1305,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         kv.setBottomPad(cfg.getInt(P() + "botpad", 0));
         kv.setFontScale(cfg.getInt(P() + "font", 100) / 100f);
         kv.setBold(cfg.getBoolean(P() + "bold", false));
-        kv.setFontFamily(cfg.getString(P() + "kfont", "sans-serif"));
+        kv.setFontFamily(designKarui() ? "monospace" : cfg.getString(P() + "kfont", "sans-serif"));
 
         int cls = info.inputType & InputType.TYPE_MASK_CLASS, var = info.inputType & InputType.TYPE_MASK_VARIATION;
         boolean numeric = cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_PHONE || cls == InputType.TYPE_CLASS_DATETIME;
@@ -1346,8 +1355,9 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         else if (cls == InputType.TYPE_CLASS_NUMBER) npad = (info.inputType & (InputType.TYPE_NUMBER_FLAG_DECIMAL | InputType.TYPE_NUMBER_FLAG_SIGNED)) == 0 ? 1 : 4;
         kv.setNumpad(npad);
         kv.setTablet(getResources().getConfiguration().smallestScreenWidthDp >= 600);
-        kv.setRound(cfg.getInt(P() + "round", Ui.defRound(this, !material)));
-        Ui.panelR = Math.max(0, Math.min(32, cfg.getInt("panelround", 18)));
+        boolean karuiUi = designKarui();
+        kv.setRound(karuiUi ? 0 : cfg.getInt(P() + "round", Ui.defRound(this, !material)));
+        Ui.panelR = karuiUi ? 0f : Math.max(0, Math.min(32, cfg.getInt("panelround", 18)));
         if (kvView != null) kvView.invalidate();
         if (blur != null) blur.refresh();
         numRowOn = showDigits && !numeric;

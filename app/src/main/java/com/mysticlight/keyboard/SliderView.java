@@ -63,26 +63,33 @@ final class SliderView extends View {
         if (hue) {
             paint.setShader(rainbow);
             rf.set(l, cy - th / 2f, r, cy + th / 2f);
-            c.drawRoundRect(rf, rad, rad, paint);
+            if (Ui.karui) c.drawRect(rf, paint);
+            else c.drawRoundRect(rf, rad, rad, paint);
             paint.setShader(null);
             float cr = (drag ? 14f : 12f) * den;
             paint.setColor(Color.WHITE);
-            c.drawCircle(x, cy, cr, paint);
+            if (Ui.karui) c.drawRect(x - cr, cy - cr, x + cr, cy + cr, paint);
+            else c.drawCircle(x, cy, cr, paint);
             paint.setColor(Theme.hueColor(value));
-            c.drawCircle(x, cy, cr - 3 * den, paint);
+            if (Ui.karui) c.drawRect(x - cr + 3 * den, cy - cr + 3 * den, x + cr - 3 * den, cy + cr - 3 * den, paint);
+            else c.drawCircle(x, cy, cr - 3 * den, paint);
             return;
         }
         if (x - gap > l + 1) {
             paint.setColor(accent);
             rf.set(l, cy - th / 2f, x - gap, cy + th / 2f);
-            c.drawRoundRect(rf, rad, rad, paint);
-            rf.set(x - gap - rad * 1.2f, cy - th / 2f, x - gap, cy + th / 2f); c.drawRoundRect(rf, inner, inner, paint);
+            if (Ui.karui) c.drawRect(rf, paint);
+            else c.drawRoundRect(rf, rad, rad, paint);
+            rf.set(x - gap - rad * 1.2f, cy - th / 2f, x - gap, cy + th / 2f);
+            if (Ui.karui) c.drawRect(rf, paint); else c.drawRoundRect(rf, inner, inner, paint);
         }
         if (x + gap < r - 1) {
             paint.setColor(inactive);
             rf.set(x + gap, cy - th / 2f, r, cy + th / 2f);
-            c.drawRoundRect(rf, rad, rad, paint);
-            rf.set(x + gap, cy - th / 2f, x + gap + rad * 1.2f, cy + th / 2f); c.drawRoundRect(rf, inner, inner, paint);
+            if (Ui.karui) c.drawRect(rf, paint);
+            else c.drawRoundRect(rf, rad, rad, paint);
+            rf.set(x + gap, cy - th / 2f, x + gap + rad * 1.2f, cy + th / 2f);
+            if (Ui.karui) c.drawRect(rf, paint); else c.drawRoundRect(rf, inner, inner, paint);
         }
         if (def != Integer.MIN_VALUE && def != value && def >= min && def <= max) {
             float dx = Math.max(l + 4 * den, Math.min(r - 4 * den, l + (def - min) / (float) Math.max(1, max - min) * (r - l)));
@@ -94,7 +101,8 @@ final class SliderView extends View {
         paint.setColor(accent);
         float hw = (drag ? 3f : 4f) * den, hh = 40 * den / 2f;
         rf.set(x - hw / 2f - (drag ? 0.5f * den : 0f), cy - hh, x + hw / 2f + (drag ? 0.5f * den : 0f), cy + hh);
-        c.drawRoundRect(rf, hw, hw, paint);
+        if (Ui.karui) c.drawRect(rf, paint);
+        else c.drawRoundRect(rf, hw, hw, paint);
     }
 
     private void update(float x) {

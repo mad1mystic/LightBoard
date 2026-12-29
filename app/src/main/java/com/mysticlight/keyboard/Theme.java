@@ -7,7 +7,8 @@ import android.os.Build;
 final class Theme {
     static final int ACCENT = Color.rgb(0, 122, 255), ACCENT_DOWN = Color.rgb(0, 98, 214);
 
-    boolean dark, blur;
+    boolean dark, blur, karui;
+    String karuiPalette = "gruvbox";
     int panelPct = 60, keyPct = 100;
     int key, keyDown, spec, specDown, space, text, muted, div, shadow, pop, panelTop, panelBot;
     int accent = ACCENT, onAccent = Color.WHITE;
@@ -21,8 +22,8 @@ final class Theme {
     boolean set(boolean dark, boolean blur, int panelPct) { return set(dark, blur, panelPct, 0, 0, 0, 0, 100); }
 
     boolean set(boolean dark, boolean blur, int panelPct, int pHue, int pInt, int kHue, int kInt, int keyPct) {
-        if (this.dark == dark && this.blur == blur && this.panelPct == panelPct && this.keyPct == keyPct && panelHue == pHue && panelInt == pInt && keyHue == kHue && keyInt == kInt) return false;
-        this.dark = dark; this.blur = blur; this.panelPct = panelPct; this.keyPct = keyPct;
+        if (!this.karui && this.dark == dark && this.blur == blur && this.panelPct == panelPct && this.keyPct == keyPct && panelHue == pHue && panelInt == pInt && keyHue == kHue && keyInt == kInt) return false;
+        this.dark = dark; this.blur = blur; this.karui = false; this.panelPct = panelPct; this.keyPct = keyPct;
         panelHue = pHue; panelInt = pInt; keyHue = kHue; keyInt = kInt;
         update();
         return true;
@@ -195,11 +196,51 @@ final class Theme {
         if (t <= 0f) return a;
         if (t >= 1f) return b;
         float u = 1f - t;
-        return Color.argb((int) (Color.alpha(a) * u + Color.alpha(b) * t), (int) (Color.red(a) * u + Color.red(b) * t),
-                (int) (Color.green(a) * u + Color.green(b) * t), (int) (Color.blue(a) * u + Color.blue(b) * t));
+        int aa = (a >>> 24) & 255, ar = (a >>> 16) & 255, ag = (a >>> 8) & 255, ab = a & 255;
+        int ba = (b >>> 24) & 255, br = (b >>> 16) & 255, bg = (b >>> 8) & 255, bb = b & 255;
+        int ca = Math.round(aa * u + ba * t), cr = Math.round(ar * u + br * t), cg = Math.round(ag * u + bg * t), cb = Math.round(ab * u + bb * t);
+        return (ca << 24) | (cr << 16) | (cg << 8) | cb;
     }
 
     static final String[] SCHEMES = {"auto", "blue", "green", "purple", "red", "orange", "teal", "yellow", "pink", "indigo", "cyan", "lime", "brown", "grey"};
+
+    static final String[] KARUI_PALETTES = {"gruvbox", "everforest", "tokyo_night", "catppuccin", "nord", "dracula"};
+    static final String[] KARUI_NAMES = {"Gruvbox", "Everforest", "Tokyo Night", "Catppuccin", "Nord", "Dracula"};
+
+    private static final int[][] KARUI_DARK = {
+        {0xFF282828, 0xFF3C3836, 0xFF504945, 0xFFEBDBB2, 0xFFA89984, 0xFF665C54, 0xFFFE8019},
+        {0xFF2D353B, 0xFF343F44, 0xFF3D484D, 0xFFD3C6AA, 0xFF859289, 0xFF475258, 0xFFA7C080},
+        {0xFF1A1B26, 0xFF24283B, 0xFF292E42, 0xFFC0CAF5, 0xFF565F89, 0xFF3B4261, 0xFF7AA2F7},
+        {0xFF1E1E2E, 0xFF313244, 0xFF45475A, 0xFFCDD6F4, 0xFFA6ADC8, 0xFF585B70, 0xFFCBA6F7},
+        {0xFF2E3440, 0xFF3B4252, 0xFF434C5E, 0xFFECEFF4, 0xFFD8DEE9, 0xFF4C566A, 0xFF88C0D0},
+        {0xFF282A36, 0xFF343746, 0xFF44475A, 0xFFF8F8F2, 0xFFA4A8B8, 0xFF6272A4, 0xFFBD93F9}
+    };
+
+    private static final int[][] KARUI_LIGHT = {
+        {0xFFFBF1C7, 0xFFF2E5BC, 0xFFEBDBB2, 0xFF3C3836, 0xFF7C6F64, 0xFFBDAE93, 0xFFAF3A03},
+        {0xFFFDF6E3, 0xFFF4F0D9, 0xFFEFEBD4, 0xFF5C6A72, 0xFF829181, 0xFFD8D3BA, 0xFF8DA101},
+        {0xFFE1E2E7, 0xFFD0D5E3, 0xFFC4C8DA, 0xFF3760BF, 0xFF6172B0, 0xFFA8AECB, 0xFF2E7DE9},
+        {0xFFEFF1F5, 0xFFE6E9EF, 0xFFCCD0DA, 0xFF4C4F69, 0xFF6C6F85, 0xFFBCC0CC, 0xFF8839EF},
+        {0xFFECEFF4, 0xFFE5E9F0, 0xFFD8DEE9, 0xFF2E3440, 0xFF4C566A, 0xFFB8C0CC, 0xFF5E81AC},
+        {0xFFFFFBEB, 0xFFF5F0E1, 0xFFEBE5D4, 0xFF1F1F1F, 0xFF6C664B, 0xFFCFC9B8, 0xFF644AC9}
+    };
+
+    static int karuiIndex(String palette) {
+        if (palette != null) for (int i = 0; i < KARUI_PALETTES.length; i++) if (KARUI_PALETTES[i].equals(palette)) return i;
+        return 0;
+    }
+
+    static boolean isKaruiPalette(String p) {
+        if (p == null) return false;
+        for (String x : KARUI_PALETTES) if (x.equals(p)) return true;
+        return false;
+    }
+
+    static int karuiColor(String palette, boolean dark, int role) {
+        int idx = karuiIndex(palette);
+        int[] row = dark ? KARUI_DARK[idx] : KARUI_LIGHT[idx];
+        return row[Math.max(0, Math.min(row.length - 1, role))];
+    }
 
     static int seedOf(String s) {
         switch (s == null ? "auto" : s) {
@@ -222,11 +263,29 @@ final class Theme {
 
     boolean setMaterial(Context c, boolean dark, String scheme) { return setMaterial(c, dark, scheme, 0, 0, 0, 0, 100, 100); }
 
-    private int sig() { return java.util.Arrays.hashCode(new int[]{dark ? 1 : 0, panelPct, keyPct, panelTop, panelBot, key, spec, text, muted, div, accent, onAccent, panelHue, panelInt, keyHue, keyInt}); }
+    private int sig() { return java.util.Arrays.hashCode(new int[]{karui ? 1 : 0, dark ? 1 : 0, panelPct, keyPct, panelTop, panelBot, key, spec, text, muted, div, accent, onAccent, panelHue, panelInt, keyHue, keyInt}); }
+
+    boolean setKarui(boolean dark, String palette, int panelPct, int keyPct) {
+        int h0 = sig();
+        String pal = isKaruiPalette(palette) ? palette : KARUI_PALETTES[0];
+        this.karui = true; this.karuiPalette = pal;
+        this.dark = dark; this.blur = false; this.panelPct = panelPct; this.keyPct = keyPct;
+        int bgC = karuiColor(pal, dark, 0), keyC = karuiColor(pal, dark, 1), specC = karuiColor(pal, dark, 2);
+        int txt = karuiColor(pal, dark, 3), mut = karuiColor(pal, dark, 4), dv = karuiColor(pal, dark, 5), acc = karuiColor(pal, dark, 6);
+        panelTop = panelBot = bgC; key = keyC; space = keyC; spec = specC;
+        keyDown = mix(keyC, txt, 0.14f); specDown = mix(specC, txt, 0.14f);
+        text = txt; muted = mut; div = dv; shadow = 0; pop = keyC;
+        accent = acc; onAccent = light(acc) ? DARK_TEXT : LIGHT_TEXT;
+        keyText = txt; keyMuted = mut;
+        panelHue = 0; panelInt = 0; keyHue = 0; keyInt = 0;
+        if (panelPct < 100) { panelTop = fade(panelTop, panelPct / 100f); panelBot = fade(panelBot, panelPct / 100f); }
+        fadeKeys();
+        return sig() != h0;
+    }
 
     boolean setMaterial(Context c, boolean dark, String scheme, int pHue, int pInt, int kHue, int kInt, int panelPct, int keyPct) {
         int h0 = sig();
-        this.dark = dark; this.blur = false; this.panelPct = panelPct; this.keyPct = keyPct;
+        this.dark = dark; this.blur = false; this.karui = false; this.panelPct = panelPct; this.keyPct = keyPct;
         int panel, keyC, specC, txt, mut, dv, acc, onAcc;
         if (dark) {
             panel = Color.rgb(27, 28, 32); keyC = Color.rgb(52, 54, 59); specC = Color.rgb(68, 71, 78);

@@ -50,7 +50,8 @@ final class NavBarView extends View {
         paint.setColor(indicator);
         float y = top + pos * step;
         rf.set(10 * den, y, w - 10 * den, y + ih);
-        c.drawRoundRect(rf, ih / 2f, ih / 2f, paint);
+        if (Ui.karui) c.drawRect(rf, paint);
+        else c.drawRoundRect(rf, ih / 2f, ih / 2f, paint);
         for (int i = 0; i < labels.length; i++) {
             float cy = top + i * step + ih / 2f, cx = 36 * den, s = i == sel ? 0.85f + 0.15f * Anim.back(bounce) : 1f;
             int col = i == sel ? text : muted;
@@ -84,7 +85,8 @@ final class NavBarView extends View {
         float icx = (pos + 0.5f) * cell, iw = 32 * den * stretch;
         paint.setColor(indicator);
         rf.set(icx - iw, iy - 16 * den, icx + iw, iy + 16 * den);
-        c.drawRoundRect(rf, 16 * den, 16 * den, paint);
+        if (Ui.karui) c.drawRect(rf, paint);
+        else c.drawRoundRect(rf, 16 * den, 16 * den, paint);
         for (int i = 0; i < labels.length; i++) {
             float cx = (i + 0.5f) * cell, on = i == sel ? 1f : 0f;
             float s = i == sel ? 0.85f + 0.15f * Anim.back(bounce) : 1f;
@@ -119,14 +121,16 @@ final class NavBarView extends View {
                 break;
             case 2:
                 rf.set(cx - 10 * u, cy - 6.5f * u, cx + 10 * u, cy + 6.5f * u);
-                c.drawRoundRect(rf, 3 * u, 3 * u, paint);
+                if (Ui.karui) c.drawRect(rf, paint);
+                else c.drawRoundRect(rf, 3 * u, 3 * u, paint);
                 paint.setStyle(Paint.Style.FILL);
                 for (int k = 0; k < 3; k++) { c.drawCircle(cx - 5 * u + k * 5 * u, cy - 2 * u, 1.1f * u, paint); }
                 c.drawRect(cx - 5 * u, cy + 1.5f * u, cx + 5 * u, cy + 3 * u, paint);
                 break;
             case 3:
                 rf.set(cx - 8 * u, cy - 9 * u, cx + 8 * u, cy + 9 * u);
-                c.drawRoundRect(rf, 3 * u, 3 * u, paint);
+                if (Ui.karui) c.drawRect(rf, paint);
+                else c.drawRoundRect(rf, 3 * u, 3 * u, paint);
                 c.drawLine(cx - 4 * u, cy - 9 * u, cx - 4 * u, cy + 9 * u, paint);
                 c.drawLine(cx - 1 * u, cy - 3 * u, cx + 4.5f * u, cy - 3 * u, paint);
                 c.drawLine(cx - 1 * u, cy + 1 * u, cx + 4.5f * u, cy + 1 * u, paint);

@@ -85,6 +85,8 @@ final class EmojiView extends View {
         pSmall.setTextAlign(Paint.Align.CENTER);
         pSmall.setTextSize(20 * den);
         pTitle.setTextSize(12 * den); pTitle.setTypeface(Ui.kBold()); pTitle.setLetterSpacing(0.04f);
+        pEmoji.setTypeface(Ui.tf(Ui.karui ? "monospace" : Ui.kFont, android.graphics.Typeface.NORMAL));
+        pSmall.setTypeface(Ui.tf(Ui.karui ? "monospace" : Ui.kFont, android.graphics.Typeface.NORMAL));
         pStroke.setStyle(Paint.Style.STROKE); pStroke.setStrokeWidth(1.6f * den);
         pStroke.setStrokeCap(Paint.Cap.ROUND); pStroke.setStrokeJoin(Paint.Join.ROUND);
         Paint.FontMetrics f = pSmall.getFontMetrics(); offSmall = -(f.ascent + f.descent) / 2f;
@@ -152,7 +154,7 @@ final class EmojiView extends View {
         float left = x + (SIDE * den - x) * m, right = x + w + (sEnd - x - w) * m, low = bot + (sH - 5 * den - bot) * m;
         gifRect.set(x, top, x + w, bot);
         pFill.setColor(th.spec);
-        float round = Math.min(14 * den + (1f - m) * 8 * den, (low - top) / 2f);
+        float round = Ui.karui ? 0f : Math.min(14 * den + (1f - m) * 8 * den, (low - top) / 2f);
         c.drawRoundRect(left, top, right, low, round, round, pFill);
         float goal = gifs ? 1f : 0f;
         boolean moving = Math.abs(tabPos - goal) > 0.003f;
@@ -161,7 +163,8 @@ final class EmojiView extends View {
         if (fade <= 0f) return moving;
         float r = (bot - top) / 2f, stretch = Math.min(0.12f, Math.abs(goal - tabPos) * 0.1f) * half, at = x + pad + tabPos * half;
         pFill.setColor(Theme.fade(th.accent, fade));
-        c.drawRoundRect(at - stretch, top + pad, at + half + stretch, bot - pad, r - pad, r - pad, pFill);
+        if (Ui.karui) c.drawRect(at - stretch, top + pad, at + half + stretch, bot - pad, pFill);
+        else c.drawRoundRect(at - stretch, top + pad, at + half + stretch, bot - pad, r - pad, r - pad, pFill);
         pTab.setTypeface(Ui.tf("sans-serif".equals(Ui.kFont) ? "sans-serif-medium" : Ui.kFont, android.graphics.Typeface.NORMAL));
         pTab.setTextSize(13 * den);
         String emojiName = L10n.t("Смайлы");
@@ -208,7 +211,8 @@ final class EmojiView extends View {
             if (b != null) c.drawBitmap(b, null, gifRect, pEmoji);
             else {
                 pFill.setColor(th.spec);
-                c.drawRoundRect(gifRect, 8 * den, 8 * den, pFill);
+                if (Ui.karui) c.drawRect(gifRect, pFill);
+                else c.drawRoundRect(gifRect, 8 * den, 8 * den, pFill);
             }
         }
     }
@@ -370,7 +374,8 @@ final class EmojiView extends View {
         float by = barTop + (H - barTop) * 0.46f;
         float w = 50 * den, hh = 34 * den;
         pFill.setColor(barItem == -1 && barDown ? th.specDown : th.spec);
-        c.drawRoundRect(8 * den, by - hh / 2f, 8 * den + w, by + hh / 2f, 7 * den, 7 * den, pFill);
+        if (Ui.karui) c.drawRect(8 * den, by - hh / 2f, 8 * den + w, by + hh / 2f, pFill);
+        else c.drawRoundRect(8 * den, by - hh / 2f, 8 * den + w, by + hh / 2f, 7 * den, 7 * den, pFill);
         pSmall.setColor(th.keyText); pSmall.setTextSize(15 * den);
         float o15 = offSmall * 15f / 20f;
         c.drawText("ABC", 8 * den + w / 2f, by + o15, pSmall);
@@ -378,13 +383,15 @@ final class EmojiView extends View {
 
         float rx = W - 8 * den - w;
         pFill.setColor(barItem == 1000 && barDown ? th.specDown : th.spec);
-        c.drawRoundRect(rx, by - hh / 2f, rx + w, by + hh / 2f, 7 * den, 7 * den, pFill);
+        if (Ui.karui) c.drawRect(rx, by - hh / 2f, rx + w, by + hh / 2f, pFill);
+        else c.drawRoundRect(rx, by - hh / 2f, rx + w, by + hh / 2f, 7 * den, 7 * den, pFill);
         Icons.back(c, path, pStroke, rx + w / 2f, by, den, th.keyText);
 
         if (!gifs && hlX >= 0f) {
             float pw = names.length > 1 ? Math.min(16 * den, (iconX(1) - iconX(0)) / 2f - 0.5f * den) : 16 * den;
             pFill.setColor(Theme.fade(th.text, 0.22f));
-            c.drawRoundRect(hlX - pw, by - 15 * den, hlX + pw, by + 15 * den, 15 * den, 15 * den, pFill);
+            if (Ui.karui) c.drawRect(hlX - pw, by - 15 * den, hlX + pw, by + 15 * den, pFill);
+            else c.drawRoundRect(hlX - pw, by - 15 * den, hlX + pw, by + 15 * den, 15 * den, 15 * den, pFill);
         }
         for (int i = 0; !gifs && i < icons.length; i++) {
             pSmall.setAlpha(i == sec ? 255 : 150);
@@ -462,7 +469,8 @@ final class EmojiView extends View {
     private void searchBtn(Canvas c, float cx, float cy, float w, float h, boolean bg) {
         if (bg) {
             pFill.setColor(th.specDown);
-            c.drawRoundRect(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f, 7 * den, 7 * den, pFill);
+            if (Ui.karui) c.drawRect(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f, pFill);
+            else c.drawRoundRect(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f, 7 * den, 7 * den, pFill);
         }
         magnifier(c, cx, cy, bg ? th.keyText : th.muted);
     }

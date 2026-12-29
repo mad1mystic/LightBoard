@@ -357,13 +357,23 @@ float offLetter, offMid, offSug, offPop;
         float bp = MenuFx.body(menuP, open), sc = 0.5f + 0.5f * bp, a = Math.min(1f, menuP * 2.4f);
         float px = Math.max(menuL, Math.min(menuR, menuAx));
         c.save(); c.scale(sc, sc, px, menuB + d(8));
-        pFill.setColor(Theme.fade(shadow, a));
-        c.drawRoundRect(menuL, menuT + d(1 + 2 * bp), menuR, menuB + d(1 + 2 * bp), rr, rr, pFill);
+        if (!th.karui) {
+            pFill.setColor(Theme.fade(shadow, a));
+            c.drawRoundRect(menuL, menuT + d(1 + 2 * bp), menuR, menuB + d(1 + 2 * bp), rr, rr, pFill);
+        }
         pFill.setColor(Theme.fade(th.pop, a));
         c.drawRoundRect(menuL, menuT, menuR, menuB, rr, rr, pFill);
+        if (th.karui) {
+            float ow = pStroke.getStrokeWidth();
+            pStroke.setStrokeWidth(d(1f)); pStroke.setColor(Theme.fade(th.div, a));
+            c.drawRoundRect(menuL, menuT, menuR, menuB, rr, rr, pStroke);
+            pStroke.setStrokeWidth(ow);
+        }
         if (menuSel >= 0 && menuSel < menuItems.length) {
             pFill.setColor(Theme.fade(accent, a * Math.min(1f, MenuFx.item(menuP, open, 0) * 2f)));
-            c.drawCircle(fx.hx, fx.hy, (Math.min(menuCell, menuCellH) / 2f - d(3)) * fx.hlScale(), pFill);
+            float mr = (Math.min(menuCell, menuCellH) / 2f - d(3)) * fx.hlScale();
+            if (th.karui) c.drawRect(fx.hx - mr, fx.hy - mr, fx.hx + mr, fx.hy + mr, pFill);
+            else c.drawCircle(fx.hx, fx.hy, mr, pFill);
         }
         for (int j = 0; j < menuItems.length; j++) {
             float ip = MenuFx.item(menuP, open, j % menuCols + j / menuCols);
@@ -898,7 +908,7 @@ float offLetter, offMid, offSug, offPop;
                 if (lis != null) lis.onAppMoved(ai, ai < appFrac.length ? appFrac[ai] : -1f);
             } else if (!fired[s] && y < stripBottomY() && lis != null) {
             int z = psug[s];
-            if (SwipeMath.suggestSwipe(z, x - downX[s], y - downY[s], d(40))) {
+            if (SwipeMath.gestureSwipe(z, x - downX[s], y - downY[s], d(40))) {
                 fired[s] = true;
                 lis.onSuggestSwipe(z, x > downX[s]);
                 psug[s] = -1;

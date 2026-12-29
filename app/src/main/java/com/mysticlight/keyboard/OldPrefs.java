@@ -51,7 +51,7 @@ final class OldPrefs {
             String pre = "a:" + pkg + ":";
             boolean any = false;
             if (!"-".equals(f[1]) && f[1].matches("[a-z]{3,12}")) {
-                out.put(pre + "design", Ui.cupertinoId(f[1]) ? "cupertino" : "material");
+                out.put(pre + "design", Ui.designId(f[1]));
                 any = true;
             }
             if ("light".equals(f[2]) || "dark".equals(f[2]) || "auto".equals(f[2])) {
@@ -84,7 +84,7 @@ final class OldPrefs {
             if (!supported(e.getValue())) continue;
             out.put(e.getKey(), e.getValue());
         }
-        boolean cup = Ui.cupertinoId(str(in.get("design")));
+        boolean cup = "cupertino".equals(Ui.designId(str(in.get("design"))));
         String pre = cup ? "i_" : "g_", other = cup ? "g_" : "i_";
         String[][] prefixed = new String[Ui.GLOBAL_KEYS.length + EXTRA_PREFIXED.length][];
         int n = 0;

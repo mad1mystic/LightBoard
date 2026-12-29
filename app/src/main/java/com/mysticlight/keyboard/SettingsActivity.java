@@ -140,12 +140,23 @@ public final class SettingsActivity extends Activity {
         String at = prefs.getString("app_theme", "auto");
         dark = at.equals("dark") || (at.equals("auto") && (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES);
         setTheme(dark ? R.style.AppThemeDark : R.style.AppTheme);
+        Ui.karui = "karui".equals(Ui.designId(prefs.getString("design", "karui")));
         Theme th = new Theme();
-        th.setMaterial(this, dark, prefs.getString("app_palette", "auto"));
+        if (Ui.karui) th.setKarui(dark, prefs.getString("karui_palette", "gruvbox"), 100, 100);
+        else th.setMaterial(this, dark, prefs.getString("app_palette", "auto"));
         bg = th.panelTop; card = th.key; tonal = th.spec; text = th.text; muted = th.muted; line = th.div; accent = th.accent; onAccent = th.onAccent;
     }
 
-    private boolean isMaterial() { return !Ui.cupertinoId(prefs.getString("design", "material")); }
+    private boolean isMaterial() { return !Ui.cupertinoId(prefs.getString("design", "karui")); }
+
+    private void askKaruiPalette() {
+        final String[] names = Theme.KARUI_NAMES;
+        int sel = Theme.karuiIndex(prefs.getString("karui_palette", "gruvbox"));
+        dlg().setTitle(t("Палитра Karui")).setSingleChoice(names, sel, new Pick() { @Override public void on(int i) {
+            prefs.edit().putString("karui_palette", Theme.KARUI_PALETTES[i]).apply();
+            buildShell(true);
+        } }).setNegativeButton(t("Отмена"), null).show();
+    }
 
     private Dlg dlg() { return new Dlg(); }
 
@@ -162,7 +173,7 @@ public final class SettingsActivity extends Activity {
             box.setOrientation(LinearLayout.VERTICAL);
             box.setPadding(px(8), px(22), px(8), px(8));
             GradientDrawable g = new GradientDrawable();
-            g.setColor(card); g.setStroke(px(2), edge());
+            g.setColor(card); g.setStroke(bw(), edge());
             box.setBackground(g);
             tt.setPadding(px(16), 0, px(16), px(8));
             box.addView(tt);
@@ -246,7 +257,8 @@ public final class SettingsActivity extends Activity {
         migrateDesign();
         L10n.set(prefs.getString("app_lang", "auto"));
         Ui.appBold = prefs.getBoolean("app_bold", false);
-        Ui.appFont = prefs.getString("app_font", "sans-serif");
+        Ui.karui = "karui".equals(Ui.designId(prefs.getString("design", "karui")));
+        Ui.appFont = Ui.karui ? "monospace" : prefs.getString("app_font", "sans-serif");
         palette();
         LinearLayout shell = new LinearLayout(this);
         shell.setOrientation(LinearLayout.VERTICAL);
@@ -407,6 +419,8 @@ public final class SettingsActivity extends Activity {
     private void tabLook() {
         syncFromKeyboard();
         final boolean app = scopePkg != null, material = isMaterial();
+        final String designNow = Ui.designId(prefs.getString("design", "karui"));
+        final boolean karui = "karui".equals(designNow);
         final String p = "";
         final Runnable again = () -> { showTab(false); };
         content.addView(title(t("Вид")));
@@ -422,12 +436,12 @@ public final class SettingsActivity extends Activity {
 
         content.addView(section(t("Клавиатура")));
         LinearLayout c1 = card();
-        final String designNow = Ui.cupertinoId(prefs.getString("design", "material")) ? "cupertino" : "material";
-        row(c1, segment(t("Дизайн"), "design", "material", () -> {
-            String now = Ui.cupertinoId(prefs.getString("design", "material")) ? "cupertino" : "material";
+        row(c1, segment(t("Дизайн"), "design", "karui", () -> {
+            String now = Ui.designId(prefs.getString("design", "karui"));
             Ui.swapDesign(gprefs, designNow, now);
-            showTab(false);
-        }, "material", "Material", "cupertino", "Cupertino"));
+            buildShell(true);
+        }, "material", "Material", "cupertino", "Cupertino", "karui", "Karui"));
+        if (karui) row(c1, action(t("Палитра Karui"), Theme.KARUI_NAMES[Theme.karuiIndex(prefs.getString("karui_palette", "gruvbox"))], v -> askKaruiPalette()));
         row(c1, segment(t("Тема"), p + "theme", "auto", null, "auto", t("Авто"), "light", t("Светлая"), "dark", t("Тёмная")));
         row(c1, slider(t("Высота клавиатуры"), p + "height", 100, 80, 160, " %"));
         row(c1, slider(t("Ширина"), 50, 100, " %", false, 100, new IntStore() {
@@ -445,12 +459,13 @@ public final class SettingsActivity extends Activity {
         row(c1, toggle(t("Жирный шрифт"), null, p + "bold", false, null));
         content.addView(c1);
 
-        content.addView(section(material ? t("Оформление Material") : t("Оформление Cupertino")));
+        content.addView(section(karui ? t("Оформление Karui") : material ? t("Оформление Material") : t("Оформление Cupertino")));
         LinearLayout c2 = card();
-        if (material) row(c2, colorRow(t("Цвета клавиатуры"), "g_material", "auto", again));
-        if (Build.VERSION.SDK_INT >= 31) toggleGroup(c2, t("Размытие подложки"), null, "blur", !material, slider(t("Сила размытия"), "blurDp", 20, 0, 40, " dp"));
-        colorsSection(c2, "");
-        row(c2, slider(t("Непрозрачность подложки"), "panelPct", Ui.defPanelPct(material), 0, 100, " %"));
+        if (karui) row(c2, action(t("Палитра Karui"), Theme.KARUI_NAMES[Theme.karuiIndex(prefs.getString("karui_palette", "gruvbox"))], v -> askKaruiPalette()));
+        if (material && !karui) row(c2, colorRow(t("Цвета клавиатуры"), "g_material", "auto", again));
+        if (!karui && Build.VERSION.SDK_INT >= 31) toggleGroup(c2, t("Размытие подложки"), null, "blur", !material, slider(t("Сила размытия"), "blurDp", 20, 0, 40, " dp"));
+        if (!karui) colorsSection(c2, "");
+        if (!karui) row(c2, slider(t("Непрозрачность подложки"), "panelPct", Ui.defPanelPct(material), 0, 100, " %"));
         row(c2, slider(t("Непрозрачность кнопок"), p + "keyPct", 100, 0, 100, " %"));
         if (!app && can(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"))) {
             LinearLayout br = new LinearLayout(this);
@@ -1146,7 +1161,7 @@ public final class SettingsActivity extends Activity {
 
     private void applyLook(JSONObject s, byte[] bg) throws JSONException {
         JSONObject dj = s.optJSONObject("design");
-        String lp = Ui.cupertinoId(dj != null ? dj.optString("v") : prefs.getString("design", "material")) ? "i_" : "g_";
+        String lp = Ui.designId(dj != null ? dj.optString("v") : prefs.getString("design", "karui")).equals("cupertino") ? "i_" : "g_";
         SharedPreferences.Editor ed = prefs.edit();
         for (String k : prefs.getAll().keySet()) if (themeKey(k) && !s.has(k) && !s.has(lp + k)) ed.remove(k);
         java.util.Iterator<String> it = s.keys();
@@ -1357,8 +1372,8 @@ public final class SettingsActivity extends Activity {
 
     private void migrateDesign() {
         SharedPreferences.Editor ed = null;
-        String d = prefs.getString("design", "material");
-        String nd = Ui.cupertinoId(d) ? "cupertino" : "material";
+        String d = prefs.getString("design", "karui");
+        String nd = Ui.designId(d);
         if (!nd.equals(d)) { ed = prefs.edit(); ed.putString("design", nd); }
         if (ed != null) ed.apply();
     }
@@ -1379,7 +1394,7 @@ public final class SettingsActivity extends Activity {
         }
         e.setHint(hint); e.setHintTextColor(muted); e.setTextColor(text);
         GradientDrawable g = new GradientDrawable();
-        g.setColor(tonal); g.setStroke(px(2), edge());
+        g.setColor(tonal); g.setStroke(bw(), edge());
         e.setBackground(g);
         e.setPadding(px(16), px(12), px(pw ? 52 : 16), px(12));
         return e;
@@ -1586,7 +1601,7 @@ public final class SettingsActivity extends Activity {
         if (o.has("settings")) {
             JSONObject s = o.getJSONObject("settings");
             JSONObject dj = s.optJSONObject("design");
-            String lp = Ui.cupertinoId(dj != null ? dj.optString("v") : prefs.getString("design", "material")) ? "i_" : "g_";
+            String lp = Ui.designId(dj != null ? dj.optString("v") : prefs.getString("design", "karui")).equals("cupertino") ? "i_" : "g_";
             java.util.LinkedHashMap<String, Object> flat = new java.util.LinkedHashMap<>();
             java.util.Iterator<String> it = s.keys();
             while (it.hasNext()) {
@@ -1630,7 +1645,7 @@ public final class SettingsActivity extends Activity {
         if ("_".equals(name)) { if (v instanceof Boolean) ed.putBoolean(k, (Boolean) v); return; }
         if ("design".equals(name) && v instanceof String) {
             String s = (String) v;
-            if (s.matches("[a-z]{3,12}")) ed.putString(k, Ui.cupertinoId(s) ? "cupertino" : "material");
+            if (s.matches("[a-z]{3,12}")) ed.putString(k, Ui.designId(s));
             return;
         }
         if ("theme".equals(name) && v instanceof String) {
@@ -1694,7 +1709,8 @@ public final class SettingsActivity extends Activity {
             case "panelHue": case "keyHue": if (i) ed.putInt(k, clampInt(x, 0, Theme.HUE_MAX)); return;
             case "panelInt": case "keyInt": if (i) ed.putInt(k, clampInt(x, 0, 100)); return;
             case "micpos": if (s && in(x.getString("v"), "top", "bottom", "both")) ed.putString(k, x.getString("v")); return;
-            case "design": if (s && x.getString("v").matches("[a-z]{3,9}")) ed.putString(k, Ui.cupertinoId(x.getString("v")) ? "cupertino" : "material"); return;
+            case "design": if (s && x.getString("v").matches("[a-z]{3,9}")) ed.putString(k, Ui.designId(x.getString("v"))); return;
+            case "karui_palette": if (s && Theme.isKaruiPalette(x.getString("v"))) ed.putString(k, x.getString("v")); return;
             case "onehand": if (s && in(x.getString("v"), "off", "left", "right")) ed.putString(k, x.getString("v")); return;
             case "onehand_w": if (i) ed.putInt(k, clampInt(x, OneHand.MIN_PCT, OneHand.maxPct(getResources().getDisplayMetrics().widthPixels, d))); return;
             case "bg_blur": if (i) ed.putInt(k, clampInt(x, 0, 25)); return;
@@ -1945,8 +1961,8 @@ public final class SettingsActivity extends Activity {
     private void pressableRound(View v, int base, int pressed, float radiusDp, View.OnClickListener l) {
         StateListDrawable sl = new StateListDrawable();
         GradientDrawable p = new GradientDrawable(), n = new GradientDrawable();
-        p.setColor(pressed); p.setStroke(px(2), accent);
-        n.setColor(base); n.setStroke(px(2), edge());
+        p.setColor(pressed); p.setStroke(bw(), accent);
+        n.setColor(base); n.setStroke(bw(), edge());
         sl.addState(new int[]{android.R.attr.state_pressed}, p);
         sl.addState(new int[]{}, n);
         v.setBackground(sl);
@@ -1967,7 +1983,14 @@ public final class SettingsActivity extends Activity {
         } });
     }
 
+    private int bw() { return px(Ui.karui ? 1 : 2); }
+
     private android.graphics.drawable.Drawable hardShadow(int fill) {
+        if (Ui.karui) {
+            GradientDrawable g = new GradientDrawable();
+            g.setColor(fill); g.setStroke(bw(), edge());
+            return g;
+        }
         GradientDrawable sh = new GradientDrawable(), top = new GradientDrawable();
         sh.setColor(Theme.mix(bg, text, 0.42f));
         top.setColor(fill); top.setStroke(px(2), edge());

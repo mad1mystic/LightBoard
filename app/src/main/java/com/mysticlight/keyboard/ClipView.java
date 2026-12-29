@@ -83,6 +83,7 @@ final class ClipView extends View {
         pStroke.setStrokeCap(Paint.Cap.ROUND); pStroke.setStrokeJoin(Paint.Join.ROUND);
         pText.setTextSize(14.5f * den);
         pHead.setTextSize(15f * den); pHead.setTypeface(Ui.kBold()); pHead.setTextAlign(Paint.Align.CENTER);
+        pText.setTypeface(Ui.tf(Ui.kFont, android.graphics.Typeface.NORMAL));
         Paint.FontMetrics f = pText.getFontMetrics(); offText = -(f.ascent + f.descent) / 2f;
         f = pHead.getFontMetrics(); offHead = -(f.ascent + f.descent) / 2f;
     }
@@ -333,7 +334,7 @@ final class ClipView extends View {
         float p = pressBtn == id ? pressP : 0f;
         if (p > 0.01f) {
             pFill.setColor(fade(th.key, p));
-            float rr = r.height() / 2f;
+            float rr = Ui.karui ? 0f : r.height() / 2f;
             c.drawRoundRect(r, rr, rr, pFill);
         }
         pHead.setColor(p > 0.5f ? th.text : normalText);
@@ -419,7 +420,7 @@ final class ClipView extends View {
         c.save();
         c.clipRect(0, HEAD_H * den, W, H);
         c.translate(0, -scrollDisp);
-        float x0 = PAD * den, x1 = W - PAD * den, cr = 0f;
+        float x0 = PAD * den, x1 = W - PAD * den, cr = Ui.karui ? 0f : 0f;
         for (int i = 0; i < lines.length; i++) {
             float t = cy[i], b = t + hgt[i];
             if (b - scrollDisp < HEAD_H * den || t - scrollDisp > H) continue;

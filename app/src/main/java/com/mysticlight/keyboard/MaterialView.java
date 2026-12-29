@@ -160,7 +160,7 @@ void draw0(Canvas c) {
         for (Key k : keys) if (!digitKeyHidden(k)) drawKey(c, k, pe, now);
         if (sa) splitFrame(false);
         drawPops(c);
-        if (menuP > 0f) drawMenu(c, Color.argb(60, 0, 0, 0), d(14), th.accent, th.onAccent);
+        if (menuP > 0f) drawMenu(c, th.karui ? 0 : Color.argb(60, 0, 0, 0), th.karui ? 0f : d(14), th.accent, th.onAccent);
         if (clearSlot >= 0) drawClearArc(c, now);
         long trNow = SystemClock.uptimeMillis();
         if (lineOn && Trail.live(trT, gn, trNow)) drawTrail(c, trNow);
@@ -247,6 +247,13 @@ void draw0(Canvas c) {
             pFill.setColor(Theme.fade(Theme.mix(base, down, k.p), fb));
             c.drawRoundRect(k.l + ix, k.t + dy + iy, k.r - ix, k.b + dy - iy, k.rad, k.rad, pFill);
         }
+        if (th.karui && k.row != 5) {
+            float ow0 = pStroke.getStrokeWidth();
+            pStroke.setStrokeWidth(d(1f));
+            pStroke.setColor(Theme.fade(th.div, fb));
+            c.drawRoundRect(k.l + ix, k.t + dy + iy, k.r - ix, k.b + dy - iy, k.rad, k.rad, pStroke);
+            pStroke.setStrokeWidth(ow0);
+        }
         if (nc != 0 || bc != 0) keyFx(c, pStroke, k.l + ix, k.t + dy + iy, k.r - ix, k.b + dy - iy, k.rad, nc, bc, k.row != 5 ? pe : pe * k.p);
         int tc = Theme.fade(nc != 0 ? onN : th.keyText, pe);
         if (nc == 0) tc = labelInk(k, tc, pe);
@@ -304,11 +311,17 @@ void draw0(Canvas c) {
     @Override void drawPopup(Canvas c, Key k, String text, float p) {
         p = Anim.ease(Math.min(1f, p));
         float a = Math.min(1f, p * 1.6f), sc = 0.88f + 0.12f * p, cx = (k.l + k.r) / 2f;
-        float bw = Math.max(k.r - k.l + d(16), d(48)), bh = d(52), rr = d(14);
+        float bw = Math.max(k.r - k.l + d(16), d(48)), bh = d(52), rr = th.karui ? 0f : d(14);
         float l = Math.max(d(2), Math.min(cx - bw / 2f, W - d(2) - bw)), b = k.t - d(6), t = b - bh;
         c.save(); c.scale(sc, sc, cx, k.t);
-        pFill.setColor(Theme.fade(Color.argb(60, 0, 0, 0), a)); c.drawRoundRect(l, t + d(2), l + bw, b + d(2), rr, rr, pFill);
+        if (!th.karui) { pFill.setColor(Theme.fade(Color.argb(60, 0, 0, 0), a)); c.drawRoundRect(l, t + d(2), l + bw, b + d(2), rr, rr, pFill); }
         pFill.setColor(Theme.fade(th.pop, a)); c.drawRoundRect(l, t, l + bw, b, rr, rr, pFill);
+        if (th.karui) {
+            float ow = pStroke.getStrokeWidth();
+            pStroke.setStrokeWidth(d(1f)); pStroke.setColor(Theme.fade(th.div, a));
+            c.drawRoundRect(l, t, l + bw, b, rr, rr, pStroke);
+            pStroke.setStrokeWidth(ow);
+        }
         txt(c, text, l + bw / 2f, (t + b) / 2f, pPop, offPop, Theme.fade(th.keyText, a));
         c.restore();
     }

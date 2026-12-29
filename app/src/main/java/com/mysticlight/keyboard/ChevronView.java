@@ -15,8 +15,8 @@ final class ChevronView extends View {
     ChevronView(Context c, int color, float dp) {
         super(c);
         p.setStyle(Paint.Style.STROKE);
-        p.setStrokeCap(Paint.Cap.ROUND);
-        p.setStrokeJoin(Paint.Join.ROUND);
+        p.setStrokeCap(Ui.karui ? Paint.Cap.BUTT : Paint.Cap.ROUND);
+        p.setStrokeJoin(Ui.karui ? Paint.Join.MITER : Paint.Join.ROUND);
         p.setStrokeWidth(2f * dp);
         p.setColor(color);
     }

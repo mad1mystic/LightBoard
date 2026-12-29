@@ -47,8 +47,9 @@ final class ResizeOverlay extends View {
         slop = Math.max(1, ViewConfiguration.get(c).getScaledTouchSlop());
         stroke.setStyle(Paint.Style.STROKE);
         stroke.setStrokeWidth(3 * den);
-        stroke.setStrokeCap(Paint.Cap.ROUND);
+        stroke.setStrokeCap(Ui.karui ? Paint.Cap.BUTT : Paint.Cap.ROUND);
         text.setTextAlign(Paint.Align.CENTER);
+        if (Ui.karui) text.setTypeface(Ui.tf("monospace", android.graphics.Typeface.NORMAL));
         text.setFakeBoldText(true);
         text.setTextSize(14 * den);
         setClickable(true);
