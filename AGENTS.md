@@ -28,5 +28,5 @@
 - **Frozen:** do not change size/spacing/alignment of the mic and clipboard buttons unless the user reopens BUG-2.
 
 ## Done / remaining checks (1.8.1)
-- Parts 0–2.9 are implemented on `repair-1.8.1`; Part 3 localization/test fix, Part 4 start-slot swipe + touch tests, and Part 5 Karui are complete. CI is green on `60495dc` (run 52460401432); release APK 459,604 bytes.
+- Parts 0–2.9 are implemented on `repair-1.8.1`; Part 3 localization/test fix, Part 4 start-slot swipe + touch tests, and Part 5 Karui are complete. CI is green on final `cd71984` (run 52461169710); release APK 459,778 bytes.
 - Remaining work is phone verification only: Karui keyboard/settings/palettes/neon on device, OLD-backup import, touch swipe in every theme, resize/rail visuals, clipboard search/paste banner feel. No known missing code from the repair spec.
