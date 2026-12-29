@@ -35,6 +35,8 @@ public class KaruiThemeTest {
         assertEquals("material", Ui.designId("material"));
         assertEquals("karui", Ui.designId(null));
         assertEquals("karui", Ui.designId("unknown-long-design"));
+        assertTrue(Ui.isLookKey("karui_palette"));
+        assertFalse(Ui.isLookKey("app_lang"));
     }
 
     @Test public void oldPrefsKeepKaruiAndLegacyAppsMapToKarui() {

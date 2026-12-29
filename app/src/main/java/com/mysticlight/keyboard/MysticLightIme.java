@@ -1074,7 +1074,11 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     }
 
     private void newBoard() {
+        Ui.karui = designKarui();
         kv = material ? new MaterialView(this, gtheme) : new KeyboardView(this, theme);
+        kv.setRound(Ui.karui ? 0 : cfg.getInt(P() + "round", Ui.defRound(this, !material)));
+        Ui.panelR = Ui.karui ? 0f : Math.max(0, Math.min(32, cfg.getInt("panelround", 18)));
+        kv.setFontFamily(Ui.karui ? "monospace" : cfg.getString(P() + "kfont", "sans-serif"));
         savedTx = state.getFloat("tbx", 0f); savedTy = state.getFloat("tby", 0f);
         kv.setTouchBias(savedTx, savedTy);
         kvView = kv.view();
