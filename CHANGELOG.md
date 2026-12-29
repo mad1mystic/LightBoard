@@ -1,5 +1,22 @@
 # Changelog
 
+## MysticLight 1.8.1 (versionCode 101)
+
+### Three designs: Material, Cupertino and Karui
+- Karui is a new flat design with square corners, thin borders, monospace text and one accent colour. It has no blur, drop shadows or bundled fonts/images.
+- Karui palettes: Gruvbox, Everforest, Tokyo Night, Catppuccin, Nord and Dracula. Light/dark follows the existing Theme setting; neon colours, borders, symbols and glow continue to work on top.
+- Karui applies to the keyboard and to every settings element: cards, buttons, dialogs, fields, switches, segment pickers, sliders, bottom navigation, the settings search button and the palette picker. Material and Cupertino keep their previous appearance.
+- Users with OLD/legacy preferences without an explicit design default to Karui. The design picker also accepts Karui in backups and per-app overrides.
+
+### Localization and touch fixes
+- Removed all Russian UI text: every Cyrillic literal has an l10n key and a non-Cyrillic English value; L10n initialization runs in every process before views/toasts (including resize, search and toasts). The test suite scans all UI literals.
+- Suggestion swipes are decided from the slot where the touch started: horizontal >= 40 dp and greater than vertical movement, even when the finger ends outside the slot. Clipboard chips, undo, autofill and app icons block; a leftover clipboard string does not block a word swipe. Touch-level cases are covered by tests.
+
+### Restored / repaired features
+- Resize screen with edge handles, centre move, Reset, Done, defaults and toolbar; one-hand rail placement (BUG-1) and >=40 dp rail.
+- Clipboard search/paste banner, app strip, settings search/currency/neon/About, old preferences/backups and app overrides migrate; period key position, auto-pair, vibration, long-press and sound behavior restored.
+- Release APK from CI: 459,777 bytes (under the 500,000-byte target).
+
 ## MysticLight 1.7.9-75 (versionCode 85)
 
 ### APK size / dictionary
