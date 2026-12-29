@@ -21,6 +21,7 @@ public final class VoiceActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        L10n.set(new RemotePrefs(this, "lb").getString("app_lang", "auto"));
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { granted = true; finish(); return; }
         requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 1);
     }

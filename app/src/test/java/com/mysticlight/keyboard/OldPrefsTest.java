@@ -87,12 +87,12 @@ public class OldPrefsTest {
 
     @Test public void oldAppsStringBecomesScopedOverrides() {
         HashMap<String, Object> old = new HashMap<>();
-        old.put("apps", "com.example.a:cupertino:dark:gruvbox:12:80:34:55;com.example.b:-:light:-:10:70:20:40;bad;com.example.c:material:-:nord;com.example.d:cupertino:dark:auto");
+        old.put("apps", "com.example.a:cupertino:dark:green:12:80:34:55;com.example.b:-:light:-:10:70:20:40;bad;com.example.c:material:-:blue;com.example.d:cupertino:dark:auto");
         LinkedHashMap<String, Object> n = OldPrefs.normalize(old);
         assertNull(n.get("apps"));
         assertEquals("cupertino", n.get("a:com.example.a:design"));
         assertEquals("dark", n.get("a:com.example.a:theme"));
-        assertEquals("gruvbox", n.get("a:com.example.a:g_material"));
+        assertEquals("green", n.get("a:com.example.a:g_material"));
         assertEquals(12, n.get("a:com.example.a:panelHue"));
         assertEquals(80, n.get("a:com.example.a:panelInt"));
         assertEquals(34, n.get("a:com.example.a:keyHue"));
@@ -102,7 +102,7 @@ public class OldPrefsTest {
         assertEquals(10, n.get("a:com.example.b:panelHue"));
         assertFalse(n.containsKey("a:bad:_"));
         assertEquals("material", n.get("a:com.example.c:design"));
-        assertEquals("nord", n.get("a:com.example.c:g_material"));
+        assertEquals("blue", n.get("a:com.example.c:g_material"));
         assertEquals(true, n.get("a:com.example.c:_"));
         assertEquals("cupertino", n.get("a:com.example.d:design"));
         assertEquals(true, n.get("a:com.example.d:_"));

@@ -754,6 +754,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     private SharedPreferences settingsPrefs() { return new SafePrefs(storageCtx().getSharedPreferences("lb", MODE_PRIVATE)); }
 
     private void initStorage() {
+        L10n.set(getSharedPreferences("lb", MODE_PRIVATE).getString("app_lang", "auto"));
         bootLocked = !userUnlocked();
         state = storageCtx().getSharedPreferences("lbs", MODE_PRIVATE);
         if (!bootLocked) {
@@ -820,6 +821,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     @Override public boolean onEvaluateFullscreenMode() { return false; }
 
     @Override public View onCreateInputView() {
+        L10n.set(cfg != null ? cfg.getString("app_lang", "auto") : getSharedPreferences("lb", MODE_PRIVATE).getString("app_lang", "auto"));
         material = designMaterial();
         newBoard();
         if (Build.VERSION.SDK_INT >= 31) {

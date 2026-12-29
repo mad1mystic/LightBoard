@@ -82,6 +82,7 @@ public final class SettingsActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         gprefs = prefs = new RemotePrefs(this, "lb");
+        L10n.set(prefs.getString("app_lang", "auto"));
         d = getResources().getDisplayMetrics().density;
         if (b != null) tab = b.getInt("tab", 0);
         buildShell();
@@ -744,11 +745,13 @@ public final class SettingsActivity extends Activity {
     }
 
     private static final String[] LANG_IDS = {"auto", "en", "uk", "de", "es", "pt", "fr", "it", "tr", "pl", "id", "vi"};
-    private static final String[] LANG_NAMES = {null, "English", "Українська", "Deutsch", "Español", "Português", "Français", "Italiano", "Türkçe", "Polski", "Bahasa Indonesia", "Tiếng Việt"};
+    private static final String[] LANG_NAMES = {null, "English", null, "Deutsch", "Español", "Português", "Français", "Italiano", "Türkçe", "Polski", "Bahasa Indonesia", "Tiếng Việt"};
+
+    private String langLabel(int i) { return i == 2 ? t("Українська") : LANG_NAMES[i]; }
 
     private String langName(String id) {
         if ("ru".equals(id)) id = "en";
-        for (int i = 1; i < LANG_IDS.length; i++) if (LANG_IDS[i].equals(id)) return LANG_NAMES[i];
+        for (int i = 1; i < LANG_IDS.length; i++) if (LANG_IDS[i].equals(id)) return langLabel(i);
         return t("Авто");
     }
 
@@ -757,7 +760,7 @@ public final class SettingsActivity extends Activity {
         int cur = 0;
         String c = prefs.getString("app_lang", "auto");
         if ("ru".equals(c)) c = "en";
-        for (int i = 0; i < names.length; i++) { names[i] = i == 0 ? t("Авто") : LANG_NAMES[i]; if (LANG_IDS[i].equals(c)) cur = i; }
+        for (int i = 0; i < names.length; i++) { names[i] = i == 0 ? t("Авто") : langLabel(i); if (LANG_IDS[i].equals(c)) cur = i; }
         dlg().setTitle(t("Язык приложения")).setSingleChoice(names, cur, new Pick() { @Override public void on(int i) { prefs.edit().putString("app_lang", LANG_IDS[i]).apply(); buildShell(true); } })
                 .setNegativeButton(t("Отмена"), null).show();
     }
