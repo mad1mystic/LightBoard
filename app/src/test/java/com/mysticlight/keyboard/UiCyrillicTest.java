@@ -13,7 +13,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 import org.junit.Test;
 
@@ -49,13 +48,22 @@ public class UiCyrillicTest {
         Map<String, String> en = translations();
         File[] files = new File("src/main/java/com/mysticlight/keyboard").listFiles();
         assertTrue(files != null && files.length > 0);
-        Pattern stringLit = Pattern.compile("\"((?:\\\\.|[^\"\\\\])*)\"");
         for (File f : files) {
             if (!f.getName().endsWith(".java")) continue;
             String src = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
-            java.util.regex.Matcher m = stringLit.matcher(src);
-            while (m.find()) {
-                String lit = m.group(1).replace("\\\"", "\"").replace("\\\\", "\\");
+            int n = src.length();
+            for (int i = 0; i < n; i++) {
+                if (src.charAt(i) != '"') continue;
+                StringBuilder sb = new StringBuilder();
+                int j = i + 1;
+                for (; j < n; j++) {
+                    char c = src.charAt(j);
+                    if (c == '\\' && j + 1 < n) { sb.append(src.charAt(++j)); continue; }
+                    if (c == '"') break;
+                    sb.append(c);
+                }
+                i = j;
+                String lit = sb.toString();
                 if (!cyrillic(lit) || languageData(f.getName(), lit)) continue;
                 assertTrue(f.getName() + ": missing key " + lit, en.containsKey(lit));
                 String v = en.get(lit);
