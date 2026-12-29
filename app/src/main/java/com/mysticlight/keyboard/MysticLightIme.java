@@ -1756,16 +1756,11 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         }
         appShowRetries = 0;
         PackageManager pm = getPackageManager();
+        String pins = cfgBase.getString("apppins", ""), recent = cfgBase.getString("apprec", "");
+        String[] planned = AppStrip.packages(pins, recent, curPkg);
+        float[] slot = AppStrip.fractions(pins, recent, curPkg);
         ArrayList<String> out = new ArrayList<>();
-        ArrayList<Float> slot = new ArrayList<>();
-        for (String p : cfgBase.getString("apppins", "").split(";"))
-            if (!p.isEmpty() && !out.contains(p) && out.size() < 3) { slot.add(out.size() / 5f); out.add(p); }
-        ArrayList<String> rec = new ArrayList<>();
-        for (String p : cfgBase.getString("apprec", "").split(";"))
-            if (!p.isEmpty() && !rec.contains(p) && !p.equals(curPkg)) rec.add(p);
-        if (rec.size() > 2) { slot.add(0.6f); out.add(rec.get(2)); }
-        if (rec.size() > 1) { slot.add(0.8f); out.add(rec.get(1)); }
-        if (!rec.isEmpty()) { slot.add(1f); out.add(rec.get(0)); }
+        for (String p : planned) out.add(p);
         int n = out.size();
         if (n == 0) return;
         String[] pkg = new String[n];
@@ -1777,7 +1772,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             String p = out.get(i);
             pkg[i] = p;
             Float f = pos.get(p);
-            frac[i] = f != null ? f : slot.get(i);
+            frac[i] = f != null ? f : slot[i];
             try {
                 android.content.pm.ApplicationInfo ai = pm.getApplicationInfo(p, 0);
                 lbl[i] = String.valueOf(pm.getApplicationLabel(ai));
