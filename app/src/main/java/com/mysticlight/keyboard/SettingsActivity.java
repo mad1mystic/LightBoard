@@ -992,6 +992,7 @@ public final class SettingsActivity extends Activity {
         }
         @Override protected void onDraw(Canvas cv) {
             float w = getWidth(), h = getHeight(), cx = w / 2f, cy = h / 2f;
+            float discR = Math.min(w, h) / 2f - (Ui.karui ? 0f : px(2));
             if (Ui.karui) {
                 sf.setStyle(Paint.Style.FILL);
                 sf.setShader(glass);
@@ -1002,7 +1003,6 @@ public final class SettingsActivity extends Activity {
                 sp.setColor(Theme.fade(accent, 0.30f));
                 cv.drawRect(0.5f, 0.5f, w - 0.5f, h - 0.5f, sp);
             } else {
-                float discR = Math.min(w, h) / 2f - px(2);
                 sf.setStyle(Paint.Style.FILL);
                 sf.setShader(glass);
                 cv.drawCircle(cx, cy, discR, sf);
