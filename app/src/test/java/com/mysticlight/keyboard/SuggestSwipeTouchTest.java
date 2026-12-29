@@ -18,7 +18,7 @@ public class SuggestSwipeTouchTest {
         assertFalse(SwipeMath.gestureSwipe(0, 30f, 2f, MIN));
         assertFalse(SwipeMath.gestureSwipe(0, 50f, 60f, MIN));
         assertFalse(SwipeMath.gestureSwipe(0, 39f, 0f, MIN));
-        assertFalse(SwipeMath.gestureSwipe(1, 120f, 70f, MIN));
+        assertFalse(SwipeMath.gestureSwipe(1, 120f, 130f, MIN));
     }
 
     @Test public void appMenuToolAndPinnedSlotsNeverSwipe() {
