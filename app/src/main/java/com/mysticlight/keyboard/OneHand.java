@@ -4,7 +4,7 @@ final class OneHand {
     private OneHand() { }
 
     static final int MIN_PCT = 55;
-    static final float RAIL_MIN_DP = 40f;
+    static final float RAIL_MIN_DP = 32f;
 
     static int maxPct(int totalPx, float density) {
         if (totalPx <= 0 || density <= 0f) return 85;

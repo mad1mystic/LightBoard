@@ -448,10 +448,6 @@ public final class SettingsActivity extends Activity {
         }, "material", "Material", "cupertino", "Cupertino", "karui", "Karui"));
         row(c1, segment(t("Тема"), p + "theme", "auto", null, "auto", t("Авто"), "light", t("Светлая"), "dark", t("Тёмная")));
         row(c1, slider(t("Высота клавиатуры"), p + "height", 100, 80, 160, " %"));
-        row(c1, slider(t("Ширина"), 50, 100, " %", false, 100, new IntStore() {
-            @Override public int get() { return prefs.getInt("width", 100); }
-            @Override public void set(int v) { prefs.edit().putInt("width", v).putInt("padl0", (100 - v) / 2).putInt("padr0", (100 - v) / 2).apply(); }
-        }));
         row(c1, slider(t("Закругление клавиатуры"), p + "panelround", 18, 0, 32, " dp"));
         row(c1, slider(t("Нижний отступ"), p + "botpad", 0, 0, 40, " dp"));
         row(c1, slider(t("Нижний зазор (жесты)"), "gesturegap", 8, 0, 32, " dp"));

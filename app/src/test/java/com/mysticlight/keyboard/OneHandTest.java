@@ -16,16 +16,16 @@ public class OneHandTest {
     }
 
     @Test public void capRisesPast85OnRealScreens() {
-        assertEquals(89, OneHand.maxPct(1080, 2.75f));
-        assertEquals(90, OneHand.maxPct(1440, 3.5f));
-        assertEquals(88, OneHand.maxPct(720, 2f));
-        assertEquals(89, OneHand.clampPct(100, 1080, 2.75f));
-        assertEquals(89, OneHand.clampPct(95, 1080, 2.75f));
+        assertEquals(91, OneHand.maxPct(1080, 2.75f));
+        assertEquals(92, OneHand.maxPct(1440, 3.5f));
+        assertEquals(91, OneHand.maxPct(720, 2f));
+        assertEquals(91, OneHand.clampPct(100, 1080, 2.75f));
+        assertEquals(91, OneHand.clampPct(95, 1080, 2.75f));
         assertEquals(70, OneHand.clampPct(70, 1080, 2.75f));
         assertEquals(80, OneHand.clampPct(80, 1080, 2.75f));
     }
 
-    @Test public void railStaysAtLeast40DpAtTheWidestSetting() {
+    @Test public void railStaysAtLeast32DpAtTheWidestSetting() {
         int[] totals = {240, 320, 360, 480, 540, 720, 1080, 1200, 1440, 1600, 2160, 2560, 3840};
         float[] densities = {0.75f, 1f, 1.5f, 2f, 2.75f, 3f, 3.5f, 4f};
         for (int total : totals) for (float den : densities) {
@@ -38,9 +38,9 @@ public class OneHandTest {
         }
     }
 
-    @Test public void onePercentWiderWouldShrinkTheRailBelow40Dp() {
+    @Test public void onePercentWiderWouldShrinkTheRailBelow32Dp() {
         int pct = OneHand.maxPct(1080, 2.75f);
-        assertEquals(89, pct);
+        assertEquals(91, pct);
         assertTrue(railPx(1080, pct + 1) < OneHand.RAIL_MIN_DP * 2.75f);
     }
 
