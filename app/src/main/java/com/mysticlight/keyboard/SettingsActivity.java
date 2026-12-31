@@ -450,7 +450,6 @@ public final class SettingsActivity extends Activity {
         row(c1, slider(t("Высота клавиатуры"), p + "height", 100, 80, 160, " %"));
         row(c1, slider(t("Закругление клавиатуры"), p + "panelround", 18, 0, 32, " dp"));
         row(c1, slider(t("Нижний отступ"), p + "botpad", 0, 0, 40, " dp"));
-        row(c1, slider(t("Нижний зазор (жесты)"), "gesturegap", 8, 0, 32, " dp"));
         row(c1, toggle(t("Скрыть системную панель клавиатуры"), null, "hidesysbar", false, null));
         row(c1, segment(t("Клавиша точки"), p + "dotpos", "right", null, "right", t("Обычная"), "beforecomma", t("Слева от запятой"), "left", t("Справа от запятой")));
         row(c1, segment(t("Валюта"), "currency", "", null, "", t("Авто"), "$", "$", "₹", "₹", "€", "€", "£", "£"));
@@ -684,7 +683,7 @@ public final class SettingsActivity extends Activity {
         row(c3, slider(t("Сила вибрации"), "hapticpct", 60, 10, 100, " %"));
         row(c3, toggle(t("Вибрация на ползунках"), null, "slidervib", true, () -> Haptic.sliders = prefs.getBoolean("slidervib", true)));
         row(c3, slider(t("Задержка долгого нажатия"), "lpms", 350, 50, 500, " мс"));
-        toggleGroup(c3, t("Звук нажатий"), t("Не звучат в беззвучном режиме"), "sound", false,
+        toggleGroup(c3, t("Звук нажатий"), null, "sound", false,
                 slider(t("Громкость звука нажатий"), "soundvol2", 30, 0, 100, " %"), soundRow());
         content.addView(c3);
     }
@@ -911,6 +910,7 @@ public final class SettingsActivity extends Activity {
         tt.setPadding(px(18), 0, 0, 0);
         tt.addView(label("MysticLight", 28, text, 2));
         tt.addView(label("mad1mystic", 14, muted, 0));
+        tt.addView(label(buildLabel(), 13, muted, 0));
         head.addView(tt);
         cHead.addView(head);
         TextView credit = label(t("Основано на LightBoard от anlocky · Apache-2.0"), 12, muted, 0);
@@ -1313,6 +1313,25 @@ public final class SettingsActivity extends Activity {
                 } }).show();
     }
 
+    private void askAcronyms() {
+        final EditText e = field(t("Аббревиатуры"), false);
+        e.setSingleLine(false); e.setMinLines(3); e.setGravity(Gravity.TOP);
+        e.setText(prefs.getString("acro", ""));
+        dlg().setTitle(t("Аббревиатуры")).setMessage(t("Слова через пробел: пишутся заглавными буквами, например dns → DNS")).addView(pwRow(e, false))
+                .setNegativeButton(t("Отмена"), null)
+                .setPositiveButton(t("Сохранить"), (d, w) -> {
+                    prefs.edit().putString("acro", e.getText().toString().toLowerCase(java.util.Locale.ROOT).replaceAll("[^\\p{L}\\p{M}\\p{N}]+", " ").trim()).apply();
+                }).show();
+    }
+
+    private String buildLabel() {
+        String v = "";
+        try { v = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
+        catch (android.content.pm.PackageManager.NameNotFoundException ignored) { }
+        boolean test = (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+        return t("Версия") + " " + v + " (" + (test ? t("Тестовая сборка") : t("Стабильная сборка")) + ")";
+    }
+
     private void askBan() {
         final EditText e = field(t("Скрытые слова"), false);
         e.setSingleLine(false); e.setMinLines(3); e.setGravity(Gravity.TOP);
@@ -1699,6 +1718,7 @@ public final class SettingsActivity extends Activity {
                 if (b) ed.putBoolean(k, x.getBoolean("v")); return;
             case "menu_order": if (s && x.getString("v").matches("(?!.*(.).*\\1)[0-8]{1,9}")) ed.putString(k, x.getString("v")); return;
             case "ban": if (s && x.getString("v").length() < 6000) ed.putString(k, x.getString("v").replaceAll("[^\\p{L}\\p{M}' -]", "")); return;
+            case "acro": if (s && x.getString("v").length() < 6000) ed.putString(k, x.getString("v").replaceAll("[^\\p{L}\\p{M}\\p{N}' -]", "")); return;
             case "gif_start": if (s && in(x.getString("v"), "e", "g", "l")) ed.putString(k, x.getString("v")); return;
             case "clip_days": if (i) ed.putInt(k, clampInt(x, 1, 30)); return;
             case "voice_engine": if (s && x.getString("v").matches("[\\w.$]*/?[\\w.$]*")) ed.putString(k, x.getString("v")); return;
@@ -2386,7 +2406,7 @@ public final class SettingsActivity extends Activity {
             dropGifDir();
             SharedPreferences.Editor ed = prefs.edit();
             for (String k : prefs.getAll().keySet()) {
-                if (k.equals("glob2") || k.equals("mode_t") || !wipe[0] && (k.equals("ban") || k.startsWith("forget"))) continue;
+                if (k.equals("glob2") || k.equals("mode_t") || !wipe[0] && (k.equals("ban") || k.equals("acro") || k.startsWith("forget"))) continue;
                 ed.remove(k);
             }
             bgFile().delete();
@@ -2423,6 +2443,7 @@ public final class SettingsActivity extends Activity {
             @Override public void afterTextChanged(Editable e) { wordsFilter = e.toString(); fillWords(box, items); }
         });
         row(body, pwRow(q, false));
+        row(body, action(t("Аббревиатуры"), null, v -> { askAcronyms(); }));
         row(body, action(t("Скрытые слова"), null, v -> { askBan(); }));
         body.addView(box);
         fillWords(box, items);

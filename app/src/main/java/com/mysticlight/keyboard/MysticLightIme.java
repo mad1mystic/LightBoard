@@ -244,6 +244,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     }
 
     private final java.util.HashSet<String> ban = new java.util.HashSet<>();
+    private final java.util.HashSet<String> acro = new java.util.HashSet<>();
 
     private final java.util.HashMap<String, Integer> rej = new java.util.HashMap<>();
 
@@ -279,9 +280,13 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             if (i > 0) try { String k = e.substring(0, i); rej.put(k.charAt(0) == '#' ? k : rk(k), Integer.parseInt(e.substring(i + 1))); } catch (NumberFormatException ignored) { }
         }
         ban.clear();
+        acro.clear();
+        for (String x : cfg.getString("acro", "").split(" ")) if (!x.isEmpty()) acro.add(x);
         String[] a = cfg.getString("ban", "").split(" ");
         for (int i = 0; i < a.length && i < 500; i++) if (!a[i].isEmpty()) ban.add(a[i]);
     }
+
+    private String acronym(String w) { return w != null && acro.contains(w.toLowerCase(Locale.ROOT)) ? w.toUpperCase(Locale.ROOT) : w; }
 
     private boolean banned(String w) { return !ban.isEmpty() && ban.contains(w.toLowerCase(Locale.ROOT)); }
 
@@ -295,7 +300,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
 
     @Override public void onSuggestSwipe(int i, boolean right) {
         if (emojiSearch || i < 0 || i > 2 || commit[i] == null) return;
-        if (autofill != null) return;
+        if (autofill != null && autofill.has()) return;
         String w = commit[i].toLowerCase(Locale.ROOT).trim();
         if (w.isEmpty() || w.indexOf(' ') >= 0) return;
         if (pwdField || incoOn) {
@@ -303,7 +308,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             return;
         }
         if (right) {
-            boolean ok = learner.learnUserForce(w);
+            boolean ok = learner.learnUserForce(w) || learner.known(w);
             if (ok) {
                 ban.remove(w);
                 cfg.edit().putString("ban", android.text.TextUtils.join(" ", ban)).apply();
@@ -323,6 +328,10 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             saveLearned();
             android.widget.Toast.makeText(this, L10n.t("Заблокировано"), android.widget.Toast.LENGTH_SHORT).show();
         }
+        lastCorrFor = lastCorr = null;
+        if (!right) for (int j = 0; j < 3; j++)
+            if (commit[j] != null && commit[j].equalsIgnoreCase(w)) shown[j] = commit[j] = null;
+        if (kv != null) kv.setSuggestions(shown[0], shown[1], shown[2]);
         schedule();
     }
     private boolean floating;
@@ -729,6 +738,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         android.graphics.Insets nav = wi.getInsets(android.view.WindowInsets.Type.navigationBars());
         android.graphics.Insets tap = wi.getInsets(android.view.WindowInsets.Type.tappableElement());
         int nb = Math.max(nav.bottom, tap.bottom), nl = Math.max(nav.left, tap.left), nr = Math.max(nav.right, tap.right);
+        if (tap.bottom == 0 && nav.bottom > 0) nb = Math.min(nb, Math.round(8 * dn()));
         int pb = nb, pl = nl, pr = nr;
         if (nb > 0 || nl > 0 || nr > 0) {
             try {
@@ -2071,6 +2081,17 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             s = e;
             while (s > 0 && Learner.wordChar(b.charAt(s - 1))) s--;
             if (s == e) return false;
+            if (replace && !addrField && !acro.isEmpty()) {
+                String word = b.subSequence(s, e).toString(), up = word.toUpperCase(Locale.ROOT);
+                char before = s > 0 ? b.charAt(s - 1) : ' ';
+                if (acro.contains(word.toLowerCase(Locale.ROOT)) && !word.equals(up) && "./@#_-'".indexOf(before) < 0) {
+                    ic.beginBatchEdit();
+                    boolean cut = ic.deleteSurroundingText(word.length(), 0);
+                    if (cut) ic.commitText(up, 1);
+                    ic.endBatchEdit();
+                    if (cut) { acOrig = word; acNew = up; return true; }
+                }
+            }
             if (e - s < 3) {
                 String sh = b.subSequence(s, e).toString();
                 String fx = replace && acOn && "en".equals(lay.id) ? (sh.equals("i") ? "I" : sh.equals("im") ? "I'm" : null) : null;
@@ -2144,6 +2165,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         if (toolsOn && kv != null) kv.setToolsOpen(false);
         InputConnection ic = getCurrentInputConnection();
         n = unban(words, n);
+        for (int i = 0; i < n; i++) words[i] = acronym(words[i]);
         if (swipeDeny != null && n > 1) {
             int k = 0;
             for (int i = 0; i < n; i++) if (!swipeDeny.equalsIgnoreCase(words[i])) words[k++] = words[i];
@@ -3328,6 +3350,14 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
                     if (sp != null) { shown[2] = commit[2] = caseLike(sp); }
                 }
             }
+        }
+        String typedLow = prefix.toLowerCase(Locale.ROOT);
+        if (!prefix.isEmpty() && acro.contains(typedLow) && !banned(typedLow)) shown[1] = commit[1] = typedLow.toUpperCase(Locale.ROOT);
+        for (int i = 0; i < 3; i++) {
+            if (commit[i] == null) continue;
+            if (banned(commit[i])) shown[i] = commit[i] = null;
+            else if (!(i == 0 && commit[i].equals(prefix)) && acro.contains(commit[i].toLowerCase(Locale.ROOT)))
+                shown[i] = commit[i] = acronym(commit[i]);
         }
         kv.setSuggestions(shown[0], shown[1], shown[2]);
     }

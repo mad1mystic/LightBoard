@@ -906,14 +906,13 @@ float offLetter, offMid, offSug, offPop;
                 int ai = z0 - APP_ZONE;
                 appDrag = -1;
                 if (lis != null) lis.onAppMoved(ai, ai < appFrac.length ? appFrac[ai] : -1f);
+            } else if (!fired[s] && lis != null && clipText == null && undoLabel == null && SwipeMath.gestureSwipe(z0, x - downX[s], y - downY[s], d(40))) {
+                fired[s] = true;
+                psug[s] = -1;
+                lis.onSuggestSwipe(z0, x > downX[s]);
+                return;
             } else if (!fired[s] && y < stripBottomY() && lis != null) {
             int z = psug[s];
-            if (SwipeMath.gestureSwipe(z, x - downX[s], y - downY[s], d(40))) {
-                fired[s] = true;
-                lis.onSuggestSwipe(z, x > downX[s]);
-                psug[s] = -1;
-                return;
-            }
             if (z == 10) setTools(!toolsOpen);
             else if (z == 11 || z == 12) stripIcon(z);
             else if (z >= APP_ZONE && z < APP_ZONE + MAX_APPS) {

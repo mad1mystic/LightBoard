@@ -19,7 +19,6 @@ final class KeySounds {
     private final AudioManager am;
     private SoundPool pool;
     private final int[] ids = new int[3];
-    private long ringAt; private boolean ringOk = true;
     private long mediaAt = -1001L; private float media = 0f;
 
     KeySounds(Context c, int style) {
@@ -85,8 +84,6 @@ final class KeySounds {
     void play(int kind, float vol) {
         if (pool == null || am == null || vol <= 0f) return;
         long now = android.os.SystemClock.uptimeMillis();
-        if (now - ringAt > 2000L) { ringAt = now; ringOk = am.getRingerMode() == AudioManager.RINGER_MODE_NORMAL; }
-        if (!ringOk) return;
         if (now - mediaAt > 1000L) { mediaAt = now; media = mediaGain(); }
         if (media <= 0f) return;
         float target = vol * vol;
