@@ -57,7 +57,7 @@ public final class SettingsActivity extends Activity {
 
     private SharedPreferences prefs;
     private float d;
-    private boolean dark, wordsOpen, colorsOpen, resetOpen, neonOpen;
+    private boolean dark, addedOpen, wordsOpen, colorsOpen, resetOpen, neonOpen;
     private SharedPreferences gprefs;
     private String scopePkg, scopeName;
     private int bg, card, tonal, text, muted, line, accent, onAccent, tab;
@@ -1049,7 +1049,7 @@ public final class SettingsActivity extends Activity {
         TextView btn = label(t("Копировать"), 14, onAccent, 1);
         btn.setPadding(px(14), px(8), px(14), px(8));
         GradientDrawable g = new GradientDrawable();
-        g.setColor(accent); g.setCornerRadius(px(18));
+        g.setColor(accent); g.setCornerRadius(0);
         btn.setBackground(g);
         btn.setOnClickListener(x -> {
             android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
@@ -2281,6 +2281,25 @@ public final class SettingsActivity extends Activity {
         Collections.sort(counted, new java.util.Comparator<String[]>() { @Override public int compare(String[] a, String[] b) { return Integer.parseInt(b[1]) - Integer.parseInt(a[1]); } });
         items.addAll(counted);
 
+        final ArrayList<String[]> added = new ArrayList<>();
+        for (java.util.Iterator<String[]> it = items.iterator(); it.hasNext(); ) {
+            String[] x = it.next();
+            if ("0".equals(x[1])) { added.add(x); it.remove(); }
+        }
+        final LinearLayout addedHead = (LinearLayout) action(t("Добавленные слова") + ": " + added.size(), null, null, false);
+        final ChevronView addedMark = chevron(addedHead, addedOpen);
+        row(c2, addedHead);
+        final LinearLayout addedBody = new LinearLayout(this);
+        addedBody.setOrientation(LinearLayout.VERTICAL);
+        c2.addView(addedBody);
+        addedBody.setVisibility(addedOpen ? View.VISIBLE : View.GONE);
+        if (addedOpen) buildWords(addedBody, added);
+        addedHead.setOnClickListener(v -> {
+            addedOpen = !addedOpen;
+            addedMark.setOpen(addedOpen);
+            if (addedOpen && addedBody.getChildCount() == 0) buildWords(addedBody, added);
+            animateOpen(addedBody, addedOpen);
+        });
         final LinearLayout head = (LinearLayout) action(t("Личные слова") + ": " + items.size(), null, null, false);
         addRed(head, t("Сбросить"), v -> { askResetWords(); });
         final ChevronView cv = chevron(head, wordsOpen);
@@ -2358,7 +2377,7 @@ public final class SettingsActivity extends Activity {
         all.setPadding(px(12), px(8), px(8), px(8));
         android.graphics.drawable.GradientDrawable mark = new android.graphics.drawable.GradientDrawable();
         mark.setColor(Theme.fade(0xFFE5484D, 0.10f));
-        mark.setCornerRadius(px(16));
+        mark.setCornerRadius(0);
         all.setBackground(mark);
         all.addView(label(t("Все настройки"), 16, 0xFFE5484D, 1), new LinearLayout.LayoutParams(0, WRAP, 1f));
         addRed(all, t("Сбросить"), v -> askResetAll());

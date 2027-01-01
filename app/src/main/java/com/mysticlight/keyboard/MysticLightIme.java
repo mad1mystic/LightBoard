@@ -286,6 +286,27 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         for (int i = 0; i < a.length && i < 500; i++) if (!a[i].isEmpty()) ban.add(a[i]);
     }
 
+    private String notice, noticePrefix;
+    private long noticeUntil;
+    private final Runnable noticeEnd = () -> { notice = null; if (kv == null) return; applyShowWords(); schedule(); };
+
+    private void flash(String msg) {
+        if (kv == null) return;
+        notice = msg;
+        noticePrefix = prefix.toString();
+        noticeUntil = SystemClock.uptimeMillis() + 1600L;
+        h.removeCallbacks(noticeEnd);
+        h.postDelayed(noticeEnd, 1600L);
+        showNotice();
+    }
+
+    private void showNotice() {
+        for (int i = 0; i < 3; i++) shown[i] = commit[i] = null;
+        shown[1] = notice;
+        kv.setShowWords(true);
+        kv.setSuggestions(null, notice, null);
+    }
+
     private String acronym(String w) { return w != null && acro.contains(w.toLowerCase(Locale.ROOT)) ? w.toUpperCase(Locale.ROOT) : w; }
 
     private boolean banned(String w) { return !ban.isEmpty() && ban.contains(w.toLowerCase(Locale.ROOT)); }
@@ -304,35 +325,35 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         String w = commit[i].toLowerCase(Locale.ROOT).trim();
         if (w.isEmpty() || w.indexOf(' ') >= 0) return;
         if (pwdField || incoOn) {
-            if (right) android.widget.Toast.makeText(this, L10n.t("Нельзя сохранять в этом поле"), android.widget.Toast.LENGTH_SHORT).show();
+            if (right) flash(L10n.t("Нельзя сохранять в этом поле"));
             return;
         }
         if (right) {
-            boolean ok = learner.learnUserForce(w) || learner.known(w);
+            boolean ok = learner.learnUserForce(w) || learner.isUser(w);
             if (ok) {
                 ban.remove(w);
                 cfg.edit().putString("ban", android.text.TextUtils.join(" ", ban)).apply();
                 saveLearned();
-                android.widget.Toast.makeText(this, L10n.t("Добавлено"), android.widget.Toast.LENGTH_SHORT).show();
+                flash(L10n.t("Добавлено") + ": " + w);
             } else {
-                android.widget.Toast.makeText(this, L10n.t("Не удалось добавить"), android.widget.Toast.LENGTH_SHORT).show();
+                flash(L10n.t("Не удалось добавить"));
             }
         } else {
             if (ban.size() >= 500) {
-                android.widget.Toast.makeText(this, L10n.t("Список блокировок полон"), android.widget.Toast.LENGTH_SHORT).show();
+                flash(L10n.t("Список блокировок полон"));
                 return;
             }
             ban.add(w);
             learner.forget(w);
             cfg.edit().putString("ban", android.text.TextUtils.join(" ", ban)).apply();
             saveLearned();
-            android.widget.Toast.makeText(this, L10n.t("Заблокировано"), android.widget.Toast.LENGTH_SHORT).show();
+            flash(L10n.t("Заблокировано"));
         }
         lastCorrFor = lastCorr = null;
         if (!right) for (int j = 0; j < 3; j++)
             if (commit[j] != null && commit[j].equalsIgnoreCase(w)) shown[j] = commit[j] = null;
-        if (kv != null) kv.setSuggestions(shown[0], shown[1], shown[2]);
-        schedule();
+        if (!right) flash(L10n.t("Заблокировано") + ": " + w);
+        else schedule();
     }
     private boolean floating;
     private View spacer, grip, holder;
@@ -627,7 +648,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             } catch (RuntimeException e) { Diag.save(this, e); blur = null; }
         }
         root = new FrameLayout(this);
-        root.addView(kvView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(kvView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
         applyHead();
         emoji = null; emojiShown = false; emojiSearch = false; clipPanel = null; clipShown = false; side = null; num = null; numOpen = false; ohApplied = -1; ohMode = 0; autofill = null; bgView = null; bgLoaded = 0L;
         kv.setSplit(split);
@@ -887,7 +908,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         root.removeView(kvView);
         material = toMaterial;
         newBoard();
-        root.addView(kvView, 0, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(kvView, 0, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
         kv.setSplit(split);
         ohApplied = -1; applyOneHand(false);
         theme.set(!darkNow, false, -1);
@@ -2594,9 +2615,9 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         ohKw = mode == 0 ? 0 : kw;
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) kvView.getLayoutParams();
         if (mode == 0) {
-            lp.width = ViewGroup.LayoutParams.MATCH_PARENT; lp.gravity = -1;
+            lp.width = ViewGroup.LayoutParams.MATCH_PARENT; lp.gravity = Gravity.BOTTOM;
         } else {
-            lp.width = kw; lp.gravity = (mode == 2 ? Gravity.END : Gravity.START) | Gravity.TOP;
+            lp.width = kw; lp.gravity = (mode == 2 ? Gravity.END : Gravity.START) | Gravity.BOTTOM;
             if (side == null) {
                 side = new SideBar(this, activeTheme());
                 side.setMate(kvView);
@@ -2609,7 +2630,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
                 root.addView(side, new FrameLayout.LayoutParams(free, ViewGroup.LayoutParams.MATCH_PARENT));
             }
             FrameLayout.LayoutParams sp = (FrameLayout.LayoutParams) side.getLayoutParams();
-            sp.width = free; sp.gravity = (mode == 2 ? Gravity.START : Gravity.END) | Gravity.TOP;
+            sp.width = free; sp.gravity = (mode == 2 ? Gravity.START : Gravity.END) | Gravity.BOTTOM;
             side.setLayoutParams(sp);
             side.setLeftSide(mode == 2);
             side.setVisibility(View.VISIBLE);
@@ -2726,7 +2747,7 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
         float dist = num.getWidth();
         if (numTab) {
             FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) kvView.getLayoutParams();
-            lp.width = ViewGroup.LayoutParams.MATCH_PARENT; lp.gravity = -1;
+            lp.width = ViewGroup.LayoutParams.MATCH_PARENT; lp.gravity = Gravity.BOTTOM;
             kvView.setLayoutParams(lp);
             syncBg();
         }
@@ -3154,8 +3175,8 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
             int[] st = kv.strip();
             FrameLayout.LayoutParams bl = (FrameLayout.LayoutParams) kvView.getLayoutParams();
             FrameLayout.LayoutParams el = new FrameLayout.LayoutParams(bl.width, band != null ? band[1] - band[0] : st[2]);
-            el.gravity = (bl.gravity == -1 ? Gravity.START : bl.gravity) | Gravity.TOP;
-            if (band != null) el.topMargin = band[0];
+            el.gravity = (bl.gravity == -1 ? Gravity.START : bl.gravity & Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK) | Gravity.BOTTOM;
+            el.bottomMargin = band != null ? Math.max(0, kvView.getHeight() - band[1]) : Math.max(0, kvView.getHeight() - st[2]);
             emoji.setLayoutParams(el);
             kv.setBareDigits(band != null);
             kv.setBare(true);
@@ -3253,6 +3274,8 @@ public final class MysticLightIme extends InputMethodService implements Keyboard
     private void refreshImpl() {
         InputConnection ic = getCurrentInputConnection();
         if (ic == null || kv == null || !isInputViewShown()) return;
+        if (notice != null && SystemClock.uptimeMillis() < noticeUntil && prefix.toString().equals(noticePrefix)) { showNotice(); return; }
+        notice = null;
 
         if (autoCaps && capsNeed && ei != null && shift != LOCK && !shiftManual && !slow()) {
             capsNeed = false;

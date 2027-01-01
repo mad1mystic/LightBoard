@@ -128,4 +128,10 @@ final class Ui {
 
     static float heightMul(Context c) { return tablet(c) ? 1.3f : 1f; }
     static float textMul(Context c) { return tablet(c) ? 1.25f : 1f; }
+
+    static void box(android.graphics.Canvas c, android.graphics.RectF r, float rx, float ry, android.graphics.Paint p) { c.drawRect(r, p); }
+
+    static void box(android.graphics.Canvas c, float l, float t, float r, float b, float rx, float ry, android.graphics.Paint p) { c.drawRect(l, t, r, b, p); }
+
+    static void dot(android.graphics.Canvas c, float x, float y, float r, android.graphics.Paint p) { c.drawRect(x - r, y - r, x + r, y + r, p); }
 }

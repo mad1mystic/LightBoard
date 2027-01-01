@@ -70,14 +70,14 @@ final class SideBar extends View {
 
     @Override protected void onDraw(Canvas c) {
         float rad = 16 * den;
-        c.drawRoundRect(0, 0, W, H + rad, rad, rad, pPanel);
+        Ui.box(c, 0, 0, W, H + rad, rad, rad, pPanel);
         float cx = W / 2f, u = Math.min(den, W / 44f), gx = leftSide ? W - 3 * u : 3 * u;
         pFill.setColor(Theme.fade(th.muted, drag ? 0.95f : 0.55f));
-        c.drawRoundRect(gx - 2 * u, H / 2f - 18 * u, gx + 2 * u, H / 2f + 18 * u, 2 * u, 2 * u, pFill);
+        Ui.box(c, gx - 2 * u, H / 2f - 18 * u, gx + 2 * u, H / 2f + 18 * u, 2 * u, 2 * u, pFill);
         for (int i = 0; i < 2; i++) {
             float cy = by(i);
             pFill.setColor(Theme.fade(th.key, down == i ? 0.7f : 1f));
-            c.drawCircle(cx, cy, (down == i ? 18 : 20) * u, pFill);
+            Ui.dot(c, cx, cy, (down == i ? 18 : 20) * u, pFill);
             pStroke.setColor(th.keyText);
             if (i == 0) {
                 c.drawLine(cx - 9 * u, cy, cx + 9 * u, cy, pStroke);

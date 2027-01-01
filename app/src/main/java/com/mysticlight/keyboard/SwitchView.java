@@ -49,18 +49,18 @@ final class SwitchView extends View {
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(Theme.mix(trackOff, accent, p));
         if (Ui.karui) c.drawRect(0, 0, w, h, paint);
-        else c.drawRoundRect(0, 0, w, h, h / 2f, h / 2f, paint);
+        else Ui.box(c, 0, 0, w, h, h / 2f, h / 2f, paint);
         if (p < 1f) {
             paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth((Ui.karui ? 1f : 2f) * den);
             paint.setColor(Theme.fade(outline, 1f - p));
             if (Ui.karui) c.drawRect(0.5f * den, 0.5f * den, w - 0.5f * den, h - 0.5f * den, paint);
-            else c.drawRoundRect(den, den, w - den, h - den, h / 2f - den, h / 2f - den, paint);
+            else Ui.box(c, den, den, w - den, h - den, h / 2f - den, h / 2f - den, paint);
             paint.setStyle(Paint.Style.FILL);
         }
         float k = Anim.back(p), r = (8f + 4f * Math.min(1f, p)) * den, cx = (16f + 20f * k) * den, cy = h / 2f;
         paint.setColor(Theme.mix(outline, onAccent, p));
         if (Ui.karui) c.drawRect(cx - r, cy - r, cx + r, cy + r, paint);
-        else c.drawCircle(cx, cy, r, paint);
+        else Ui.dot(c, cx, cy, r, paint);
         if (p > 0.45f) {
             float a = Math.min(1f, (p - 0.45f) / 0.55f), u = den * 0.9f;
             paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(1.8f * den); paint.setStrokeCap(Ui.karui ? Paint.Cap.BUTT : Paint.Cap.ROUND); paint.setStrokeJoin(Ui.karui ? Paint.Join.MITER : Paint.Join.ROUND);
